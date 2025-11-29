@@ -1,12 +1,9 @@
-import React, { useState } from "react";
-import Header from "./Header";
-import { animals } from "./Data";
+import PVCEditor from './components/PVCEditor/PVCEditor';
 
-export default function App() {
-  
+function App() {
   return (
-    <div><Header/>
-    
-    </div>
+    <PVCEditor />
   );
 }
+
+export default App;
