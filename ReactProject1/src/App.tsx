@@ -44,7 +44,8 @@ function createKayit(
     yon: 'YATAY' | 'DIKEY',
     oran: number,
     parca1: ICizimParcasi,
-    parca2: ICizimParcasi
+    parca2: ICizimParcasi,
+    splitOffset?: number
 ): Kayit {
     return {
         id: uuidv4(),
@@ -53,6 +54,7 @@ function createKayit(
         yukseklik: height,
         yon,
         oran,
+        splitOffset,
         parca1,
         parca2,
     };
@@ -63,44 +65,15 @@ function createKayit(
  * Örnek pencere verisi oluştur
  */
 function createSampleWindow(): Kasa {
-    // Create a window with a vertical split
-    // Sol tarafta bir kanat, sağ tarafta yatay bölünmüş iki cam
-
-    const leftSash = createKanat(
-        300,
-        500,
-        'SAG',
-        createDolgu(300, 500, 'CAM')
-    );
-
-    const topRightGlass = createDolgu(300, 250, 'CAM');
-    const bottomRightGlass = createDolgu(300, 250, 'CAM');
-
-    const rightSplit = createKayit(
-        300,
-        500,
-        'YATAY',
-        0.5,
-        topRightGlass,
-        bottomRightGlass
-    );
-
-    const mainSplit = createKayit(
-        700,
-        500,
-        'DIKEY',
-        0.5,
-        leftSash,
-        rightSplit
-    );
-
+    // Simple window with just a frame and glass fill
+    // Sadece kasa ve cam dolgu içeren basit pencere
     const kasa: Kasa = {
         id: uuidv4(),
         tip: 'KASA',
-        genislik: 800,
-        yukseklik: 600,
+        genislik: 1500, // Default 1500mm width
+        yukseklik: 1200, // Default 1200mm height
         profilSerisi: 'PVC 70mm',
-        icerik: mainSplit,
+        icerik: createDolgu(1500, 1200, 'CAM'),
     };
 
     return kasa;
@@ -172,6 +145,7 @@ function findComponentById(root: ICizimParcasi, targetId: string): ICizimParcasi
 
 function App() {
     const [windowData, setWindowData] = useState<Kasa>(createSampleWindow());
+    const [windowDimensions, setWindowDimensions] = useState({ width: 1500, height: 1200 });
     const [contextMenu, setContextMenu] = useState<ContextMenuState>({
         visible: false,
         x: 0,
@@ -203,13 +177,34 @@ function App() {
         const target = findComponentById(windowData, contextMenu.targetId);
         if (!target || target.tip !== 'DOLGU') return;
 
+        // Ask user for split distance in mm
+        const mesafeStr = window.prompt(
+            `Üstten kaç mm mesafede bölmek istersiniz? (Max: ${target.yukseklik}mm)`,
+            String(target.yukseklik / 2)
+        );
+
+        let splitOffset: number | undefined;
+        let oran = 0.5; // Default ratio
+
+        if (mesafeStr && mesafeStr.trim() !== '') {
+            const mesafe = parseFloat(mesafeStr);
+            if (!isNaN(mesafe) && mesafe > 0 && mesafe < target.yukseklik) {
+                splitOffset = mesafe;
+                oran = mesafe / target.yukseklik;
+            }
+        }
+
+        const ustYukseklik = splitOffset ? splitOffset : target.yukseklik / 2;
+        const altYukseklik = target.yukseklik - ustYukseklik;
+
         const newSplit = createKayit(
             target.genislik,
             target.yukseklik,
             'YATAY',
-            0.5,
-            createDolgu(target.genislik, target.yukseklik / 2, 'CAM'),
-            createDolgu(target.genislik, target.yukseklik / 2, 'CAM')
+            oran,
+            createDolgu(target.genislik, ustYukseklik, 'CAM'),
+            createDolgu(target.genislik, altYukseklik, 'CAM'),
+            splitOffset
         );
 
         const newWindowData = replaceComponentById(windowData, contextMenu.targetId, newSplit) as Kasa;
@@ -222,13 +217,34 @@ function App() {
         const target = findComponentById(windowData, contextMenu.targetId);
         if (!target || target.tip !== 'DOLGU') return;
 
+        // Ask user for split distance in mm
+        const mesafeStr = window.prompt(
+            `Soldan kaç mm mesafede bölmek istersiniz? (Max: ${target.genislik}mm)`,
+            String(target.genislik / 2)
+        );
+
+        let splitOffset: number | undefined;
+        let oran = 0.5; // Default ratio
+
+        if (mesafeStr && mesafeStr.trim() !== '') {
+            const mesafe = parseFloat(mesafeStr);
+            if (!isNaN(mesafe) && mesafe > 0 && mesafe < target.genislik) {
+                splitOffset = mesafe;
+                oran = mesafe / target.genislik;
+            }
+        }
+
+        const solGenislik = splitOffset ? splitOffset : target.genislik / 2;
+        const sagGenislik = target.genislik - solGenislik;
+
         const newSplit = createKayit(
             target.genislik,
             target.yukseklik,
             'DIKEY',
-            0.5,
-            createDolgu(target.genislik / 2, target.yukseklik, 'CAM'),
-            createDolgu(target.genislik / 2, target.yukseklik, 'CAM')
+            oran,
+            createDolgu(solGenislik, target.yukseklik, 'CAM'),
+            createDolgu(sagGenislik, target.yukseklik, 'CAM'),
+            splitOffset
         );
 
         const newWindowData = replaceComponentById(windowData, contextMenu.targetId, newSplit) as Kasa;
@@ -259,9 +275,69 @@ function App() {
         }
     };
 
+    // Handle dimension changes
+    const handleWidthChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const newWidth = parseFloat(e.target.value) || 1500;
+        setWindowDimensions({ ...windowDimensions, width: newWidth });
+        // Update window data dimensions
+        setWindowData({
+            ...windowData,
+            genislik: newWidth,
+        });
+    };
+
+    const handleHeightChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const newHeight = parseFloat(e.target.value) || 1200;
+        setWindowDimensions({ ...windowDimensions, height: newHeight });
+        // Update window data dimensions
+        setWindowData({
+            ...windowData,
+            yukseklik: newHeight,
+        });
+    };
+
     return (
         <div style={{ padding: '20px', backgroundColor: '#f0f0f0', minHeight: '100vh' }}>
             <h1 style={{ marginBottom: '20px', color: '#333' }}>PVC Pencere Çizim Uygulaması</h1>
+
+            {/* Global dimension controls */}
+            <div style={{ marginBottom: '20px', display: 'flex', gap: '20px', alignItems: 'center' }}>
+                <div>
+                    <label style={{ marginRight: '8px', color: '#555', fontWeight: 'bold' }}>Genişlik (mm):</label>
+                    <input
+                        type="number"
+                        value={windowDimensions.width}
+                        onChange={handleWidthChange}
+                        style={{
+                            padding: '8px 12px',
+                            fontSize: '14px',
+                            border: '2px solid #ccc',
+                            borderRadius: '4px',
+                            width: '120px'
+                        }}
+                        min="100"
+                        max="5000"
+                    />
+                </div>
+                <div>
+                    <label style={{ marginRight: '8px', color: '#555', fontWeight: 'bold' }}>Yükseklik (mm):</label>
+                    <input
+                        type="number"
+                        value={windowDimensions.height}
+                        onChange={handleHeightChange}
+                        style={{
+                            padding: '8px 12px',
+                            fontSize: '14px',
+                            border: '2px solid #ccc',
+                            borderRadius: '4px',
+                            width: '120px'
+                        }}
+                        min="100"
+                        max="5000"
+                    />
+                </div>
+            </div>
+
             <p style={{ marginBottom: '20px', color: '#666' }}>
                 Cam (mavi) alanlara tıklayarak yatay/dikey bölme veya kanat ekleyebilirsiniz.
             </p>

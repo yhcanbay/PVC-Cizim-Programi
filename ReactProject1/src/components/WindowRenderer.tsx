@@ -93,11 +93,23 @@ function renderKasa(kasa: Kasa, position: Position, onFillClick?: (id: string, x
  */
 function renderKayit(kayit: Kayit, position: Position, onFillClick?: (id: string, x: number, y: number) => void) {
     const { x, y, width, height } = position;
-    const { yon, oran, parca1, parca2 } = kayit;
+    const { yon, oran, parca1, parca2, splitOffset } = kayit;
+
+    // Calculate ratio from splitOffset if available, otherwise use oran
+    let effectiveRatio = oran;
+    if (splitOffset !== undefined) {
+        if (yon === 'YATAY') {
+            // Horizontal split: splitOffset is distance from top in mm
+            effectiveRatio = splitOffset / kayit.yukseklik;
+        } else {
+            // Vertical split: splitOffset is distance from left in mm
+            effectiveRatio = splitOffset / kayit.genislik;
+        }
+    }
 
     if (yon === 'YATAY') {
         // Horizontal split
-        const splitY = y + height * oran;
+        const splitY = y + height * effectiveRatio;
 
         return (
             <Group>
@@ -108,7 +120,7 @@ function renderKayit(kayit: Kayit, position: Position, onFillClick?: (id: string
                         x,
                         y,
                         width,
-                        height: height * oran - KAYIT_KALINLIK / 2,
+                        height: height * effectiveRatio - KAYIT_KALINLIK / 2,
                     }}
                     onFillClick={onFillClick}
                 />
@@ -131,7 +143,7 @@ function renderKayit(kayit: Kayit, position: Position, onFillClick?: (id: string
                         x,
                         y: splitY + KAYIT_KALINLIK / 2,
                         width,
-                        height: height * (1 - oran) - KAYIT_KALINLIK / 2,
+                        height: height * (1 - effectiveRatio) - KAYIT_KALINLIK / 2,
                     }}
                     onFillClick={onFillClick}
                 />
@@ -139,7 +151,7 @@ function renderKayit(kayit: Kayit, position: Position, onFillClick?: (id: string
         );
     } else {
         // Vertical split
-        const splitX = x + width * oran;
+        const splitX = x + width * effectiveRatio;
 
         return (
             <Group>
@@ -149,7 +161,7 @@ function renderKayit(kayit: Kayit, position: Position, onFillClick?: (id: string
                     position={{
                         x,
                         y,
-                        width: width * oran - KAYIT_KALINLIK / 2,
+                        width: width * effectiveRatio - KAYIT_KALINLIK / 2,
                         height,
                     }}
                     onFillClick={onFillClick}
@@ -172,7 +184,7 @@ function renderKayit(kayit: Kayit, position: Position, onFillClick?: (id: string
                     position={{
                         x: splitX + KAYIT_KALINLIK / 2,
                         y,
-                        width: width * (1 - oran) - KAYIT_KALINLIK / 2,
+                        width: width * (1 - effectiveRatio) - KAYIT_KALINLIK / 2,
                         height,
                     }}
                     onFillClick={onFillClick}

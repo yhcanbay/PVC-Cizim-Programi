@@ -28,7 +28,8 @@ export interface Kasa extends ICizimParcasi {
 export interface Kayit extends ICizimParcasi {
     tip: 'KAYIT';
     yon: 'YATAY' | 'DIKEY';
-    oran: number; // 0.0 - 1.0, 0.5 means center
+    oran: number; // 0.0 - 1.0, 0.5 means center (fallback if splitOffset not provided)
+    splitOffset?: number; // Distance in mm from left (for DIKEY) or top (for YATAY) edge
     parca1: ICizimParcasi;
     parca2: ICizimParcasi;
 }
