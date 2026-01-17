@@ -113,7 +113,7 @@ function renderKasa(kasa: Kasa, position: Position, styles: any, color: ProfilRe
             <Text
                 x={x + 5}
                 y={y + 5}
-                text={kasa.profilSerisi}
+                text={kasa.profilSerisi === 'WINAS_60' ? 'Winas 60mm' : 'Winas 70mm'}
                 fontSize={12}
                 fill={styles.TEXT_FILL}
             />
@@ -249,7 +249,26 @@ function renderKayit(kayit: Kayit, position: Position, styles: any, color: Profi
  */
 function renderKanat(kanat: Kanat, position: Position, styles: any, color: ProfilRengi, onFillClick?: (id: string, x: number, y: number) => void) {
     const { x, y, width, height } = position;
-    const { acilimYonu } = kanat;
+    const { kanatTipi, pencereAcilimTipi, kapiTipi } = kanat;
+
+    // Determine opening direction for indicator
+    let acilimYonu: 'SAG' | 'SOL' | 'CIFT' = 'SAG';
+    if (kanatTipi === 'PENCERE' && pencereAcilimTipi) {
+        if (pencereAcilimTipi === 'SAGA_TEK' || pencereAcilimTipi === 'SAGA_CIFT') {
+            acilimYonu = 'SAG';
+        } else {
+            acilimYonu = 'SOL';
+        }
+        if (pencereAcilimTipi === 'SAGA_CIFT' || pencereAcilimTipi === 'SOLA_CIFT') {
+            acilimYonu = 'CIFT';
+        }
+    } else if (kanatTipi === 'KAPI' && kapiTipi) {
+        if (kapiTipi.includes('SAGA')) {
+            acilimYonu = 'SAG';
+        } else {
+            acilimYonu = 'SOL';
+        }
+    }
 
     return (
         <Group>

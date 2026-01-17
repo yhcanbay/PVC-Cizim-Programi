@@ -18,12 +18,18 @@ export interface ICizimParcasi {
 export type ProfilRengi = 'BEYAZ' | 'KAHVERENGI' | 'ANTRASIT';
 
 /**
+ * Profile Series
+ * Profil Serisi
+ */
+export type ProfilSerisi = 'WINAS_60' | 'WINAS_70';
+
+/**
  * Frame - Main window frame
  * Kasa - Ana pencere kasası
  */
 export interface Kasa extends ICizimParcasi {
     tip: 'KASA';
-    profilSerisi: string;
+    profilSerisi: ProfilSerisi;
     profilRengi: ProfilRengi;
     icerik: ICizimParcasi;
 }
@@ -42,12 +48,32 @@ export interface Kayit extends ICizimParcasi {
 }
 
 /**
+ * Sash Type - Window or Door
+ * Kanat Tipi - Pencere veya Kapı
+ */
+export type KanatTipi = 'PENCERE' | 'KAPI';
+
+/**
+ * Window Opening Type
+ * Pencere Açılım Tipi
+ */
+export type PencereAcilimTipi = 'SAGA_TEK' | 'SOLA_TEK' | 'SAGA_CIFT' | 'SOLA_CIFT';
+
+/**
+ * Door Type
+ * Kapı Tipi
+ */
+export type KapiTipi = 'BALKON_SAGA' | 'BALKON_SOLA' | 'KILITLI_SAGA' | 'KILITLI_SOLA' | 'IC_SAGA' | 'IC_SOLA' | 'WC_SAGA' | 'WC_SOLA';
+
+/**
  * Sash - Window sash/wing
  * Kanat - Pencere kanadı
  */
 export interface Kanat extends ICizimParcasi {
     tip: 'KANAT';
-    acilimYonu: 'SAG' | 'SOL' | 'CIFT';
+    kanatTipi: KanatTipi;
+    pencereAcilimTipi?: PencereAcilimTipi;
+    kapiTipi?: KapiTipi;
     icerik: ICizimParcasi;
 }
 

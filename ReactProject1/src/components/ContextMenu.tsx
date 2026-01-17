@@ -7,13 +7,15 @@ interface ContextMenuProps {
     y: number;
     onYatayBol: () => void;
     onDikeyBol: () => void;
-    onKanatEkle: () => void;
+    onPencereKanatiEkle: () => void;
+    onKapiKanatiEkle: () => void;
+    onDolguDegistir: () => void;
     onClose: () => void;
 }
 
-const MENU_WIDTH = 150;
+const MENU_WIDTH = 180;
 const MENU_ITEM_HEIGHT = 40;
-const MENU_ITEMS = 3;
+const MENU_ITEMS = 5;
 
 /**
  * Context menu for Fill (Dolgu) areas
@@ -25,7 +27,9 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
     y,
     onYatayBol,
     onDikeyBol,
-    onKanatEkle,
+    onPencereKanatiEkle,
+    onKapiKanatiEkle,
+    onDolguDegistir,
     onClose,
 }) => {
     if (!visible) return null;
@@ -33,7 +37,9 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
     const menuItems = [
         { label: 'Yatay Böl', onClick: onYatayBol },
         { label: 'Dikey Böl', onClick: onDikeyBol },
-        { label: 'Kanat Ekle', onClick: onKanatEkle },
+        { label: 'Pencere Kanadı Ekle', onClick: onPencereKanatiEkle },
+        { label: 'Kapı Kanadı Ekle', onClick: onKapiKanatiEkle },
+        { label: 'Dolgu Tipini Değiştir', onClick: onDolguDegistir },
     ];
 
     return (
@@ -99,7 +105,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
                         x={10}
                         y={index * MENU_ITEM_HEIGHT + 12}
                         text={item.label}
-                        fontSize={16}
+                        fontSize={14}
                         fill="#333"
                         listening={false}
                     />

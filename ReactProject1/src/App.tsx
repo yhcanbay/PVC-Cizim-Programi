@@ -4,8 +4,10 @@ import { WindowRenderer } from './components/WindowRenderer';
 import { ContextMenu } from './components/ContextMenu';
 import { DimensionInputModal } from './components/DimensionInputModal';
 import { SplitInputModal } from './components/SplitInputModal';
+import { KanatInputModal } from './components/KanatInputModal';
+import { DolguInputModal } from './components/DolguInputModal';
 import { DimensionArrows } from './components/DimensionArrows';
-import { Kasa, ICizimParcasi, Dolgu, Kayit, Kanat, ContextMenuState, ProfilRengi } from './types';
+import { Kasa, ICizimParcasi, Dolgu, Kayit, Kanat, ContextMenuState, ProfilRengi, ProfilSerisi, KanatTipi, PencereAcilimTipi, KapiTipi } from './types';
 import { v4 as uuidv4 } from 'uuid';
 
 // ... (other imports and constants remain same)
@@ -28,15 +30,41 @@ function createDolgu(width: number, height: number, dolguTipi: 'CAM' | 'LAMBIRI'
 }
 
 /**
- * Helper function to create a Sash (Kanat) component
+ * Helper function to create a Window Sash (Pencere Kanadı) component
  */
-function createKanat(width: number, height: number, acilimYonu: 'SAG' | 'SOL' | 'CIFT', icerik: ICizimParcasi): Kanat {
+function createPencereKanati(
+    width: number,
+    height: number,
+    acilimTipi: PencereAcilimTipi,
+    icerik: ICizimParcasi
+): Kanat {
     return {
         id: uuidv4(),
         tip: 'KANAT',
         genislik: width,
         yukseklik: height,
-        acilimYonu,
+        kanatTipi: 'PENCERE',
+        pencereAcilimTipi: acilimTipi,
+        icerik,
+    };
+}
+
+/**
+ * Helper function to create a Door Sash (Kapı Kanadı) component
+ */
+function createKapiKanati(
+    width: number,
+    height: number,
+    kapiTipi: KapiTipi,
+    icerik: ICizimParcasi
+): Kanat {
+    return {
+        id: uuidv4(),
+        tip: 'KANAT',
+        genislik: width,
+        yukseklik: height,
+        kanatTipi: 'KAPI',
+        kapiTipi: kapiTipi,
         icerik,
     };
 }
@@ -70,7 +98,7 @@ function createKayit(
  * Create sample window data with specified dimensions
  * Belirtilen boyutlarda örnek pencere verisi oluştur
  */
-function createSampleWindow(width: number, height: number, color: ProfilRengi = 'BEYAZ'): Kasa {
+function createSampleWindow(width: number, height: number, color: ProfilRengi = 'BEYAZ', profilSerisi: ProfilSerisi = 'WINAS_70'): Kasa {
     // Simple window with just a frame and glass fill
     // Sadece kasa ve cam dolgu içeren basit pencere
     const kasa: Kasa = {
@@ -78,7 +106,7 @@ function createSampleWindow(width: number, height: number, color: ProfilRengi = 
         tip: 'KASA',
         genislik: width,
         yukseklik: height,
-        profilSerisi: 'PVC 70mm',
+        profilSerisi: profilSerisi,
         profilRengi: color,
         icerik: createDolgu(width, height, 'CAM'),
     };
@@ -247,11 +275,31 @@ function App() {
         maxDistance: 1000,
     });
 
-    const handleDimensionsSubmit = (width: number, height: number, color: ProfilRengi) => {
+    // Kanat modal state
+    const [kanatModal, setKanatModal] = useState<{
+        visible: boolean;
+        targetId: string | null;
+    }>({
+        visible: false,
+        targetId: null,
+    });
+
+    // Dolgu modal state
+    const [dolguModal, setDolguModal] = useState<{
+        visible: boolean;
+        targetId: string | null;
+        currentDolguTipi: 'CAM' | 'LAMBIRI' | 'BOS';
+    }>({
+        visible: false,
+        targetId: null,
+        currentDolguTipi: 'CAM',
+    });
+
+    const handleDimensionsSubmit = (width: number, height: number, color: ProfilRengi, profilSerisi: ProfilSerisi) => {
         const dims = { width, height };
         saveDimensions(width, height);
         setWindowDimensions(dims);
-        setWindowData(createSampleWindow(width, height, color));
+        setWindowData(createSampleWindow(width, height, color, profilSerisi));
         setShowModal(false);
     };
 
@@ -361,22 +409,82 @@ function App() {
         setSplitModal({ ...splitModal, visible: false });
     };
 
-    const handleKanatEkle = () => {
+
+    const handlePencereKanatiEkle = () => {
+        if (!contextMenu.targetId) return;
+        setKanatModal({
+            visible: true,
+            targetId: contextMenu.targetId,
+        });
+        handleCloseMenu();
+    };
+
+    const handleKapiKanatiEkle = () => {
+        if (!contextMenu.targetId) return;
+        setKanatModal({
+            visible: true,
+            targetId: contextMenu.targetId,
+        });
+        handleCloseMenu();
+    };
+
+    const handleKanatSubmit = (kanatTipi: KanatTipi, pencereAcilimTipi?: PencereAcilimTipi, kapiTipi?: KapiTipi) => {
+        if (!kanatModal.targetId || !windowData) return;
+
+        const target = findComponentById(windowData, kanatModal.targetId);
+        if (!target || target.tip !== 'DOLGU') return;
+
+        let newKanat: Kanat;
+        if (kanatTipi === 'PENCERE' && pencereAcilimTipi) {
+            newKanat = createPencereKanati(
+                target.genislik,
+                target.yukseklik,
+                pencereAcilimTipi,
+                createDolgu(target.genislik, target.yukseklik, 'CAM')
+            );
+        } else if (kanatTipi === 'KAPI' && kapiTipi) {
+            newKanat = createKapiKanati(
+                target.genislik,
+                target.yukseklik,
+                kapiTipi,
+                createDolgu(target.genislik, target.yukseklik, 'CAM')
+            );
+        } else {
+            return;
+        }
+
+        const newWindowData = replaceComponentById(windowData, kanatModal.targetId, newKanat) as Kasa;
+        setWindowData(newWindowData);
+        setKanatModal({ visible: false, targetId: null });
+    };
+
+    const handleDolguDegistir = () => {
         if (!contextMenu.targetId || !windowData) return;
 
         const target = findComponentById(windowData, contextMenu.targetId);
         if (!target || target.tip !== 'DOLGU') return;
 
-        const newKanat = createKanat(
-            target.genislik,
-            target.yukseklik,
-            'SAG',
-            createDolgu(target.genislik, target.yukseklik, 'CAM')
-        );
-
-        const newWindowData = replaceComponentById(windowData, contextMenu.targetId, newKanat) as Kasa;
-        setWindowData(newWindowData);
+        const dolgu = target as Dolgu;
+        setDolguModal({
+            visible: true,
+            targetId: contextMenu.targetId,
+            currentDolguTipi: dolgu.dolguTipi,
+        });
+        handleCloseMenu();
     };
+
+    const handleDolguSubmit = (dolguTipi: 'CAM' | 'LAMBIRI' | 'BOS') => {
+        if (!dolguModal.targetId || !windowData) return;
+
+        const target = findComponentById(windowData, dolguModal.targetId);
+        if (!target || target.tip !== 'DOLGU') return;
+
+        const newDolgu = createDolgu(target.genislik, target.yukseklik, dolguTipi);
+        const newWindowData = replaceComponentById(windowData, dolguModal.targetId, newDolgu) as Kasa;
+        setWindowData(newWindowData);
+        setDolguModal({ visible: false, targetId: null, currentDolguTipi: 'CAM' });
+    };
+
 
     const handleStageClick = (e: any) => {
         // Close menu if clicking on stage background
@@ -406,6 +514,41 @@ function App() {
                     onCancel={() => setSplitModal({ ...splitModal, visible: false })}
                 />
             )}
+
+            {/* Kanat Input Modal */}
+            {kanatModal.visible && (
+                <KanatInputModal
+                    onSubmit={handleKanatSubmit}
+                    onCancel={() => setKanatModal({ visible: false, targetId: null })}
+                />
+            )}
+
+            {/* Dolgu Input Modal */}
+            {dolguModal.visible && (
+                <DolguInputModal
+                    currentDolguTipi={dolguModal.currentDolguTipi}
+                    onSubmit={handleDolguSubmit}
+                    onCancel={() => setDolguModal({ visible: false, targetId: null, currentDolguTipi: 'CAM' })}
+                />
+            )}
+
+            {/* Kanat Input Modal */}
+            {kanatModal.visible && (
+                <KanatInputModal
+                    onSubmit={handleKanatSubmit}
+                    onCancel={() => setKanatModal({ visible: false, targetId: null })}
+                />
+            )}
+
+            {/* Dolgu Input Modal */}
+            {dolguModal.visible && (
+                <DolguInputModal
+                    currentDolguTipi={dolguModal.currentDolguTipi}
+                    onSubmit={handleDolguSubmit}
+                    onCancel={() => setDolguModal({ visible: false, targetId: null, currentDolguTipi: 'CAM' })}
+                />
+            )}
+
 
             <div style={{ padding: '20px', backgroundColor: '#f0f0f0', minHeight: '100vh' }}>
                 <h1 style={{ marginBottom: '20px', color: '#333' }}>PVC Pencere Çizim Uygulaması</h1>
@@ -486,7 +629,9 @@ function App() {
                                 y={contextMenu.y + stageDimensions.offsetY}
                                 onYatayBol={handleYatayBol}
                                 onDikeyBol={handleDikeyBol}
-                                onKanatEkle={handleKanatEkle}
+                                onPencereKanatiEkle={handlePencereKanatiEkle}
+                                onKapiKanatiEkle={handleKapiKanatiEkle}
+                                onDolguDegistir={handleDolguDegistir}
                                 onClose={handleCloseMenu}
                             />
                         </Layer>

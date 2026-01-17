@@ -1,20 +1,21 @@
 import React, { useState } from 'react';
-import { ProfilRengi } from '../types';
+import { ProfilRengi, ProfilSerisi } from '../types';
 
 interface DimensionInputModalProps {
-    onSubmit: (width: number, height: number, color: ProfilRengi) => void;
+    onSubmit: (width: number, height: number, color: ProfilRengi, profilSerisi: ProfilSerisi) => void;
 }
 
 export const DimensionInputModal: React.FC<DimensionInputModalProps> = ({ onSubmit }) => {
     const [width, setWidth] = useState('1500');
     const [height, setHeight] = useState('1200');
     const [color, setColor] = useState<ProfilRengi>('BEYAZ');
+    const [profilSerisi, setProfilSerisi] = useState<ProfilSerisi>('WINAS_70');
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         const w = parseFloat(width) || 1500;
         const h = parseFloat(height) || 1200;
-        onSubmit(w, h, color);
+        onSubmit(w, h, color, profilSerisi);
     };
 
     return (
@@ -93,6 +94,34 @@ export const DimensionInputModal: React.FC<DimensionInputModalProps> = ({ onSubm
                                 boxSizing: 'border-box',
                             }}
                         />
+                    </div>
+
+                    <div style={{ marginBottom: '20px' }}>
+                        <label style={{
+                            display: 'block',
+                            marginBottom: '8px',
+                            color: '#555',
+                            fontWeight: 'bold',
+                        }}>
+                            Profil Serisi:
+                        </label>
+                        <select
+                            value={profilSerisi}
+                            onChange={(e) => setProfilSerisi(e.target.value as ProfilSerisi)}
+                            style={{
+                                width: '100%',
+                                padding: '12px',
+                                fontSize: '16px',
+                                border: '2px solid #ccc',
+                                borderRadius: '4px',
+                                boxSizing: 'border-box',
+                                backgroundColor: 'white',
+                                color: 'black',
+                            }}
+                        >
+                            <option value="WINAS_60">Winas 60mm</option>
+                            <option value="WINAS_70">Winas 70mm</option>
+                        </select>
                     </div>
 
                     <div style={{ marginBottom: '30px' }}>
