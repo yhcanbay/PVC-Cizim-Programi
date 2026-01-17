@@ -130,10 +130,10 @@ function calculateCanvasDimensions(windowWidth: number, windowHeight: number): {
  * Ölçü okları için ekstra alan ekle
  */
 function calculateStageDimensions(canvasWidth: number, canvasHeight: number): { width: number; height: number; offsetX: number; offsetY: number } {
-    const offsetX = 70; // Sol tarafta ölçü oku için
-    const offsetY = 70; // Üstte ölçü oku için
-    const paddingRight = 20;
-    const paddingBottom = 20;
+    const offsetX = 100; // Sol tarafta ölçü oku için arttırıldı
+    const offsetY = 100; // Üstte ölçü oku için arttırıldı
+    const paddingRight = 40;
+    const paddingBottom = 40;
 
     return {
         width: canvasWidth + offsetX + paddingRight,
@@ -449,12 +449,14 @@ function App() {
                     >
                         {/* Ölçü okları */}
                         <DimensionArrows
+                            key={windowData ? JSON.stringify(windowData) : 'no-data'}
                             windowWidth={windowDimensions.width}
                             windowHeight={windowDimensions.height}
                             canvasWidth={canvasDimensions.width}
                             canvasHeight={canvasDimensions.height}
                             offsetX={stageDimensions.offsetX}
                             offsetY={stageDimensions.offsetY}
+                            windowData={windowData}
                         />
 
                         <Layer>
