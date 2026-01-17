@@ -295,13 +295,44 @@ function App() {
         currentDolguTipi: 'CAM',
     });
 
+    // History state for undo/redo
+    const [windowHistory, setWindowHistory] = useState<Kasa[]>([]);
+    const [historyIndex, setHistoryIndex] = useState(-1);
+
     const handleDimensionsSubmit = (width: number, height: number, color: ProfilRengi, profilSerisi: ProfilSerisi) => {
         const dims = { width, height };
         saveDimensions(width, height);
         setWindowDimensions(dims);
-        setWindowData(createSampleWindow(width, height, color, profilSerisi));
+        const newWindow = createSampleWindow(width, height, color, profilSerisi);
+        setWindowData(newWindow);
+        // Initialize history with the first window
+        setWindowHistory([newWindow]);
+        setHistoryIndex(0);
         setShowModal(false);
     };
+
+    // History management functions
+    const saveToHistory = (newData: Kasa) => {
+        // Remove any future history if we're not at the end
+        const newHistory = windowHistory.slice(0, historyIndex + 1);
+        setWindowHistory([...newHistory, newData]);
+        setHistoryIndex(newHistory.length);
+    };
+
+    const handleUndo = () => {
+        if (historyIndex > 0) {
+            setHistoryIndex(historyIndex - 1);
+            setWindowData(windowHistory[historyIndex - 1]);
+        }
+    };
+
+    const handleRedo = () => {
+        if (historyIndex < windowHistory.length - 1) {
+            setHistoryIndex(historyIndex + 1);
+            setWindowData(windowHistory[historyIndex + 1]);
+        }
+    };
+
 
     // ...
 
@@ -363,6 +394,7 @@ function App() {
 
         const updated = replaceComponentById(windowData, splitModal.targetId, newSplit);
         setWindowData(updated as Kasa);
+        saveToHistory(updated as Kasa);
         setSplitModal({ ...splitModal, visible: false });
     };
 
@@ -406,6 +438,7 @@ function App() {
 
         const updated = replaceComponentById(windowData, splitModal.targetId, newSplit);
         setWindowData(updated as Kasa);
+        saveToHistory(updated as Kasa);
         setSplitModal({ ...splitModal, visible: false });
     };
 
@@ -455,6 +488,7 @@ function App() {
 
         const newWindowData = replaceComponentById(windowData, kanatModal.targetId, newKanat) as Kasa;
         setWindowData(newWindowData);
+        saveToHistory(newWindowData);
         setKanatModal({ visible: false, targetId: null });
     };
 
@@ -482,6 +516,7 @@ function App() {
         const newDolgu = createDolgu(target.genislik, target.yukseklik, dolguTipi);
         const newWindowData = replaceComponentById(windowData, dolguModal.targetId, newDolgu) as Kasa;
         setWindowData(newWindowData);
+        saveToHistory(newWindowData);
         setDolguModal({ visible: false, targetId: null, currentDolguTipi: 'CAM' });
     };
 
@@ -580,6 +615,52 @@ function App() {
                         onMouseOut={(e) => e.currentTarget.style.backgroundColor = '#2196F3'}
                     >
                         Boyutları Değiştir
+                    </button>
+                    <button
+                        onClick={handleUndo}
+                        disabled={historyIndex <= 0}
+                        style={{
+                            padding: '6px 12px',
+                            fontSize: '14px',
+                            color: '#fff',
+                            backgroundColor: historyIndex <= 0 ? '#ccc' : '#4CAF50',
+                            border: 'none',
+                            borderRadius: '4px',
+                            cursor: historyIndex <= 0 ? 'not-allowed' : 'pointer',
+                            fontWeight: 'bold',
+                            marginLeft: '10px',
+                        }}
+                        onMouseOver={(e) => {
+                            if (historyIndex > 0) e.currentTarget.style.backgroundColor = '#45a049';
+                        }}
+                        onMouseOut={(e) => {
+                            if (historyIndex > 0) e.currentTarget.style.backgroundColor = '#4CAF50';
+                        }}
+                    >
+                        ← Geri Al
+                    </button>
+                    <button
+                        onClick={handleRedo}
+                        disabled={historyIndex >= windowHistory.length - 1}
+                        style={{
+                            padding: '6px 12px',
+                            fontSize: '14px',
+                            color: '#fff',
+                            backgroundColor: historyIndex >= windowHistory.length - 1 ? '#ccc' : '#4CAF50',
+                            border: 'none',
+                            borderRadius: '4px',
+                            cursor: historyIndex >= windowHistory.length - 1 ? 'not-allowed' : 'pointer',
+                            fontWeight: 'bold',
+                            marginLeft: '10px',
+                        }}
+                        onMouseOver={(e) => {
+                            if (historyIndex < windowHistory.length - 1) e.currentTarget.style.backgroundColor = '#45a049';
+                        }}
+                        onMouseOut={(e) => {
+                            if (historyIndex < windowHistory.length - 1) e.currentTarget.style.backgroundColor = '#4CAF50';
+                        }}
+                    >
+                        İleri Al →
                     </button>
                 </div>
 
