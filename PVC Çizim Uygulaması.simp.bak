@@ -1,0 +1,471 @@
+﻿<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<sim-project version="15.1" multi-file="no" uid="simpa63d32e3d1b648909e05a929c2c6bfc6" creation-date="01/17/2026 12:51:07">
+  <meta>
+    <name>PVC Çizim Uygulaması</name>
+    <authors>Yusuf Harun Canbay</authors>
+    <description />
+  </meta>
+  <counters models="1">
+    <entity-names>
+      <counter>
+        <item-type type-id="class" type="Class" />
+        <value>8</value>
+      </counter>
+      <counter>
+        <item-type stereotype="interface" type-id="uml-interface-classifier" type="Interface" />
+        <value>2</value>
+      </counter>
+    </entity-names>
+    <entity-ids>
+      <counter>
+        <item-type type-id="class" type="Class" />
+        <value>9</value>
+      </counter>
+      <counter>
+        <item-type type-id="property" type="Property" />
+        <value>34</value>
+      </counter>
+      <counter>
+        <item-type type-id="uml-interface-classifier" type="Interface" />
+        <value>3</value>
+      </counter>
+      <counter>
+        <item-type type-id="universal-connector" type="Universal Connector" />
+        <value>9</value>
+      </counter>
+      <counter>
+        <item-type type-id="relationship" type="Association" />
+        <value>8</value>
+      </counter>
+    </entity-ids>
+    <diagrams>
+      <counter>
+        <type>SoftwareIdeasModeler.Core.Diagrams.UmlDiagrams.UmlClassDiagram</type>
+        <value>1</value>
+      </counter>
+    </diagrams>
+    <fields />
+  </counters>
+  <alias-groups />
+  <management uid="md-887d78b916aa4b42bcd22fc38573404f" name="" task-id-sequence="0">
+    <persons>
+      <person id="">
+        <first-name>Yusuf Harun</first-name>
+        <last-name>Canbay</last-name>
+        <role />
+        <e-mail />
+        <phone-number />
+        <description />
+        <color>#00000000</color>
+      </person>
+    </persons>
+    <teams />
+    <sprints />
+    <projects />
+    <modules />
+    <tasks />
+    <to-dos />
+  </management>
+  <glossary id="glsr-b58bbfa5c418429ebcd3f2ab788424a4" name="" order-index="-1" />
+  <types default="UML">
+    <type-sets>
+      <type-set file="UmlTypes.xml" />
+    </type-sets>
+    <custom-types>
+      <parameters />
+      <types>
+        <type id="Class:bc48bbb4d38e431d9e59d7bd93679de8" name="Kasa" class-ref="bc48bbb4d38e431d9e59d7bd93679de8" />
+        <type id="Class:5e307692d3724082be29108b5ba4e6fb" name="DikeyKayıt" class-ref="5e307692d3724082be29108b5ba4e6fb" />
+        <type id="Class:6c073168ac4d4614b1356a9eda368c77" name="BosParca" class-ref="6c073168ac4d4614b1356a9eda368c77" />
+        <type id="Class:bd69fc411ef54caeb7cf2a147877b526" name="Kapı/Pencere" class-ref="bd69fc411ef54caeb7cf2a147877b526" />
+        <type id="Class:eb5713caa52144c8a217805526086a0e" name="Cam/Lambiri" class-ref="eb5713caa52144c8a217805526086a0e" />
+        <type id="Class:18ce57fcf6f14acfa51e73989ba22ba5" name="YatayKayıt" class-ref="18ce57fcf6f14acfa51e73989ba22ba5" />
+      </types>
+    </custom-types>
+  </types>
+  <items>
+    <item id="b9ec9145b1c647c3a30dce8d079d61d2" cid="PROP003" type="property" owner="bc48bbb4d38e431d9e59d7bd93679de8" creator="" creation-date="01/17/2026 12:59:54" visibility="private">
+      <property />
+    </item>
+    <item id="63355821d8504fa08abe668cd6e31356" cid="PROP020" type="property" owner="feed595741df43219d9f760879ce57ed" creator="" creation-date="01/17/2026 13:16:38" visibility="private" />
+    <item id="010b4fe239f1488a81ce7d2e2ffa4327" cid="PROP028" type="property" owner="9fb691af107441b1bf1376392c18fa43" creator="" creation-date="01/17/2026 13:18:02" visibility="private" />
+    <item id="c32f733c10be4ec385b93ab82065c4a8" cid="PROP021" type="property" owner="feed595741df43219d9f760879ce57ed" creator="" creation-date="01/17/2026 13:16:38" visibility="private">
+      <structural-feature type="BosParca" type-id="Class:6c073168ac4d4614b1356a9eda368c77" />
+    </item>
+    <item id="f7239c0d0c2e40668960ee27a81a75c9" cid="PROP012" type="property" name="parca2" owner="ca752520c52f4d62bedd22db7acd21a6" creator="" creation-date="01/17/2026 13:13:16" visibility="private">
+      <style style-name="Default" shadow-type="smooth" shadow-offset="2,2" shadow-visible="true" shadow-color="#3A555555" shadow-radius="8" wrap-name-text="true" wrap-other-text="true" padding="2" glow-color="#FFFFFF" accuracy="0.9">
+        <text-style type="name" color="#555555" font="Segoe UI;11.25;B" />
+        <text-style type="part-header" color="#1E1E1E" font="Verdana;9;I" />
+        <text-style type="text" color="#555555" font="Segoe UI;9.75;" horizontal-alignment="left" />
+        <text-style type="tagged-value" color="#555555" font="Segoe UI;9.75;" />
+        <text-style type="stereotype" color="#555555" font="Segoe UI;9;I" />
+        <background type="solid" colors="#F2F2F2,#F2F2F2" />
+        <border color="#555555" width="2" />
+        <label-connector color="#80000000" dash-style="Dash" />
+        <alternate-styles>
+          <alternate-style style-name="Alternate" shadow-type="smooth" shadow-offset="2,2" shadow-visible="true" shadow-color="#322A2A2A" shadow-radius="8" wrap-name-text="true" wrap-other-text="true" padding="2" margin="3" glow-color="#FFFFFF" accuracy="0.9">
+            <text-style type="name" color="#E9E9E9" font="Segoe UI;11.25;B" />
+            <text-style type="part-header" color="#1E1E1E" font="Verdana;9;I" />
+            <text-style type="text" color="#E9E9E9" font="Segoe UI;9.75;" horizontal-alignment="left" />
+            <text-style type="tagged-value" color="#E9E9E9" font="Segoe UI;9.75;" />
+            <text-style type="stereotype" color="#E9E9E9" font="Segoe UI;9;I" />
+            <background type="solid" colors="#203D85,#203D85" />
+            <border color="#203D85" width="2" />
+            <label-connector color="#80000000" dash-style="Dash" />
+          </alternate-style>
+        </alternate-styles>
+      </style>
+    </item>
+    <item id="40a084fd3ad541cc906f55a02426ca13" cid="PROP031" type="property" owner="332a1fb73c8a406fa356415c3db02d24" creator="" creation-date="01/17/2026 13:18:08" visibility="private" />
+    <item id="02df9aca4b894f8696af8bbadb4b1db8" cid="PROP022" type="property" owner="cc65011b1aac4cb5af9dcec5fcba2f3e" creator="" creation-date="01/17/2026 13:16:49" visibility="private" />
+    <item id="84d268a9a84d420aac1085648874f796" cid="PROP023" type="property" owner="cc65011b1aac4cb5af9dcec5fcba2f3e" creator="" creation-date="01/17/2026 13:16:49" visibility="private">
+      <structural-feature type="Cam/Lambiri" type-id="Class:eb5713caa52144c8a217805526086a0e" />
+    </item>
+    <item id="3a01cd6f512649f7a8dca9228f9ab373" cid="PROP017" type="property" owner="6a5355c9cc2a4de7bcaa6dad4bf7caf0" creator="" creation-date="01/17/2026 13:15:50" visibility="private">
+      <structural-feature type="DikeyKayıt" type-id="Class:5e307692d3724082be29108b5ba4e6fb" />
+    </item>
+    <item id="df9213b5af484d58b4583feb0f2c6b25" cid="PROP011" type="property" name="parca1" owner="ca752520c52f4d62bedd22db7acd21a6" creator="" creation-date="01/17/2026 13:13:12" visibility="private">
+      <style style-name="Default" shadow-type="smooth" shadow-offset="2,2" shadow-visible="true" shadow-color="#3A555555" shadow-radius="8" wrap-name-text="true" wrap-other-text="true" padding="2" glow-color="#FFFFFF" accuracy="0.9">
+        <text-style type="name" color="#555555" font="Segoe UI;11.25;B" />
+        <text-style type="part-header" color="#1E1E1E" font="Verdana;9;I" />
+        <text-style type="text" color="#555555" font="Segoe UI;9.75;" horizontal-alignment="left" />
+        <text-style type="tagged-value" color="#555555" font="Segoe UI;9.75;" />
+        <text-style type="stereotype" color="#555555" font="Segoe UI;9;I" />
+        <background type="solid" colors="#F2F2F2,#F2F2F2" />
+        <border color="#555555" width="2" />
+        <label-connector color="#80000000" dash-style="Dash" />
+        <alternate-styles>
+          <alternate-style style-name="Alternate" shadow-type="smooth" shadow-offset="2,2" shadow-visible="true" shadow-color="#322A2A2A" shadow-radius="8" wrap-name-text="true" wrap-other-text="true" padding="2" margin="3" glow-color="#FFFFFF" accuracy="0.9">
+            <text-style type="name" color="#E9E9E9" font="Segoe UI;11.25;B" />
+            <text-style type="part-header" color="#1E1E1E" font="Verdana;9;I" />
+            <text-style type="text" color="#E9E9E9" font="Segoe UI;9.75;" horizontal-alignment="left" />
+            <text-style type="tagged-value" color="#E9E9E9" font="Segoe UI;9.75;" />
+            <text-style type="stereotype" color="#E9E9E9" font="Segoe UI;9;I" />
+            <background type="solid" colors="#203D85,#203D85" />
+            <border color="#203D85" width="2" />
+            <label-connector color="#80000000" dash-style="Dash" />
+          </alternate-style>
+        </alternate-styles>
+      </style>
+    </item>
+    <item id="bf83ea21826743579273ed7c1f4c3c24" cid="PROP013" type="property" name="baslangicKonumu" owner="065e31e7d0984689985ecd2ae55284ae" creator="" creation-date="01/17/2026 13:15:15" visibility="private">
+      <style style-name="Default" shadow-type="smooth" shadow-offset="2,2" shadow-visible="true" shadow-color="#3A555555" shadow-radius="8" wrap-name-text="true" wrap-other-text="true" padding="2" glow-color="#FFFFFF" accuracy="0.9">
+        <text-style type="name" color="#555555" font="Segoe UI;11.25;B" />
+        <text-style type="part-header" color="#1E1E1E" font="Verdana;9;I" />
+        <text-style type="text" color="#555555" font="Segoe UI;9.75;" horizontal-alignment="left" />
+        <text-style type="tagged-value" color="#555555" font="Segoe UI;9.75;" />
+        <text-style type="stereotype" color="#555555" font="Segoe UI;9;I" />
+        <background type="solid" colors="#F2F2F2,#F2F2F2" />
+        <border color="#555555" width="2" />
+        <label-connector color="#80000000" dash-style="Dash" />
+        <alternate-styles>
+          <alternate-style style-name="Alternate" shadow-type="smooth" shadow-offset="2,2" shadow-visible="true" shadow-color="#322A2A2A" shadow-radius="8" wrap-name-text="true" wrap-other-text="true" padding="2" margin="3" glow-color="#FFFFFF" accuracy="0.9">
+            <text-style type="name" color="#E9E9E9" font="Segoe UI;11.25;B" />
+            <text-style type="part-header" color="#1E1E1E" font="Verdana;9;I" />
+            <text-style type="text" color="#E9E9E9" font="Segoe UI;9.75;" horizontal-alignment="left" />
+            <text-style type="tagged-value" color="#E9E9E9" font="Segoe UI;9.75;" />
+            <text-style type="stereotype" color="#E9E9E9" font="Segoe UI;9;I" />
+            <background type="solid" colors="#203D85,#203D85" />
+            <border color="#203D85" width="2" />
+            <label-connector color="#80000000" dash-style="Dash" />
+          </alternate-style>
+        </alternate-styles>
+      </style>
+    </item>
+    <item id="90533996a11144b3b2e6ede2d791ae04" cid="PROP029" type="property" owner="9fb691af107441b1bf1376392c18fa43" creator="" creation-date="01/17/2026 13:18:02" visibility="private" />
+    <item id="b4b7c48b8b2640c78c451aa4469f0354" cid="PROP014" type="property" owner="082f8ece4bcc4190962d0abad9d3379a" creator="" creation-date="01/17/2026 13:15:36" visibility="private" />
+    <item id="b5dc909d3fd847c78f36584260b56b6e" cid="PROP016" type="property" owner="6a5355c9cc2a4de7bcaa6dad4bf7caf0" creator="" creation-date="01/17/2026 13:15:50" visibility="private" />
+    <item id="1709a9b0d8a649839011a22da02cd137" cid="PROP024" type="property" owner="1bfa4e705e7e4ac28307e2b7aba95333" creator="" creation-date="01/17/2026 13:17:14" visibility="private" />
+    <item id="99c093c80dbf46f5b1ebb050879d0da8" cid="PROP015" type="property" owner="082f8ece4bcc4190962d0abad9d3379a" creator="" creation-date="01/17/2026 13:15:36" visibility="private">
+      <structural-feature type="YatayKayıt" type-id="Class:18ce57fcf6f14acfa51e73989ba22ba5" />
+    </item>
+    <item id="e21266eb67034b68b2ec215c82bc9304" cid="PROP025" type="property" owner="1bfa4e705e7e4ac28307e2b7aba95333" creator="" creation-date="01/17/2026 13:17:14" visibility="private">
+      <structural-feature type="Kapı/Pencere" type-id="Class:bd69fc411ef54caeb7cf2a147877b526" />
+    </item>
+    <item id="26b48365e4914211af02799633620bed" cid="PROP006" type="property" name="BaslangicKonumu" owner="5014e636c0a44346b117081e2b65421f" creator="" creation-date="01/17/2026 13:10:11" visibility="private">
+      <style style-name="Default" shadow-type="smooth" shadow-offset="2,2" shadow-visible="true" shadow-color="#3A555555" shadow-radius="8" wrap-name-text="true" wrap-other-text="true" padding="2" glow-color="#FFFFFF" accuracy="0.9">
+        <text-style type="name" color="#555555" font="Segoe UI;11.25;B" />
+        <text-style type="part-header" color="#1E1E1E" font="Verdana;9;I" />
+        <text-style type="text" color="#555555" font="Segoe UI;9.75;" horizontal-alignment="left" />
+        <text-style type="tagged-value" color="#555555" font="Segoe UI;9.75;" />
+        <text-style type="stereotype" color="#555555" font="Segoe UI;9;I" />
+        <background type="solid" colors="#F2F2F2,#F2F2F2" />
+        <border color="#555555" width="2" />
+        <label-connector color="#80000000" dash-style="Dash" />
+        <alternate-styles>
+          <alternate-style style-name="Alternate" shadow-type="smooth" shadow-offset="2,2" shadow-visible="true" shadow-color="#322A2A2A" shadow-radius="8" wrap-name-text="true" wrap-other-text="true" padding="2" margin="3" glow-color="#FFFFFF" accuracy="0.9">
+            <text-style type="name" color="#E9E9E9" font="Segoe UI;11.25;B" />
+            <text-style type="part-header" color="#1E1E1E" font="Verdana;9;I" />
+            <text-style type="text" color="#E9E9E9" font="Segoe UI;9.75;" horizontal-alignment="left" />
+            <text-style type="tagged-value" color="#E9E9E9" font="Segoe UI;9.75;" />
+            <text-style type="stereotype" color="#E9E9E9" font="Segoe UI;9;I" />
+            <background type="solid" colors="#203D85,#203D85" />
+            <border color="#203D85" width="2" />
+            <label-connector color="#80000000" dash-style="Dash" />
+          </alternate-style>
+        </alternate-styles>
+      </style>
+    </item>
+    <item id="9f4024a3c2ac47f2a6301b29c684cf30" cid="PROP030" type="property" owner="332a1fb73c8a406fa356415c3db02d24" creator="" creation-date="01/17/2026 13:18:08" visibility="private">
+      <structural-feature type="Kasa" type-id="Class:bc48bbb4d38e431d9e59d7bd93679de8" />
+    </item>
+  </items>
+  <models>
+    <model id="p99566b6b1522409388724faabd393db7_824339620" name="Model1" namespace="" order-index="1">
+      <meta>
+        <authors>
+          <author> </author>
+        </authors>
+        <description />
+        <creation-date>01/17/2026 12:51:36</creation-date>
+        <change-date>01/01/0001 00:00:00</change-date>
+        <revision-count>0</revision-count>
+        <version />
+      </meta>
+      <abstract-items />
+      <sub-models />
+      <diagram type="uml-class" id="p4257702ad62e41c1ba811c3dcf409ad6_520609433" name="ClassDiagram1" order-index="1" uid="" name-style="" auto-routed-paths="false" default-line-style="default">
+        <style>
+          <background-color index="1" color="#FFFFFFFF" />
+          <background-color index="2" color="#FFFFFFFF" />
+          <background-type type="solid" />
+        </style>
+        <meta>
+          <authors>
+            <author> </author>
+          </authors>
+          <description />
+          <creation-date>01/17/2026 12:51:36</creation-date>
+          <change-date>01/17/2026 14:04:13</change-date>
+          <revision-count>0</revision-count>
+          <version />
+        </meta>
+        <abstract-items>
+          <item id="eb5713caa52144c8a217805526086a0e" cid="C007" type="class" name="Cam/Lambiri" creator="" creation-date="01/17/2026 13:16:49" />
+          <item id="6c073168ac4d4614b1356a9eda368c77" cid="C006" type="class" name="BosParca" creator="" creation-date="01/17/2026 13:16:38">
+            <owned-items />
+            <attributes>
+              <attribute id="a1bbe9aa8f06d4efe933b69189d40fd81877" cid="PROP027" name="Kayıt" creation-date="01/17/2026 13:17:45" property-ref="7fe6600604a34a04b70a0f029b7dc60b" />
+            </attributes>
+          </item>
+          <item id="16efd28b8b914cc99c27a8f91fd79952" cid="PROP010" type="property" name="parca" owner="5014e636c0a44346b117081e2b65421f" creator="" creation-date="01/17/2026 13:11:35" visibility="private" />
+          <item id="6a5355c9cc2a4de7bcaa6dad4bf7caf0" cid="REL002" type="relationship" creator="" creation-date="01/17/2026 13:15:50" from="ca752520c52f4d62bedd22db7acd21a6" to="5e307692d3724082be29108b5ba4e6fb" visibility="package">
+            <owned-items />
+            <relation from="ca752520c52f4d62bedd22db7acd21a6" to="5e307692d3724082be29108b5ba4e6fb" derived="false">
+              <start-role id="umlar-d6aa8e3f-4923-4529-ab3a-4a50b4370440" name="" navigability="" association-type="association" visibility="private" property-ref="b5dc909d3fd847c78f36584260b56b6e" />
+              <end-role id="umlar-99b7cb87-d4d9-44f5-b15d-f0dc41204cf8" name="" navigability="" association-type="association" visibility="private" property-ref="3a01cd6f512649f7a8dca9228f9ab373" />
+            </relation>
+          </item>
+          <item id="be64721e7b5445e39f0515c02fc8eca7" cid="PROP018" type="property" name="baslangicKonumu" owner="ca752520c52f4d62bedd22db7acd21a6" creator="" creation-date="01/17/2026 13:16:11" visibility="private" />
+          <item id="5e307692d3724082be29108b5ba4e6fb" cid="C005" type="class" name="DikeyKayıt" creator="" creation-date="01/17/2026 13:15:50" />
+          <item id="082f8ece4bcc4190962d0abad9d3379a" cid="REL001" type="relationship" creator="" creation-date="01/17/2026 13:15:36" from="ca752520c52f4d62bedd22db7acd21a6" to="18ce57fcf6f14acfa51e73989ba22ba5" visibility="package">
+            <owned-items />
+            <relation from="ca752520c52f4d62bedd22db7acd21a6" to="18ce57fcf6f14acfa51e73989ba22ba5" derived="false">
+              <start-role id="umlar-993fa351-46c3-4492-9bbe-1400cd76be08" name="" navigability="" association-type="association" visibility="private" property-ref="b4b7c48b8b2640c78c451aa4469f0354" />
+              <end-role id="umlar-f411911c-e788-4dcc-b522-94ff385caf02" name="" navigability="" association-type="association" visibility="private" property-ref="99c093c80dbf46f5b1ebb050879d0da8" />
+            </relation>
+          </item>
+          <item id="9fb691af107441b1bf1376392c18fa43" cid="REL006" type="relationship" creator="" creation-date="01/17/2026 13:18:02" from="ca752520c52f4d62bedd22db7acd21a6" to="065e31e7d0984689985ecd2ae55284ae" visibility="package">
+            <owned-items />
+            <relation from="ca752520c52f4d62bedd22db7acd21a6" to="065e31e7d0984689985ecd2ae55284ae" derived="false">
+              <start-role id="umlar-ef8d1f84-a04f-4fac-aa97-994202a18a37" name="" navigability="" association-type="association" visibility="private" property-ref="010b4fe239f1488a81ce7d2e2ffa4327" />
+              <end-role id="umlar-2f75bbd3-29c1-491d-9993-9de6e1388891" name="" navigability="" association-type="association" visibility="private" property-ref="90533996a11144b3b2e6ede2d791ae04" />
+            </relation>
+          </item>
+          <item id="ca752520c52f4d62bedd22db7acd21a6" cid="I002" type="uml-interface-classifier" name="Kayıt" creator="" creation-date="01/17/2026 13:12:34">
+            <stereotypes>
+              <stereotype name="interface" />
+            </stereotypes>
+            <stereotype-instances>
+              <stereotype id="ca752520c52f4d62bedd22db7acd21a6_interface_c" type="interface" creation-date="01/17/2026 13:12:34" ref="" />
+            </stereotype-instances>
+            <owned-items />
+            <attributes>
+              <attribute id="aea4d110a822f4e3c83dd39fd61bf569f336" cid="PROP011" name="parca1" creation-date="01/17/2026 13:13:12" property-ref="df9213b5af484d58b4583feb0f2c6b25" />
+              <attribute id="abb88eb834d8e4c09ba6492554a53aab8521" cid="PROP012" name="parca2" creation-date="01/17/2026 13:13:16" property-ref="f7239c0d0c2e40668960ee27a81a75c9" />
+              <attribute id="a28577f7b053246cf9530ef953db36e72244" cid="PROP018" name="baslangicKonumu" creation-date="01/17/2026 13:16:11" property-ref="be64721e7b5445e39f0515c02fc8eca7" />
+            </attributes>
+          </item>
+          <item id="feed595741df43219d9f760879ce57ed" cid="REL003" type="relationship" creator="" creation-date="01/17/2026 13:16:38" from="065e31e7d0984689985ecd2ae55284ae" to="6c073168ac4d4614b1356a9eda368c77" visibility="package">
+            <owned-items />
+            <relation from="065e31e7d0984689985ecd2ae55284ae" to="6c073168ac4d4614b1356a9eda368c77" derived="false">
+              <start-role id="umlar-d43cc86a-35f9-4ad3-b4df-277c5b301972" name="" navigability="" association-type="association" visibility="private" property-ref="63355821d8504fa08abe668cd6e31356" />
+              <end-role id="umlar-fc53d66c-f665-4764-be50-e1e143ffbbd3" name="" navigability="" association-type="association" visibility="private" property-ref="c32f733c10be4ec385b93ab82065c4a8" />
+            </relation>
+          </item>
+          <item id="5014e636c0a44346b117081e2b65421f" cid="C002" type="class" name="AltBirim" creator="" creation-date="01/17/2026 13:09:54">
+            <owned-items />
+            <attributes>
+              <attribute id="ac7429b029d2e478cb5f573b770d90e5b182" cid="PROP006" name="BaslangicKonumu" creation-date="01/17/2026 13:10:11" property-ref="26b48365e4914211af02799633620bed" />
+              <attribute id="a54e480546c4f408d8fb8fa8c21a687fe435" cid="PROP010" name="parca" creation-date="01/17/2026 13:11:35" property-ref="16efd28b8b914cc99c27a8f91fd79952" />
+            </attributes>
+            <source-codes>
+              <source-code language="ActionScript" />
+            </source-codes>
+          </item>
+          <item id="1bfa4e705e7e4ac28307e2b7aba95333" cid="REL005" type="relationship" creator="" creation-date="01/17/2026 13:17:14" from="065e31e7d0984689985ecd2ae55284ae" to="bd69fc411ef54caeb7cf2a147877b526" visibility="package">
+            <owned-items />
+            <relation from="065e31e7d0984689985ecd2ae55284ae" to="bd69fc411ef54caeb7cf2a147877b526" derived="false">
+              <start-role id="umlar-e7695be6-bd84-465e-9af3-18ab4e484d9a" name="" navigability="" association-type="association" visibility="private" property-ref="1709a9b0d8a649839011a22da02cd137" />
+              <end-role id="umlar-91b07a32-d05c-494c-bb7a-463cc583196a" name="" navigability="" association-type="association" visibility="private" property-ref="e21266eb67034b68b2ec215c82bc9304" />
+            </relation>
+          </item>
+          <item id="519b97a88f744c6ab45b613722d38769" cid="PROP033" type="property" name="genislik" owner="065e31e7d0984689985ecd2ae55284ae" creator="" creation-date="01/17/2026 14:04:25" visibility="private" />
+          <item id="bd69fc411ef54caeb7cf2a147877b526" cid="C008" type="class" name="Kapı/Pencere" creator="" creation-date="01/17/2026 13:17:14">
+            <owned-items />
+            <attributes>
+              <attribute id="ae54fec5b1a8b4126a446a185e9e3ffde667" cid="PROP026" name="Kayıt" creation-date="01/17/2026 13:17:25" property-ref="8ccd090130154bdab3a80a2e7f511dfb" />
+            </attributes>
+          </item>
+          <item id="adc67693754a4d4191a2b8a87e536ff7" cid="PROP004" type="property" name="Parca" owner="bc48bbb4d38e431d9e59d7bd93679de8" creator="" creation-date="01/17/2026 13:09:07" visibility="private" />
+          <item id="cc65011b1aac4cb5af9dcec5fcba2f3e" cid="REL004" type="relationship" creator="" creation-date="01/17/2026 13:16:49" from="065e31e7d0984689985ecd2ae55284ae" to="eb5713caa52144c8a217805526086a0e" visibility="package">
+            <owned-items />
+            <relation from="065e31e7d0984689985ecd2ae55284ae" to="eb5713caa52144c8a217805526086a0e" derived="false">
+              <start-role id="umlar-0f96a7fd-a4a6-4eb5-9bac-3028c3fb5bc0" name="" navigability="" association-type="association" visibility="private" property-ref="02df9aca4b894f8696af8bbadb4b1db8" />
+              <end-role id="umlar-fd8de3db-7dea-4576-9d02-0acd69283bb6" name="" navigability="" association-type="association" visibility="private" property-ref="84d268a9a84d420aac1085648874f796" />
+            </relation>
+          </item>
+          <item id="8ccd090130154bdab3a80a2e7f511dfb" cid="PROP026" type="property" name="Kayıt" owner="bd69fc411ef54caeb7cf2a147877b526" creator="" creation-date="01/17/2026 13:17:25" visibility="undefined" />
+          <item id="065e31e7d0984689985ecd2ae55284ae" cid="I001" type="uml-interface-classifier" name="Parca" creator="" creation-date="01/17/2026 13:00:35">
+            <stereotypes>
+              <stereotype name="interface" />
+            </stereotypes>
+            <stereotype-instances>
+              <stereotype id="065e31e7d0984689985ecd2ae55284ae_interface_c" type="interface" creation-date="01/17/2026 13:00:35" ref="" />
+            </stereotype-instances>
+            <owned-items />
+            <attributes>
+              <attribute id="a1072beead9ae488c9343ac2b746d6f15905" cid="PROP013" name="baslangicKonumu" creation-date="01/17/2026 13:15:15" property-ref="bf83ea21826743579273ed7c1f4c3c24" />
+              <attribute id="a94c5b494a19d4d54a060a0c824062e6c767" cid="PROP032" name="yukseklik" creation-date="01/17/2026 14:04:21" property-ref="b9f8ddbb1e8e44d8a5dd5b57e59b2446" />
+              <attribute id="a1be38a4f044448a78329ab69886d0074268" cid="PROP033" name="genislik" creation-date="01/17/2026 14:04:25" property-ref="519b97a88f744c6ab45b613722d38769" />
+            </attributes>
+          </item>
+          <item id="332a1fb73c8a406fa356415c3db02d24" cid="REL007" type="relationship" creator="" creation-date="01/17/2026 13:18:08" from="bc48bbb4d38e431d9e59d7bd93679de8" to="065e31e7d0984689985ecd2ae55284ae" visibility="package">
+            <owned-items />
+            <relation from="bc48bbb4d38e431d9e59d7bd93679de8" to="065e31e7d0984689985ecd2ae55284ae" derived="false">
+              <start-role id="umlar-ce238382-aa59-45b6-a7d8-f35892ef6324" name="" navigability="" association-type="association" visibility="private" attribute-ref="a3b57523d47c3467ea68774793d09706a893" property-ref="9f4024a3c2ac47f2a6301b29c684cf30" />
+              <end-role id="umlar-92e2aae8-93a9-4e1f-b829-2aba400872e3" name="" navigability="" association-type="association" visibility="private" property-ref="40a084fd3ad541cc906f55a02426ca13" />
+            </relation>
+          </item>
+          <item id="b9f8ddbb1e8e44d8a5dd5b57e59b2446" cid="PROP032" type="property" name="yukseklik" owner="065e31e7d0984689985ecd2ae55284ae" creator="" creation-date="01/17/2026 14:04:21" visibility="private" />
+          <item id="7fe6600604a34a04b70a0f029b7dc60b" cid="PROP027" type="property" name="Kayıt" owner="6c073168ac4d4614b1356a9eda368c77" creator="" creation-date="01/17/2026 13:17:45" visibility="undefined" />
+          <item id="18ce57fcf6f14acfa51e73989ba22ba5" cid="C004" type="class" name="YatayKayıt" creator="" creation-date="01/17/2026 13:15:36" />
+          <item id="bc48bbb4d38e431d9e59d7bd93679de8" cid="C001" type="class" name="Kasa" creator="" creation-date="01/17/2026 12:55:32">
+            <owned-items />
+            <attributes>
+              <attribute id="a3b57523d47c3467ea68774793d09706a893" cid="PROP004" name="Parca" creation-date="01/17/2026 13:09:07" property-ref="adc67693754a4d4191a2b8a87e536ff7" />
+            </attributes>
+            <source-codes>
+              <source-code language="ActionScript" />
+            </source-codes>
+          </item>
+        </abstract-items>
+        <layer id="e37d41306104410dbb617f1ef4d7b3d4" name="Default" visible="true" enabled="true" locked="false">
+          <item id="065e31e7d0984689985ecd2ae55284ae" iid="0b7bfba2bf9f4210951e21a0c81a1005" creation-date="01/17/2026 13:00:35" order-index="1" type="entity">
+            <layout ax="578" ay="524" awidth="140" aheight="160" x="578" y="524" width="140" height="160" />
+            <classifier />
+            <class />
+          </item>
+          <item id="bc48bbb4d38e431d9e59d7bd93679de8" iid="cbe50311d6144721962b4697b8aa1cbf" show-fields="true" creation-date="01/17/2026 12:55:32" order-index="0" type="entity">
+            <layout ax="266" ay="317" awidth="140" aheight="160" x="266" y="317" width="140" height="160" />
+            <classifier />
+            <class />
+          </item>
+          <item id="ca752520c52f4d62bedd22db7acd21a6" iid="54536e8b41f9453ababe6be17e10c965" creation-date="01/17/2026 13:12:34" order-index="3" type="entity">
+            <layout ax="266" ay="524" awidth="140" aheight="160" x="266" y="524" width="140" height="160" />
+            <classifier />
+            <class />
+          </item>
+          <item id="18ce57fcf6f14acfa51e73989ba22ba5" iid="60e5bb0117d5427794498823f50fd1a5" creation-date="01/17/2026 13:15:36" order-index="4" type="entity">
+            <layout ax="126" ay="715" awidth="140" aheight="160" x="126" y="715" width="140" height="160" />
+            <classifier />
+            <class />
+          </item>
+          <item id="082f8ece4bcc4190962d0abad9d3379a" iid="bb18c035beb649eea4ab56e8ce3c0a6c" creation-date="01/17/2026 13:15:36" order-index="5" type="relation">
+            <layout start-role-position="25,15" end-role-position="25,-15" start-multiplicity-position="127.899475,11.520238" end-multiplicity-position="25,15" line-style="oblique" lock-start-point="true" lock-to-fields="false" auto-path="" x1="336" y1="684" x2="266" y2="740" start-border-pos="0.625" end-border-pos="0.28828125" start-local-pos="70" name-position="0,20">
+              <points>
+                <point x="336" y="684" />
+                <point x="266" y="740" />
+              </points>
+            </layout>
+            <relation from="ca752520c52f4d62bedd22db7acd21a6" from-iid="54536e8b41f9453ababe6be17e10c965" to="18ce57fcf6f14acfa51e73989ba22ba5" to-iid="60e5bb0117d5427794498823f50fd1a5" />
+          </item>
+          <item id="5e307692d3724082be29108b5ba4e6fb" iid="c370fa439bdf451499f5d952503f2317" creation-date="01/17/2026 13:15:50" order-index="6" type="entity">
+            <layout ax="403" ay="715" awidth="140" aheight="160" x="403" y="715" width="140" height="160" />
+            <classifier />
+            <class />
+          </item>
+          <item id="6a5355c9cc2a4de7bcaa6dad4bf7caf0" iid="6cd908cd2ff94f988832f26be3219fbc" creation-date="01/17/2026 13:15:50" order-index="7" type="relation">
+            <layout start-role-position="25,15" end-role-position="25,-15" start-multiplicity-position="25,-15" end-multiplicity-position="25,15" line-style="oblique" lock-start-point="true" lock-to-fields="false" auto-path="" x1="336" y1="684" x2="403" y2="738" start-border-pos="0.625" end-border-pos="0.9636177062988281" start-local-pos="70" name-position="0,20">
+              <points>
+                <point x="336" y="684" />
+                <point x="403" y="738" />
+              </points>
+            </layout>
+            <relation from="ca752520c52f4d62bedd22db7acd21a6" from-iid="54536e8b41f9453ababe6be17e10c965" to="5e307692d3724082be29108b5ba4e6fb" to-iid="c370fa439bdf451499f5d952503f2317" />
+          </item>
+          <item id="6c073168ac4d4614b1356a9eda368c77" iid="059811bad1b54608907d8a5ed112ce63" creation-date="01/17/2026 13:16:38" order-index="8" type="entity">
+            <layout ax="578" ay="715" awidth="140" aheight="160" x="578" y="715" width="140" height="160" />
+            <classifier />
+            <class />
+          </item>
+          <item id="feed595741df43219d9f760879ce57ed" iid="4a3dc81913574e6e8daf8b47ec761ab6" creation-date="01/17/2026 13:16:38" order-index="9" type="relation">
+            <layout start-role-position="25,15" end-role-position="25,-15" start-multiplicity-position="25,-15" end-multiplicity-position="25,15" line-style="oblique" lock-start-point="true" lock-to-fields="false" auto-path="" x1="648" y1="684" x2="648" y2="715" start-border-pos="0.625" end-border-pos="0.125" start-local-pos="70" name-position="0,20">
+              <points>
+                <point x="648" y="684" />
+                <point x="648" y="715" />
+              </points>
+            </layout>
+            <relation from="065e31e7d0984689985ecd2ae55284ae" from-iid="0b7bfba2bf9f4210951e21a0c81a1005" to="6c073168ac4d4614b1356a9eda368c77" to-iid="059811bad1b54608907d8a5ed112ce63" />
+          </item>
+          <item id="eb5713caa52144c8a217805526086a0e" iid="b8691fa0c7d2446faa3bf2d9dba7b07b" creation-date="01/17/2026 13:16:49" order-index="10" type="entity">
+            <layout ax="766" ay="524" awidth="140" aheight="160" x="766" y="524" width="140" height="160" />
+            <classifier />
+            <class />
+          </item>
+          <item id="cc65011b1aac4cb5af9dcec5fcba2f3e" iid="f95ffe2de00f483ebfa8f9b9cdc7b55c" creation-date="01/17/2026 13:16:49" order-index="11" type="relation">
+            <layout start-role-position="25,15" end-role-position="25,-15" start-multiplicity-position="25,-15" end-multiplicity-position="25,15" line-style="oblique" start-auto-side="false" lock-start-point="true" lock-end-point="true" lock-to-fields="false" auto-path="" x1="718" y1="604" x2="766" y2="604" start-border-pos="0.375" end-border-pos="0.875" start-local-pos="80" end-local-pos="80" name-position="0,20">
+              <points>
+                <point x="718" y="604" />
+                <point x="766" y="604" />
+              </points>
+            </layout>
+            <relation from="065e31e7d0984689985ecd2ae55284ae" from-iid="0b7bfba2bf9f4210951e21a0c81a1005" to="eb5713caa52144c8a217805526086a0e" to-iid="b8691fa0c7d2446faa3bf2d9dba7b07b" />
+          </item>
+          <item id="bd69fc411ef54caeb7cf2a147877b526" iid="9615d8a510f249ef9b72834a1d153409" creation-date="01/17/2026 13:17:14" order-index="12" type="entity">
+            <layout ax="578" ay="333" awidth="140" aheight="160" x="578" y="333" width="140" height="160" />
+            <classifier />
+            <class />
+          </item>
+          <item id="1bfa4e705e7e4ac28307e2b7aba95333" iid="4dba615322a5485fa4b4fd83b9336f3c" creation-date="01/17/2026 13:17:14" order-index="13" type="relation">
+            <layout start-role-position="25,15" end-role-position="25,-15" start-multiplicity-position="25,-15" end-multiplicity-position="25,15" line-style="oblique" start-auto-side="false" lock-start-point="true" lock-end-point="true" lock-to-fields="false" auto-path="" x1="648" y1="524" x2="648" y2="493" start-border-pos="0.125" end-border-pos="0.625" start-local-pos="70" end-local-pos="70" name-position="0,20">
+              <points>
+                <point x="648" y="524" />
+                <point x="648" y="493" />
+              </points>
+            </layout>
+            <relation from="065e31e7d0984689985ecd2ae55284ae" from-iid="0b7bfba2bf9f4210951e21a0c81a1005" to="bd69fc411ef54caeb7cf2a147877b526" to-iid="9615d8a510f249ef9b72834a1d153409" />
+          </item>
+          <item id="9fb691af107441b1bf1376392c18fa43" iid="96c712a08f184f95afacd354f4b76128" creation-date="01/17/2026 13:18:02" order-index="14" type="relation">
+            <layout start-role-position="25,15" end-role-position="25,-15" start-multiplicity-position="25,-15" end-multiplicity-position="25,15" line-style="oblique" lock-start-point="true" lock-end-point="true" lock-to-fields="false" auto-path="" x1="406" y1="604" x2="578" y2="604" start-border-pos="0.375" end-border-pos="0.875" start-local-pos="80" end-local-pos="80" name-position="0,20">
+              <points>
+                <point x="406" y="604" />
+                <point x="578" y="604" />
+              </points>
+            </layout>
+            <relation from="ca752520c52f4d62bedd22db7acd21a6" from-iid="54536e8b41f9453ababe6be17e10c965" to="065e31e7d0984689985ecd2ae55284ae" to-iid="0b7bfba2bf9f4210951e21a0c81a1005" />
+          </item>
+          <item id="332a1fb73c8a406fa356415c3db02d24" iid="29330988f0b24d49b7a64ca6549157a2" creation-date="01/17/2026 13:18:08" order-index="15" type="relation">
+            <layout start-role-position="25,15" end-role-position="25,-15" start-multiplicity-position="25,-15" end-multiplicity-position="25,15" line-style="oblique" start-auto-side="false" lock-start-point="true" lock-end-point="true" lock-to-fields="false" auto-path="" x1="406" y1="397" x2="578" y2="570" start-border-pos="0.375" end-border-pos="0.9281249940395355" start-local-pos="80" end-local-pos="46" name-position="0,20">
+              <points>
+                <point x="406" y="397" />
+                <point x="578" y="570" />
+              </points>
+            </layout>
+            <relation from="bc48bbb4d38e431d9e59d7bd93679de8" from-iid="cbe50311d6144721962b4697b8aa1cbf" from-field="a3b57523d47c3467ea68774793d09706a893" to="065e31e7d0984689985ecd2ae55284ae" to-iid="0b7bfba2bf9f4210951e21a0c81a1005" />
+          </item>
+        </layer>
+      </diagram>
+    </model>
+  </models>
+</sim-project>
