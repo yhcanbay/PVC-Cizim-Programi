@@ -12,12 +12,19 @@ export interface ICizimParcasi {
 }
 
 /**
+ * Profile Colors
+ * Profil Renkleri
+ */
+export type ProfilRengi = 'BEYAZ' | 'KAHVERENGI' | 'ANTRASIT';
+
+/**
  * Frame - Main window frame
  * Kasa - Ana pencere kasası
  */
 export interface Kasa extends ICizimParcasi {
     tip: 'KASA';
     profilSerisi: string;
+    profilRengi: ProfilRengi;
     icerik: ICizimParcasi;
 }
 

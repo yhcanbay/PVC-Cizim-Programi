@@ -1,18 +1,20 @@
 import React, { useState } from 'react';
+import { ProfilRengi } from '../types';
 
 interface DimensionInputModalProps {
-    onSubmit: (width: number, height: number) => void;
+    onSubmit: (width: number, height: number, color: ProfilRengi) => void;
 }
 
 export const DimensionInputModal: React.FC<DimensionInputModalProps> = ({ onSubmit }) => {
     const [width, setWidth] = useState('1500');
     const [height, setHeight] = useState('1200');
+    const [color, setColor] = useState<ProfilRengi>('BEYAZ');
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         const w = parseFloat(width) || 1500;
         const h = parseFloat(height) || 1200;
-        onSubmit(w, h);
+        onSubmit(w, h, color);
     };
 
     return (
@@ -36,7 +38,7 @@ export const DimensionInputModal: React.FC<DimensionInputModalProps> = ({ onSubm
                 minWidth: '400px',
             }}>
                 <h2 style={{ marginTop: 0, color: '#333', marginBottom: '24px' }}>
-                    Pencere Boyutları
+                    Pencere Özellikleri
                 </h2>
                 <form onSubmit={handleSubmit}>
                     <div style={{ marginBottom: '20px' }}>
@@ -66,7 +68,7 @@ export const DimensionInputModal: React.FC<DimensionInputModalProps> = ({ onSubm
                             }}
                         />
                     </div>
-                    <div style={{ marginBottom: '30px' }}>
+                    <div style={{ marginBottom: '20px' }}>
                         <label style={{
                             display: 'block',
                             marginBottom: '8px',
@@ -92,6 +94,36 @@ export const DimensionInputModal: React.FC<DimensionInputModalProps> = ({ onSubm
                             }}
                         />
                     </div>
+
+                    <div style={{ marginBottom: '30px' }}>
+                        <label style={{
+                            display: 'block',
+                            marginBottom: '8px',
+                            color: '#555',
+                            fontWeight: 'bold',
+                        }}>
+                            Profil Rengi:
+                        </label>
+                        <select
+                            value={color}
+                            onChange={(e) => setColor(e.target.value as ProfilRengi)}
+                            style={{
+                                width: '100%',
+                                padding: '12px',
+                                fontSize: '16px',
+                                border: '2px solid #ccc',
+                                borderRadius: '4px',
+                                boxSizing: 'border-box',
+                                backgroundColor: 'white',
+                                color: 'black', // Explicitly set text color to black
+                            }}
+                        >
+                            <option value="BEYAZ">Beyaz</option>
+                            <option value="KAHVERENGI">Kahverengi</option>
+                            <option value="ANTRASIT">Antrasit</option>
+                        </select>
+                    </div>
+
                     <button
                         type="submit"
                         style={{

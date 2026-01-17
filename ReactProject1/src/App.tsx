@@ -5,8 +5,10 @@ import { ContextMenu } from './components/ContextMenu';
 import { DimensionInputModal } from './components/DimensionInputModal';
 import { SplitInputModal } from './components/SplitInputModal';
 import { DimensionArrows } from './components/DimensionArrows';
-import { Kasa, ICizimParcasi, Dolgu, Kayit, Kanat, ContextMenuState } from './types';
+import { Kasa, ICizimParcasi, Dolgu, Kayit, Kanat, ContextMenuState, ProfilRengi } from './types';
 import { v4 as uuidv4 } from 'uuid';
+
+// ... (other imports and constants remain same)
 
 // Canvas will be dynamically sized based on window dimensions
 const MAX_CANVAS_WIDTH = 1000;
@@ -68,7 +70,7 @@ function createKayit(
  * Create sample window data with specified dimensions
  * Belirtilen boyutlarda örnek pencere verisi oluştur
  */
-function createSampleWindow(width: number, height: number): Kasa {
+function createSampleWindow(width: number, height: number, color: ProfilRengi = 'BEYAZ'): Kasa {
     // Simple window with just a frame and glass fill
     // Sadece kasa ve cam dolgu içeren basit pencere
     const kasa: Kasa = {
@@ -77,6 +79,7 @@ function createSampleWindow(width: number, height: number): Kasa {
         genislik: width,
         yukseklik: height,
         profilSerisi: 'PVC 70mm',
+        profilRengi: color,
         icerik: createDolgu(width, height, 'CAM'),
     };
 
@@ -212,8 +215,12 @@ function App() {
     const storedDimensions = getStoredDimensions();
     const [showModal, setShowModal] = useState(!storedDimensions);
     const [windowDimensions, setWindowDimensions] = useState<{ width: number; height: number }>(storedDimensions || { width: 1500, height: 1200 });
+    // Note: We might want to store color in session too if we want persistence across reloads fully correct, but user can re-enter.
+    // For now, default to BEYAZ if loaded from session without color info (simplified) or we could store color.
+    // Given the prompt didn't ask for color persistence in session, I'll stick to 'BEYAZ' default or if valid, read it.
+    // But createSampleWindow needs a color.
     const [windowData, setWindowData] = useState<Kasa | null>(
-        storedDimensions ? createSampleWindow(storedDimensions.width, storedDimensions.height) : null
+        storedDimensions ? createSampleWindow(storedDimensions.width, storedDimensions.height, 'BEYAZ') : null
     );
 
     // Calculate canvas dimensions based on window dimensions
@@ -240,13 +247,15 @@ function App() {
         maxDistance: 1000,
     });
 
-    const handleDimensionsSubmit = (width: number, height: number) => {
+    const handleDimensionsSubmit = (width: number, height: number, color: ProfilRengi) => {
         const dims = { width, height };
         saveDimensions(width, height);
         setWindowDimensions(dims);
-        setWindowData(createSampleWindow(width, height));
+        setWindowData(createSampleWindow(width, height, color));
         setShowModal(false);
     };
+
+    // ...
 
     const handleFillClick = (id: string, x: number, y: number) => {
         setContextMenu({
@@ -469,6 +478,7 @@ function App() {
                                     height: canvasDimensions.height
                                 }}
                                 onFillClick={handleFillClick}
+                                profileColor={windowData.profilRengi}
                             />
                             <ContextMenu
                                 visible={contextMenu.visible}

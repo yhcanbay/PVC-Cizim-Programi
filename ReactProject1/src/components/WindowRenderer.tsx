@@ -1,35 +1,91 @@
 import React from 'react';
-import { Rect, Group, Line, Text } from 'react-konva';
-import { ICizimParcasi, Kasa, Kayit, Kanat, Dolgu, Position } from '../types';
+import { Rect, Group, Line, Text, Path } from 'react-konva';
+import { ICizimParcasi, Kasa, Kayit, Kanat, Dolgu, Position, ProfilRengi } from '../types';
 
 interface WindowRendererProps {
     parca: ICizimParcasi;
     position: Position;
     onFillClick?: (id: string, x: number, y: number) => void;
+    // Color passed down from root or parent
+    profileColor?: ProfilRengi;
 }
 
 const PROFIL_KALINLIK = 40; // Profile thickness in pixels
 const KAYIT_KALINLIK = 20; // Split divider thickness
 
+// Visual Style Constants Generator
+const getStyles = (color: ProfilRengi = 'BEYAZ') => {
+    let fill = '#F5F5F5'; // Off-White for "White" profile as per request
+    let stroke = '#000000';
+
+    if (color === 'KAHVERENGI') {
+        fill = '#8B4513'; // SaddleBrown
+        stroke = '#3E2723'; // Darker brown
+    } else if (color === 'ANTRASIT') {
+        fill = '#2F4F4F'; // Dark Slate Gray
+        stroke = '#000000';
+    }
+
+    return {
+        PROFIL_FILL: fill,
+        PROFIL_STROKE: stroke,
+        PROFIL_STROKE_WIDTH: 1.5,
+        // Glass area should be transparent/empty as per request "iç kısım renkli olmasın"
+        GLASS_FILL: 'transparent',
+        GLASS_STROKE: '#4682B4', // Steel blue outline for glass area
+        SASH_INDICATOR_STROKE: stroke, // Match profile stroke
+        LOUVER_COLOR: stroke, // Match profile stroke
+        TEXT_FILL: color === 'BEYAZ' ? 'black' : 'white', // Contrast text
+    };
+};
+
+/**
+ * Creates a path data string for a hollow rectangle (frame)
+ * Creates a path with an outer rectangle and an inner rectangle (hole)
+ */
+const createHollowRectPath = (x: number, y: number, width: number, height: number, thickness: number) => {
+    // Outer rectangle
+    const outer = `M ${x},${y} L ${x + width},${y} L ${x + width},${y + height} L ${x},${y + height} Z`;
+    // Inner rectangle (drawn in reverse direction or just relying on fillRule="evenodd")
+    const inner = `M ${x + thickness},${y + thickness} L ${x + thickness},${y + height - thickness} L ${x + width - thickness},${y + height - thickness} L ${x + width - thickness},${y + thickness} Z`;
+
+    return `${outer} ${inner}`;
+};
+
 /**
  * Recursive component to render window parts
  * Pencere parçalarını render etmek için özyinelemeli bileşen
  */
-export const WindowRenderer: React.FC<WindowRendererProps> = ({ parca, position, onFillClick }) => {
+export const WindowRenderer: React.FC<WindowRendererProps> = ({ parca, position, onFillClick, profileColor }) => {
+
+    // Determine effective color
+    // If this is the root KASA, it likely has the color. Use it.
+    // Otherwise use prop passed down.
+    // Default to BEYAZ if nothing found.
+    let effectiveColor = profileColor || 'BEYAZ';
+
+    if (parca.tip === 'KASA') {
+        const kasa = parca as Kasa;
+        if (kasa.profilRengi) {
+            effectiveColor = kasa.profilRengi;
+        }
+    }
+
+    const styles = getStyles(effectiveColor);
 
     // Render based on component type (Composite Pattern)
     switch (parca.tip) {
         case 'KASA':
-            return renderKasa(parca as Kasa, position, onFillClick);
+            return renderKasa(parca as Kasa, position, styles, effectiveColor, onFillClick);
 
         case 'KAYIT':
-            return renderKayit(parca as Kayit, position, onFillClick);
+            return renderKayit(parca as Kayit, position, styles, effectiveColor, onFillClick);
 
         case 'KANAT':
-            return renderKanat(parca as Kanat, position, onFillClick);
+            return renderKanat(parca as Kanat, position, styles, effectiveColor, onFillClick);
 
         case 'DOLGU':
-            return renderDolgu(parca as Dolgu, position, onFillClick);
+            return renderDolgu(parca as Dolgu, position, styles, onFillClick);
 
         default:
             return null;
@@ -39,29 +95,18 @@ export const WindowRenderer: React.FC<WindowRendererProps> = ({ parca, position,
 /**
  * Render Frame (Kasa) with profile borders
  */
-function renderKasa(kasa: Kasa, position: Position, onFillClick?: (id: string, x: number, y: number) => void) {
+function renderKasa(kasa: Kasa, position: Position, styles: any, color: ProfilRengi, onFillClick?: (id: string, x: number, y: number) => void) {
     const { x, y, width, height } = position;
 
     return (
         <Group>
-            {/* Outer frame profile */}
-            <Rect
-                x={x}
-                y={y}
-                width={width}
-                height={height}
-                fill="#8B4513"
-                stroke="#654321"
-                strokeWidth={2}
-            />
-
-            {/* Inner area */}
-            <Rect
-                x={x + PROFIL_KALINLIK}
-                y={y + PROFIL_KALINLIK}
-                width={width - 2 * PROFIL_KALINLIK}
-                height={height - 2 * PROFIL_KALINLIK}
-                fill="#F5F5DC"
+            {/* Hollow frame profile using Path for true transparency in the center */}
+            <Path
+                data={createHollowRectPath(x, y, width, height, PROFIL_KALINLIK)}
+                fill={styles.PROFIL_FILL}
+                stroke={styles.PROFIL_STROKE}
+                strokeWidth={styles.PROFIL_STROKE_WIDTH}
+                fillRule="evenodd"
             />
 
             {/* Profile series label */}
@@ -70,7 +115,7 @@ function renderKasa(kasa: Kasa, position: Position, onFillClick?: (id: string, x
                 y={y + 5}
                 text={kasa.profilSerisi}
                 fontSize={12}
-                fill="white"
+                fill={styles.TEXT_FILL}
             />
 
             {/* Render inner content */}
@@ -83,6 +128,7 @@ function renderKasa(kasa: Kasa, position: Position, onFillClick?: (id: string, x
                     height: height - 2 * PROFIL_KALINLIK,
                 }}
                 onFillClick={onFillClick}
+                profileColor={color}
             />
         </Group>
     );
@@ -91,7 +137,7 @@ function renderKasa(kasa: Kasa, position: Position, onFillClick?: (id: string, x
 /**
  * Render Split (Kayıt) - divides area into two parts
  */
-function renderKayit(kayit: Kayit, position: Position, onFillClick?: (id: string, x: number, y: number) => void) {
+function renderKayit(kayit: Kayit, position: Position, styles: any, color: ProfilRengi, onFillClick?: (id: string, x: number, y: number) => void) {
     const { x, y, width, height } = position;
     const { yon, oran, parca1, parca2, splitOffset } = kayit;
 
@@ -123,17 +169,18 @@ function renderKayit(kayit: Kayit, position: Position, onFillClick?: (id: string
                         height: height * effectiveRatio - KAYIT_KALINLIK / 2,
                     }}
                     onFillClick={onFillClick}
+                    profileColor={color}
                 />
 
-                {/* Divider profile */}
+                {/* Divider profile - Solid Rect is fine here as it's a bar */}
                 <Rect
                     x={x}
                     y={splitY - KAYIT_KALINLIK / 2}
                     width={width}
                     height={KAYIT_KALINLIK}
-                    fill="#8B4513"
-                    stroke="#654321"
-                    strokeWidth={1}
+                    fill={styles.PROFIL_FILL}
+                    stroke={styles.PROFIL_STROKE}
+                    strokeWidth={styles.PROFIL_STROKE_WIDTH}
                 />
 
                 {/* Bottom part */}
@@ -146,6 +193,7 @@ function renderKayit(kayit: Kayit, position: Position, onFillClick?: (id: string
                         height: height * (1 - effectiveRatio) - KAYIT_KALINLIK / 2,
                     }}
                     onFillClick={onFillClick}
+                    profileColor={color}
                 />
             </Group>
         );
@@ -165,6 +213,7 @@ function renderKayit(kayit: Kayit, position: Position, onFillClick?: (id: string
                         height,
                     }}
                     onFillClick={onFillClick}
+                    profileColor={color}
                 />
 
                 {/* Divider profile */}
@@ -173,9 +222,9 @@ function renderKayit(kayit: Kayit, position: Position, onFillClick?: (id: string
                     y={y}
                     width={KAYIT_KALINLIK}
                     height={height}
-                    fill="#8B4513"
-                    stroke="#654321"
-                    strokeWidth={1}
+                    fill={styles.PROFIL_FILL}
+                    stroke={styles.PROFIL_STROKE}
+                    strokeWidth={styles.PROFIL_STROKE_WIDTH}
                 />
 
                 {/* Right part */}
@@ -188,6 +237,7 @@ function renderKayit(kayit: Kayit, position: Position, onFillClick?: (id: string
                         height,
                     }}
                     onFillClick={onFillClick}
+                    profileColor={color}
                 />
             </Group>
         );
@@ -197,34 +247,35 @@ function renderKayit(kayit: Kayit, position: Position, onFillClick?: (id: string
 /**
  * Render Sash (Kanat) with opening direction indicator
  */
-function renderKanat(kanat: Kanat, position: Position, onFillClick?: (id: string, x: number, y: number) => void) {
+function renderKanat(kanat: Kanat, position: Position, styles: any, color: ProfilRengi, onFillClick?: (id: string, x: number, y: number) => void) {
     const { x, y, width, height } = position;
     const { acilimYonu } = kanat;
 
     return (
         <Group>
-            {/* Sash frame profile */}
-            <Rect
-                x={x}
-                y={y}
-                width={width}
-                height={height}
-                fill="#A0522D"
-                stroke="#654321"
-                strokeWidth={2}
+            {/* Sash frame profile - Hollow */}
+            <Path
+                data={createHollowRectPath(x, y, width, height, PROFIL_KALINLIK)}
+                fill={styles.PROFIL_FILL}
+                stroke={styles.PROFIL_STROKE}
+                strokeWidth={styles.PROFIL_STROKE_WIDTH}
+                fillRule="evenodd"
             />
 
-            {/* Inner area */}
+            {/* Inset effect for sash to look like it sits inside */}
             <Rect
-                x={x + PROFIL_KALINLIK}
-                y={y + PROFIL_KALINLIK}
-                width={width - 2 * PROFIL_KALINLIK}
-                height={height - 2 * PROFIL_KALINLIK}
-                fill="#DEB887"
+                x={x + 5}
+                y={y + 5}
+                width={width - 10}
+                height={height - 10}
+                stroke={styles.PROFIL_STROKE}
+                strokeWidth={0.5}
+                fill="transparent"
+                opacity={0.3}
             />
 
             {/* Opening direction indicator */}
-            {renderAcilimGostergesi(acilimYonu, x, y, width, height)}
+            {renderAcilimGostergesi(acilimYonu, x, y, width, height, styles)}
 
             {/* Render inner content */}
             <WindowRenderer
@@ -236,6 +287,7 @@ function renderKanat(kanat: Kanat, position: Position, onFillClick?: (id: string
                     height: height - 2 * PROFIL_KALINLIK,
                 }}
                 onFillClick={onFillClick}
+                profileColor={color}
             />
         </Group>
     );
@@ -244,43 +296,41 @@ function renderKanat(kanat: Kanat, position: Position, onFillClick?: (id: string
 /**
  * Render opening direction indicator for sash
  */
-function renderAcilimGostergesi(yon: 'SAG' | 'SOL' | 'CIFT', x: number, y: number, width: number, height: number) {
+function renderAcilimGostergesi(yon: 'SAG' | 'SOL' | 'CIFT', x: number, y: number, width: number, height: number, styles: any) {
+    const dashStyle = [5, 5]; // Thinner, frequent dashes
 
     if (yon === 'SAG') {
-        // Right opening - diagonal line from top-left to bottom-right
         return (
             <Line
                 points={[x + PROFIL_KALINLIK, y + PROFIL_KALINLIK, x + width - PROFIL_KALINLIK, y + height - PROFIL_KALINLIK]}
-                stroke="#654321"
-                strokeWidth={2}
-                dash={[10, 5]}
+                stroke={styles.SASH_INDICATOR_STROKE}
+                strokeWidth={1}
+                dash={dashStyle}
             />
         );
     } else if (yon === 'SOL') {
-        // Left opening - diagonal line from top-right to bottom-left
         return (
             <Line
                 points={[x + width - PROFIL_KALINLIK, y + PROFIL_KALINLIK, x + PROFIL_KALINLIK, y + height - PROFIL_KALINLIK]}
-                stroke="#654321"
-                strokeWidth={2}
-                dash={[10, 5]}
+                stroke={styles.SASH_INDICATOR_STROKE}
+                strokeWidth={1}
+                dash={dashStyle}
             />
         );
     } else {
-        // Double opening - both diagonals
         return (
             <Group>
                 <Line
                     points={[x + PROFIL_KALINLIK, y + PROFIL_KALINLIK, x + width - PROFIL_KALINLIK, y + height - PROFIL_KALINLIK]}
-                    stroke="#654321"
-                    strokeWidth={2}
-                    dash={[10, 5]}
+                    stroke={styles.SASH_INDICATOR_STROKE}
+                    strokeWidth={1}
+                    dash={dashStyle}
                 />
                 <Line
                     points={[x + width - PROFIL_KALINLIK, y + PROFIL_KALINLIK, x + PROFIL_KALINLIK, y + height - PROFIL_KALINLIK]}
-                    stroke="#654321"
-                    strokeWidth={2}
-                    dash={[10, 5]}
+                    stroke={styles.SASH_INDICATOR_STROKE}
+                    strokeWidth={1}
+                    dash={dashStyle}
                 />
             </Group>
         );
@@ -290,28 +340,73 @@ function renderAcilimGostergesi(yon: 'SAG' | 'SOL' | 'CIFT', x: number, y: numbe
 /**
  * Render Fill (Dolgu) - glass or filling area
  */
-function renderDolgu(dolgu: Dolgu, position: Position, onFillClick?: (id: string, x: number, y: number) => void) {
+function renderDolgu(dolgu: Dolgu, position: Position, styles: any, onFillClick?: (id: string, x: number, y: number) => void) {
     const { x, y, width, height } = position;
     const { dolguTipi } = dolgu;
 
-    let fillColor = '#ADD8E6'; // Light blue for glass (CAM)
-
-    if (dolguTipi === 'LAMBIRI') {
-        fillColor = '#F0E68C'; // Khaki for louver
-    } else if (dolguTipi === 'BOS') {
-        fillColor = '#FFFFFF'; // White for empty
-    }
+    const renderContent = () => {
+        if (dolguTipi === 'LAMBIRI') {
+            // Louver pattern (Vertical lines)
+            // Taramalar arası mesafe
+            const spacing = 15;
+            const lines = [];
+            for (let i = x + spacing; i < x + width; i += spacing) {
+                lines.push(
+                    <Line
+                        key={`louver-${i}`}
+                        points={[i, y, i, y + height]}
+                        stroke={styles.LOUVER_COLOR}
+                        strokeWidth={0.5}
+                        opacity={0.5}
+                    />
+                );
+            }
+            return (
+                <Group>
+                    <Rect
+                        x={x}
+                        y={y}
+                        width={width}
+                        height={height}
+                        fill="#FFFFFF"
+                        stroke={styles.PROFIL_STROKE}
+                        strokeWidth={0.5}
+                    />
+                    {lines}
+                </Group>
+            );
+        } else if (dolguTipi === 'BOS') {
+            return (
+                <Rect
+                    x={x}
+                    y={y}
+                    width={width}
+                    height={height}
+                    fill="#FFFFFF"
+                    stroke={styles.PROFIL_STROKE}
+                    strokeWidth={0.5}
+                />
+            );
+        } else {
+            // Default CAM (Glass)
+            // As per request, this should now be mostly empty/transparent
+            // But we keep GLASS_STROKE to show the boundary of the glass pane
+            return (
+                <Rect
+                    x={x}
+                    y={y}
+                    width={width}
+                    height={height}
+                    fill={styles.GLASS_FILL}
+                    stroke={styles.GLASS_STROKE}
+                    strokeWidth={0.5}
+                />
+            );
+        }
+    };
 
     return (
-        <Rect
-            x={x}
-            y={y}
-            width={width}
-            height={height}
-            fill={fillColor}
-            stroke="#4682B4"
-            strokeWidth={1}
-            opacity={0.7}
+        <Group
             onClick={(e) => {
                 if (onFillClick) {
                     const stage = e.target.getStage();
@@ -335,6 +430,8 @@ function renderDolgu(dolgu: Dolgu, position: Position, onFillClick?: (id: string
                     }
                 }
             }}
-        />
+        >
+            {renderContent()}
+        </Group>
     );
 }
