@@ -11,8 +11,8 @@ import { v4 as uuidv4 } from 'uuid';
 // ... (other imports and constants remain same)
 
 // Canvas will be dynamically sized based on window dimensions
-const MAX_CANVAS_WIDTH = 1000;
-const MAX_CANVAS_HEIGHT = 800;
+const MAX_CANVAS_WIDTH = 640;
+const MAX_CANVAS_HEIGHT = 512;
 
 /**
  * Helper function to create a Fill (Dolgu) component

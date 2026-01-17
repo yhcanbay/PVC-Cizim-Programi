@@ -10,7 +10,7 @@ interface WindowRendererProps {
     profileColor?: ProfilRengi;
 }
 
-const PROFIL_KALINLIK = 40; // Profile thickness in pixels
+const PROFIL_KALINLIK = 20; // Profile thickness in pixels
 const KAYIT_KALINLIK = 20; // Split divider thickness
 
 // Visual Style Constants Generator
