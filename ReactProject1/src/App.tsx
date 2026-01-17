@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { Stage, Layer } from 'react-konva';
 import { WindowRenderer } from './components/WindowRenderer';
 import { ContextMenu } from './components/ContextMenu';
+import { DimensionInputModal } from './components/DimensionInputModal';
 import { Kasa, ICizimParcasi, Dolgu, Kayit, Kanat, ContextMenuState } from './types';
 import { v4 as uuidv4 } from 'uuid';
 
-const CANVAS_WIDTH = 800;
-const CANVAS_HEIGHT = 600;
+// Canvas will be dynamically sized based on window dimensions
+const MAX_CANVAS_WIDTH = 1000;
+const MAX_CANVAS_HEIGHT = 800;
 
 /**
  * Helper function to create a Fill (Dolgu) component
@@ -61,22 +63,64 @@ function createKayit(
 }
 
 /**
- * Create sample window data
- * Örnek pencere verisi oluştur
+ * Create sample window data with specified dimensions
+ * Belirtilen boyutlarda örnek pencere verisi oluştur
  */
-function createSampleWindow(): Kasa {
+function createSampleWindow(width: number, height: number): Kasa {
     // Simple window with just a frame and glass fill
     // Sadece kasa ve cam dolgu içeren basit pencere
     const kasa: Kasa = {
         id: uuidv4(),
         tip: 'KASA',
-        genislik: 1500, // Default 1500mm width
-        yukseklik: 1200, // Default 1200mm height
+        genislik: width,
+        yukseklik: height,
         profilSerisi: 'PVC 70mm',
-        icerik: createDolgu(1500, 1200, 'CAM'),
+        icerik: createDolgu(width, height, 'CAM'),
     };
 
     return kasa;
+}
+
+/**
+ * Get window dimensions from sessionStorage or return null
+ * sessionStorage'dan pencere boyutlarını al veya null dön
+ */
+function getStoredDimensions(): { width: number; height: number } | null {
+    const stored = sessionStorage.getItem('windowDimensions');
+    if (stored) {
+        return JSON.parse(stored);
+    }
+    return null;
+}
+
+/**
+ * Save window dimensions to sessionStorage
+ * Pencere boyutlarını sessionStorage'a kaydet
+ */
+function saveDimensions(width: number, height: number): void {
+
+    const dimensions = { width, height };
+    // Store in sessionStorage to prevent duplicate prompts
+    sessionStorage.setItem('windowDimensions', JSON.stringify(dimensions));
+}
+
+/**
+ * Calculate canvas dimensions based on window dimensions
+ * Maintains aspect ratio and fits within max canvas size
+ */
+function calculateCanvasDimensions(windowWidth: number, windowHeight: number): { width: number; height: number } {
+    const aspectRatio = windowWidth / windowHeight;
+
+    let canvasWidth = MAX_CANVAS_WIDTH;
+    let canvasHeight = canvasWidth / aspectRatio;
+
+    // If height exceeds max, scale based on height instead
+    if (canvasHeight > MAX_CANVAS_HEIGHT) {
+        canvasHeight = MAX_CANVAS_HEIGHT;
+        canvasWidth = canvasHeight * aspectRatio;
+    }
+
+    return { width: Math.round(canvasWidth), height: Math.round(canvasHeight) };
 }
 
 /**
@@ -144,14 +188,31 @@ function findComponentById(root: ICizimParcasi, targetId: string): ICizimParcasi
 }
 
 function App() {
-    const [windowData, setWindowData] = useState<Kasa>(createSampleWindow());
-    const [windowDimensions, setWindowDimensions] = useState({ width: 1500, height: 1200 });
+    // Check if dimensions are stored
+    const storedDimensions = getStoredDimensions();
+    const [showModal, setShowModal] = useState(!storedDimensions);
+    const [windowDimensions, setWindowDimensions] = useState<{ width: number; height: number }>(storedDimensions || { width: 1500, height: 1200 });
+    const [windowData, setWindowData] = useState<Kasa | null>(
+        storedDimensions ? createSampleWindow(storedDimensions.width, storedDimensions.height) : null
+    );
+
+    // Calculate canvas dimensions based on window dimensions
+    const canvasDimensions = calculateCanvasDimensions(windowDimensions.width, windowDimensions.height);
+
     const [contextMenu, setContextMenu] = useState<ContextMenuState>({
         visible: false,
         x: 0,
         y: 0,
         targetId: null,
     });
+
+    const handleDimensionsSubmit = (width: number, height: number) => {
+        const dims = { width, height };
+        saveDimensions(width, height);
+        setWindowDimensions(dims);
+        setWindowData(createSampleWindow(width, height));
+        setShowModal(false);
+    };
 
     const handleFillClick = (id: string, x: number, y: number) => {
         setContextMenu({
@@ -172,7 +233,7 @@ function App() {
     };
 
     const handleYatayBol = () => {
-        if (!contextMenu.targetId) return;
+        if (!contextMenu.targetId || !windowData) return;
 
         const target = findComponentById(windowData, contextMenu.targetId);
         if (!target || target.tip !== 'DOLGU') return;
@@ -212,7 +273,7 @@ function App() {
     };
 
     const handleDikeyBol = () => {
-        if (!contextMenu.targetId) return;
+        if (!contextMenu.targetId || !windowData) return;
 
         const target = findComponentById(windowData, contextMenu.targetId);
         if (!target || target.tip !== 'DOLGU') return;
@@ -252,7 +313,7 @@ function App() {
     };
 
     const handleKanatEkle = () => {
-        if (!contextMenu.targetId) return;
+        if (!contextMenu.targetId || !windowData) return;
 
         const target = findComponentById(windowData, contextMenu.targetId);
         if (!target || target.tip !== 'DOLGU') return;
@@ -275,67 +336,48 @@ function App() {
         }
     };
 
-    // Handle dimension changes
-    const handleWidthChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const newWidth = parseFloat(e.target.value) || 1500;
-        setWindowDimensions({ ...windowDimensions, width: newWidth });
-        // Update window data dimensions
-        setWindowData({
-            ...windowData,
-            genislik: newWidth,
-        });
-    };
+    // Show modal if dimensions not set
+    if (showModal) {
+        return <DimensionInputModal onSubmit={handleDimensionsSubmit} />;
+    }
 
-    const handleHeightChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const newHeight = parseFloat(e.target.value) || 1200;
-        setWindowDimensions({ ...windowDimensions, height: newHeight });
-        // Update window data dimensions
-        setWindowData({
-            ...windowData,
-            yukseklik: newHeight,
-        });
-    };
+    // Don't render until we have window data
+    if (!windowData) {
+        return null;
+    }
 
     return (
         <div style={{ padding: '20px', backgroundColor: '#f0f0f0', minHeight: '100vh' }}>
             <h1 style={{ marginBottom: '20px', color: '#333' }}>PVC Pencere Çizim Uygulaması</h1>
 
-            {/* Global dimension controls */}
-            <div style={{ marginBottom: '20px', display: 'flex', gap: '20px', alignItems: 'center' }}>
-                <div>
-                    <label style={{ marginRight: '8px', color: '#555', fontWeight: 'bold' }}>Genişlik (mm):</label>
-                    <input
-                        type="number"
-                        value={windowDimensions.width}
-                        onChange={handleWidthChange}
-                        style={{
-                            padding: '8px 12px',
-                            fontSize: '14px',
-                            border: '2px solid #ccc',
-                            borderRadius: '4px',
-                            width: '120px'
-                        }}
-                        min="100"
-                        max="5000"
-                    />
-                </div>
-                <div>
-                    <label style={{ marginRight: '8px', color: '#555', fontWeight: 'bold' }}>Yükseklik (mm):</label>
-                    <input
-                        type="number"
-                        value={windowDimensions.height}
-                        onChange={handleHeightChange}
-                        style={{
-                            padding: '8px 12px',
-                            fontSize: '14px',
-                            border: '2px solid #ccc',
-                            borderRadius: '4px',
-                            width: '120px'
-                        }}
-                        min="100"
-                        max="5000"
-                    />
-                </div>
+            {/* Display fixed dimensions */}
+            <div style={{ marginBottom: '20px', padding: '10px', backgroundColor: '#fff', borderRadius: '4px', display: 'inline-block' }}>
+                <span style={{ marginRight: '20px', color: '#555' }}>
+                    <strong>Genişlik:</strong> {windowDimensions.width} mm
+                </span>
+                <span style={{ marginRight: '20px', color: '#555' }}>
+                    <strong>Yükseklik:</strong> {windowDimensions.height} mm
+                </span>
+                <button
+                    onClick={() => {
+                        sessionStorage.clear();
+                        window.location.reload();
+                    }}
+                    style={{
+                        padding: '6px 12px',
+                        fontSize: '14px',
+                        color: '#fff',
+                        backgroundColor: '#2196F3',
+                        border: 'none',
+                        borderRadius: '4px',
+                        cursor: 'pointer',
+                        fontWeight: 'bold',
+                    }}
+                    onMouseOver={(e) => e.currentTarget.style.backgroundColor = '#1976D2'}
+                    onMouseOut={(e) => e.currentTarget.style.backgroundColor = '#2196F3'}
+                >
+                    Boyutları Değiştir
+                </button>
             </div>
 
             <p style={{ marginBottom: '20px', color: '#666' }}>
@@ -349,15 +391,15 @@ function App() {
                 borderRadius: '4px'
             }}>
                 <Stage
-                    width={CANVAS_WIDTH}
-                    height={CANVAS_HEIGHT}
+                    width={canvasDimensions.width}
+                    height={canvasDimensions.height}
                     onClick={handleStageClick}
                     onTap={handleStageClick}
                 >
                     <Layer>
                         <WindowRenderer
                             parca={windowData}
-                            position={{ x: 0, y: 0, width: CANVAS_WIDTH, height: CANVAS_HEIGHT }}
+                            position={{ x: 0, y: 0, width: canvasDimensions.width, height: canvasDimensions.height }}
                             onFillClick={handleFillClick}
                         />
                         <ContextMenu
