@@ -3,6 +3,8 @@ import { Stage, Layer } from 'react-konva';
 import { WindowRenderer } from './components/WindowRenderer';
 import { ContextMenu } from './components/ContextMenu';
 import { DimensionInputModal } from './components/DimensionInputModal';
+import { SplitInputModal } from './components/SplitInputModal';
+import { DimensionArrows } from './components/DimensionArrows';
 import { Kasa, ICizimParcasi, Dolgu, Kayit, Kanat, ContextMenuState } from './types';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -124,6 +126,24 @@ function calculateCanvasDimensions(windowWidth: number, windowHeight: number): {
 }
 
 /**
+ * Calculate total stage size including dimension arrows
+ * Ölçü okları için ekstra alan ekle
+ */
+function calculateStageDimensions(canvasWidth: number, canvasHeight: number): { width: number; height: number; offsetX: number; offsetY: number } {
+    const offsetX = 70; // Sol tarafta ölçü oku için
+    const offsetY = 70; // Üstte ölçü oku için
+    const paddingRight = 20;
+    const paddingBottom = 20;
+
+    return {
+        width: canvasWidth + offsetX + paddingRight,
+        height: canvasHeight + offsetY + paddingBottom,
+        offsetX,
+        offsetY
+    };
+}
+
+/**
  * Recursively find and replace a component by ID
  */
 function replaceComponentById(root: ICizimParcasi, targetId: string, newComponent: ICizimParcasi): ICizimParcasi {
@@ -198,12 +218,26 @@ function App() {
 
     // Calculate canvas dimensions based on window dimensions
     const canvasDimensions = calculateCanvasDimensions(windowDimensions.width, windowDimensions.height);
+    const stageDimensions = calculateStageDimensions(canvasDimensions.width, canvasDimensions.height);
 
     const [contextMenu, setContextMenu] = useState<ContextMenuState>({
         visible: false,
         x: 0,
         y: 0,
         targetId: null,
+    });
+
+    // Split modal state
+    const [splitModal, setSplitModal] = useState<{
+        visible: boolean;
+        direction: 'YATAY' | 'DIKEY';
+        targetId: string | null;
+        maxDistance: number;
+    }>({
+        visible: false,
+        direction: 'YATAY',
+        targetId: null,
+        maxDistance: 1000,
     });
 
     const handleDimensionsSubmit = (width: number, height: number) => {
@@ -238,24 +272,26 @@ function App() {
         const target = findComponentById(windowData, contextMenu.targetId);
         if (!target || target.tip !== 'DOLGU') return;
 
-        // Ask user for split distance in mm
-        const mesafeStr = window.prompt(
-            `Üstten kaç mm mesafede bölmek istersiniz? (Max: ${target.yukseklik}mm)`,
-            String(target.yukseklik / 2)
-        );
+        // Show split modal instead of window.prompt
+        setSplitModal({
+            visible: true,
+            direction: 'YATAY',
+            targetId: contextMenu.targetId,
+            maxDistance: target.yukseklik,
+        });
+        handleCloseMenu();
+    };
 
-        let splitOffset: number | undefined;
-        let oran = 0.5; // Default ratio
+    const handleYatayBolSubmit = (mesafe: number) => {
+        if (!splitModal.targetId || !windowData) return;
 
-        if (mesafeStr && mesafeStr.trim() !== '') {
-            const mesafe = parseFloat(mesafeStr);
-            if (!isNaN(mesafe) && mesafe > 0 && mesafe < target.yukseklik) {
-                splitOffset = mesafe;
-                oran = mesafe / target.yukseklik;
-            }
-        }
+        const target = findComponentById(windowData, splitModal.targetId);
+        if (!target || target.tip !== 'DOLGU') return;
 
-        const ustYukseklik = splitOffset ? splitOffset : target.yukseklik / 2;
+        const splitOffset = mesafe;
+        const oran = mesafe / target.yukseklik;
+
+        const ustYukseklik = splitOffset;
         const altYukseklik = target.yukseklik - ustYukseklik;
 
         const newSplit = createKayit(
@@ -268,8 +304,9 @@ function App() {
             splitOffset
         );
 
-        const newWindowData = replaceComponentById(windowData, contextMenu.targetId, newSplit) as Kasa;
-        setWindowData(newWindowData);
+        const updated = replaceComponentById(windowData, splitModal.targetId, newSplit);
+        setWindowData(updated as Kasa);
+        setSplitModal({ ...splitModal, visible: false });
     };
 
     const handleDikeyBol = () => {
@@ -278,24 +315,26 @@ function App() {
         const target = findComponentById(windowData, contextMenu.targetId);
         if (!target || target.tip !== 'DOLGU') return;
 
-        // Ask user for split distance in mm
-        const mesafeStr = window.prompt(
-            `Soldan kaç mm mesafede bölmek istersiniz? (Max: ${target.genislik}mm)`,
-            String(target.genislik / 2)
-        );
+        // Show split modal instead of window.prompt
+        setSplitModal({
+            visible: true,
+            direction: 'DIKEY',
+            targetId: contextMenu.targetId,
+            maxDistance: target.genislik,
+        });
+        handleCloseMenu();
+    };
 
-        let splitOffset: number | undefined;
-        let oran = 0.5; // Default ratio
+    const handleDikeyBolSubmit = (mesafe: number) => {
+        if (!splitModal.targetId || !windowData) return;
 
-        if (mesafeStr && mesafeStr.trim() !== '') {
-            const mesafe = parseFloat(mesafeStr);
-            if (!isNaN(mesafe) && mesafe > 0 && mesafe < target.genislik) {
-                splitOffset = mesafe;
-                oran = mesafe / target.genislik;
-            }
-        }
+        const target = findComponentById(windowData, splitModal.targetId);
+        if (!target || target.tip !== 'DOLGU') return;
 
-        const solGenislik = splitOffset ? splitOffset : target.genislik / 2;
+        const splitOffset = mesafe;
+        const oran = mesafe / target.genislik;
+
+        const solGenislik = splitOffset;
         const sagGenislik = target.genislik - solGenislik;
 
         const newSplit = createKayit(
@@ -308,8 +347,9 @@ function App() {
             splitOffset
         );
 
-        const newWindowData = replaceComponentById(windowData, contextMenu.targetId, newSplit) as Kasa;
-        setWindowData(newWindowData);
+        const updated = replaceComponentById(windowData, splitModal.targetId, newSplit);
+        setWindowData(updated as Kasa);
+        setSplitModal({ ...splitModal, visible: false });
     };
 
     const handleKanatEkle = () => {
@@ -336,7 +376,7 @@ function App() {
         }
     };
 
-    // Show modal if dimensions not set
+    // Show dimension modal if dimensions not set
     if (showModal) {
         return <DimensionInputModal onSubmit={handleDimensionsSubmit} />;
     }
@@ -347,87 +387,114 @@ function App() {
     }
 
     return (
-        <div style={{ padding: '20px', backgroundColor: '#f0f0f0', minHeight: '100vh' }}>
-            <h1 style={{ marginBottom: '20px', color: '#333' }}>PVC Pencere Çizim Uygulaması</h1>
+        <>
+            {/* Split Input Modal */}
+            {splitModal.visible && (
+                <SplitInputModal
+                    direction={splitModal.direction}
+                    maxDistance={splitModal.maxDistance}
+                    onSubmit={splitModal.direction === 'YATAY' ? handleYatayBolSubmit : handleDikeyBolSubmit}
+                    onCancel={() => setSplitModal({ ...splitModal, visible: false })}
+                />
+            )}
 
-            {/* Display fixed dimensions */}
-            <div style={{ marginBottom: '20px', padding: '10px', backgroundColor: '#fff', borderRadius: '4px', display: 'inline-block' }}>
-                <span style={{ marginRight: '20px', color: '#555' }}>
-                    <strong>Genişlik:</strong> {windowDimensions.width} mm
-                </span>
-                <span style={{ marginRight: '20px', color: '#555' }}>
-                    <strong>Yükseklik:</strong> {windowDimensions.height} mm
-                </span>
-                <button
-                    onClick={() => {
-                        sessionStorage.clear();
-                        window.location.reload();
-                    }}
-                    style={{
-                        padding: '6px 12px',
-                        fontSize: '14px',
-                        color: '#fff',
-                        backgroundColor: '#2196F3',
-                        border: 'none',
-                        borderRadius: '4px',
-                        cursor: 'pointer',
-                        fontWeight: 'bold',
-                    }}
-                    onMouseOver={(e) => e.currentTarget.style.backgroundColor = '#1976D2'}
-                    onMouseOut={(e) => e.currentTarget.style.backgroundColor = '#2196F3'}
-                >
-                    Boyutları Değiştir
-                </button>
-            </div>
+            <div style={{ padding: '20px', backgroundColor: '#f0f0f0', minHeight: '100vh' }}>
+                <h1 style={{ marginBottom: '20px', color: '#333' }}>PVC Pencere Çizim Uygulaması</h1>
 
-            <p style={{ marginBottom: '20px', color: '#666' }}>
-                Cam (mavi) alanlara tıklayarak yatay/dikey bölme veya kanat ekleyebilirsiniz.
-            </p>
+                {/* Display fixed dimensions */}
+                <div style={{ marginBottom: '20px', padding: '10px', backgroundColor: '#fff', borderRadius: '4px', display: 'inline-block' }}>
+                    <span style={{ marginRight: '20px', color: '#555' }}>
+                        <strong>Genişlik:</strong> {windowDimensions.width} mm
+                    </span>
+                    <span style={{ marginRight: '20px', color: '#555' }}>
+                        <strong>Yükseklik:</strong> {windowDimensions.height} mm
+                    </span>
+                    <button
+                        onClick={() => {
+                            sessionStorage.clear();
+                            window.location.reload();
+                        }}
+                        style={{
+                            padding: '6px 12px',
+                            fontSize: '14px',
+                            color: '#fff',
+                            backgroundColor: '#2196F3',
+                            border: 'none',
+                            borderRadius: '4px',
+                            cursor: 'pointer',
+                            fontWeight: 'bold',
+                        }}
+                        onMouseOver={(e) => e.currentTarget.style.backgroundColor = '#1976D2'}
+                        onMouseOut={(e) => e.currentTarget.style.backgroundColor = '#2196F3'}
+                    >
+                        Boyutları Değiştir
+                    </button>
+                </div>
 
-            <div style={{
-                backgroundColor: 'white',
-                display: 'inline-block',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                borderRadius: '4px'
-            }}>
-                <Stage
-                    width={canvasDimensions.width}
-                    height={canvasDimensions.height}
-                    onClick={handleStageClick}
-                    onTap={handleStageClick}
-                >
-                    <Layer>
-                        <WindowRenderer
-                            parca={windowData}
-                            position={{ x: 0, y: 0, width: canvasDimensions.width, height: canvasDimensions.height }}
-                            onFillClick={handleFillClick}
-                        />
-                        <ContextMenu
-                            visible={contextMenu.visible}
-                            x={contextMenu.x}
-                            y={contextMenu.y}
-                            onYatayBol={handleYatayBol}
-                            onDikeyBol={handleDikeyBol}
-                            onKanatEkle={handleKanatEkle}
-                            onClose={handleCloseMenu}
-                        />
-                    </Layer>
-                </Stage>
-            </div>
-
-            <div style={{ marginTop: '20px', padding: '15px', backgroundColor: 'white', borderRadius: '4px', maxWidth: '800px' }}>
-                <h3 style={{ marginTop: 0 }}>Kullanım:</h3>
-                <ul style={{ color: '#666' }}>
-                    <li>Açık mavi renkli cam alanlara tıklayın</li>
-                    <li>"Yatay Böl" - Alanı yatay olarak ikiye böler</li>
-                    <li>"Dikey Böl" - Alanı dikey olarak ikiye böler</li>
-                    <li>"Kanat Ekle" - Alana açılabilir kanat ekler</li>
-                </ul>
-                <p style={{ color: '#999', fontSize: '14px', marginBottom: 0 }}>
-                    <strong>Not:</strong> Kahverengi alanlar profil çerçevelerini, kesikli çizgiler kanat açılım yönünü gösterir.
+                <p style={{ marginBottom: '20px', color: '#666' }}>
+                    Cam (mavi) alanlara tıklayarak yatay/dikey bölme veya kanat ekleyebilirsiniz.
                 </p>
+
+                <div style={{
+                    backgroundColor: 'white',
+                    display: 'inline-block',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                    borderRadius: '4px'
+                }}>
+                    <Stage
+                        width={stageDimensions.width}
+                        height={stageDimensions.height}
+                        onClick={handleStageClick}
+                        onTap={handleStageClick}
+                    >
+                        {/* Ölçü okları */}
+                        <DimensionArrows
+                            windowWidth={windowDimensions.width}
+                            windowHeight={windowDimensions.height}
+                            canvasWidth={canvasDimensions.width}
+                            canvasHeight={canvasDimensions.height}
+                            offsetX={stageDimensions.offsetX}
+                            offsetY={stageDimensions.offsetY}
+                        />
+
+                        <Layer>
+                            <WindowRenderer
+                                parca={windowData}
+                                position={{
+                                    x: stageDimensions.offsetX,
+                                    y: stageDimensions.offsetY,
+                                    width: canvasDimensions.width,
+                                    height: canvasDimensions.height
+                                }}
+                                onFillClick={handleFillClick}
+                            />
+                            <ContextMenu
+                                visible={contextMenu.visible}
+                                x={contextMenu.x + stageDimensions.offsetX}
+                                y={contextMenu.y + stageDimensions.offsetY}
+                                onYatayBol={handleYatayBol}
+                                onDikeyBol={handleDikeyBol}
+                                onKanatEkle={handleKanatEkle}
+                                onClose={handleCloseMenu}
+                            />
+                        </Layer>
+                    </Stage>
+                </div>
+
+                <div style={{ marginTop: '20px', padding: '15px', backgroundColor: 'white', borderRadius: '4px', maxWidth: '800px' }}>
+                    <h3 style={{ marginTop: 0 }}>Kullanım:</h3>
+                    <ul style={{ color: '#666' }}>
+                        <li>Açık mavi renkli cam alanlara tıklayın</li>
+                        <li>"Yatay Böl" - Alanı yatay olarak ikiye böler</li>
+                        <li>"Dikey Böl" - Alanı dikey olarak ikiye böler</li>
+                        <li>"Kanat Ekle" - Alana açılabilir kanat ekler</li>
+                    </ul>
+                    <p style={{ color: '#999', fontSize: '14px', marginBottom: 0 }}>
+                        <strong>Not:</strong> Kahverengi alanlar profil çerçevelerini, kesikli çizgiler kanat açılım yönünü gösterir.
+                    </p>
+                </div>
             </div>
-        </div>
+        </>
     );
 }
 
