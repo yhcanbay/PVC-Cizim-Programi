@@ -1,6 +1,8 @@
 import React from 'react';
-import { Rect, Group, Line, Text, Path } from 'react-konva';
+import { Rect, Group, Line, Text, Path, Image as KonvaImage } from 'react-konva';
 import { ICizimParcasi, Kasa, Kayit, Kanat, Dolgu, Position, ProfilRengi } from '../types';
+import menteseIcon from '../assets/mentese.png';
+import kolIcon from '../assets/kapi_kolu.png';
 
 interface WindowRendererProps {
     parca: ICizimParcasi;
@@ -9,6 +11,14 @@ interface WindowRendererProps {
     // Color passed down from root or parent
     profileColor?: ProfilRengi;
 }
+
+
+// Load images once at module level
+const menteseImage = new window.Image();
+menteseImage.src = menteseIcon;
+
+const kolImage = new window.Image();
+kolImage.src = kolIcon;
 
 const PROFIL_KALINLIK = 20; // Profile thickness in pixels
 const KAYIT_KALINLIK = 20; // Split divider thickness
@@ -308,6 +318,19 @@ function renderKanat(kanat: Kanat, position: Position, styles: any, color: Profi
 
             {/* Opening direction indicator - drawn last to be on top */}
             {renderAcilimGostergesi(acilimYonu, x, y, width, height, styles)}
+
+            {/* Hinges and handle */}
+            {kanatTipi === 'PENCERE' ? (
+                <>
+                    {renderMenteseler(2, x, y, width, height, acilimYonu)}
+                    {renderKol(x, y, width, height, acilimYonu)}
+                </>
+            ) : (
+                <>
+                    {renderMenteseler(3, x, y, width, height, acilimYonu)}
+                    {renderKol(x, y, width, height, acilimYonu)}
+                </>
+            )}
         </Group>
     );
 }
@@ -380,6 +403,62 @@ function renderAcilimGostergesi(yon: 'SAG' | 'SOL' | 'CIFT', x: number, y: numbe
             </Group>
         );
     }
+}
+
+
+/**
+ * Render hinges (menteşe) on the hinge side using icon
+ */
+function renderMenteseler(count: number, x: number, y: number, width: number, height: number, yon: 'SAG' | 'SOL') {
+    const menteseWidth = 20;
+    const menteseHeight = 20;
+    
+    // Position hinges on the hinge side (opposite of opening direction)
+    // If opening right (SAG), hinges on left. If opening left (SOL), hinges on right
+    const menteseX = yon === 'SAG' ? x - menteseWidth / 2 : x + width - menteseWidth / 2;
+    
+    // Distribute hinges evenly
+    const spacing = height / (count + 1);
+    const menteseler = [];
+    
+    for (let i = 1; i <= count; i++) {
+        const menteseY = y + spacing * i - menteseHeight / 2;
+        menteseler.push(
+            <KonvaImage
+                key={`mentese-${i}`}
+                image={menteseImage}
+                x={menteseX}
+                y={menteseY}
+                width={menteseWidth}
+                height={menteseHeight}
+            />
+        );
+    }
+    
+    return <Group>{menteseler}</Group>;
+}
+
+/**
+ * Render handle (kol) on the handle side using icon
+ */
+function renderKol(x: number, y: number, width: number, height: number, yon: 'SAG' | 'SOL') {
+    const kolWidth = 25;
+    const kolHeight = 25;
+    
+    // Position handle on the opening side (on the profile edge)
+    // If opening right (SAG), handle on right. If opening left (SOL), handle on left
+    const kolX = yon === 'SAG' ? x + width - kolWidth / 2 : x - kolWidth / 2;
+    const kolY = y + height / 2 - kolHeight / 2;
+    
+    return (
+        <KonvaImage
+            image={kolImage}
+            x={kolX}
+            y={kolY}
+            width={kolWidth}
+            height={kolHeight}
+        />
+    );
 }
 
 /**
