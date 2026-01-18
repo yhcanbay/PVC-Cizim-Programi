@@ -2,7 +2,8 @@ import React from 'react';
 import { Rect, Group, Line, Text, Path, Image as KonvaImage } from 'react-konva';
 import { ICizimParcasi, Kasa, Kayit, Kanat, Dolgu, Position, ProfilRengi } from '../types';
 import menteseIcon from '../assets/mentese.png';
-import kolIcon from '../assets/kapi_kolu.png';
+import kapiKoluIcon from '../assets/kapi_kolu.png';
+import pencereKoluIcon from '../assets/pencere_kolu.png';
 
 interface WindowRendererProps {
     parca: ICizimParcasi;
@@ -17,8 +18,11 @@ interface WindowRendererProps {
 const menteseImage = new window.Image();
 menteseImage.src = menteseIcon;
 
-const kolImage = new window.Image();
-kolImage.src = kolIcon;
+const kapiKoluImage = new window.Image();
+kapiKoluImage.src = kapiKoluIcon;
+
+const pencereKoluImage = new window.Image();
+pencereKoluImage.src = pencereKoluIcon;
 
 const PROFIL_KALINLIK = 20; // Profile thickness in pixels
 const KAYIT_KALINLIK = 20; // Split divider thickness
@@ -213,6 +217,17 @@ function renderKayit(kayit: Kayit, position: Position, styles: any, color: Profi
 
         return (
             <Group>
+                {/* Divider profile - drawn first so sashes appear on top */}
+                <Rect
+                    x={splitX - KAYIT_KALINLIK / 2}
+                    y={y}
+                    width={KAYIT_KALINLIK}
+                    height={height}
+                    fill={styles.PROFIL_FILL}
+                    stroke={styles.PROFIL_STROKE}
+                    strokeWidth={styles.PROFIL_STROKE_WIDTH}
+                />
+
                 {/* Left part */}
                 <WindowRenderer
                     parca={parca1}
@@ -224,17 +239,6 @@ function renderKayit(kayit: Kayit, position: Position, styles: any, color: Profi
                     }}
                     onFillClick={onFillClick}
                     profileColor={color}
-                />
-
-                {/* Divider profile */}
-                <Rect
-                    x={splitX - KAYIT_KALINLIK / 2}
-                    y={y}
-                    width={KAYIT_KALINLIK}
-                    height={height}
-                    fill={styles.PROFIL_FILL}
-                    stroke={styles.PROFIL_STROKE}
-                    strokeWidth={styles.PROFIL_STROKE_WIDTH}
                 />
 
                 {/* Right part */}
@@ -320,17 +324,21 @@ function renderKanat(kanat: Kanat, position: Position, styles: any, color: Profi
             {renderAcilimGostergesi(acilimYonu, x, y, width, height, styles)}
 
             {/* Hinges and handle */}
-            {kanatTipi === 'PENCERE' ? (
-                <>
-                    {renderMenteseler(2, x, y, width, height, acilimYonu)}
-                    {renderKol(x, y, width, height, acilimYonu)}
-                </>
-            ) : (
-                <>
-                    {renderMenteseler(3, x, y, width, height, acilimYonu)}
-                    {renderKol(x, y, width, height, acilimYonu)}
-                </>
-            )}
+            {/* For CIFT (double opening), hinges are still on one side (SAG for right-opening double windows) */}
+            {(() => {
+                const menteseYonu: 'SAG' | 'SOL' = acilimYonu === 'SOL' ? 'SOL' : 'SAG';
+                return kanatTipi === 'PENCERE' ? (
+                    <React.Fragment>
+                        {renderMenteseler(2, x, y, width, height, menteseYonu)}
+                        {renderKol(x, y, width, height, menteseYonu, 'PENCERE')}
+                    </React.Fragment>
+                ) : (
+                    <React.Fragment>
+                        {renderMenteseler(3, x, y, width, height, menteseYonu)}
+                        {renderKol(x, y, width, height, menteseYonu, 'KAPI')}
+                    </React.Fragment>
+                );
+            })()}
         </Group>
     );
 }
@@ -343,13 +351,13 @@ function renderAcilimGostergesi(yon: 'SAG' | 'SOL' | 'CIFT', x: number, y: numbe
     const arrowColor = '#000000';
 
     if (yon === 'SAG') {
-        // Right opening: top-left -> middle-right -> bottom-left (> shape)
+        // SAG (right opening) shows LEFT arrow (<)
         return (
             <Line
                 points={[
-                    x + PROFIL_KALINLIK + 10, y + PROFIL_KALINLIK + 10,  // Top-left
-                    x + width - PROFIL_KALINLIK - 10, y + height / 2,     // Middle-right
-                    x + PROFIL_KALINLIK + 10, y + height - PROFIL_KALINLIK - 10  // Bottom-left
+                    x + width - PROFIL_KALINLIK - 10, y + PROFIL_KALINLIK + 10,  // Top-right
+                    x + PROFIL_KALINLIK + 10, y + height / 2,                     // Middle-left
+                    x + width - PROFIL_KALINLIK - 10, y + height - PROFIL_KALINLIK - 10  // Bottom-right
                 ]}
                 stroke={arrowColor}
                 strokeWidth={strokeWidth}
@@ -358,13 +366,13 @@ function renderAcilimGostergesi(yon: 'SAG' | 'SOL' | 'CIFT', x: number, y: numbe
             />
         );
     } else if (yon === 'SOL') {
-        // Left opening: top-right -> middle-left -> bottom-right (< shape)
+        // SOL (left opening) shows RIGHT arrow (>)
         return (
             <Line
                 points={[
-                    x + width - PROFIL_KALINLIK - 10, y + PROFIL_KALINLIK + 10,  // Top-right
-                    x + PROFIL_KALINLIK + 10, y + height / 2,                     // Middle-left
-                    x + width - PROFIL_KALINLIK - 10, y + height - PROFIL_KALINLIK - 10  // Bottom-right
+                    x + PROFIL_KALINLIK + 10, y + PROFIL_KALINLIK + 10,  // Top-left
+                    x + width - PROFIL_KALINLIK - 10, y + height / 2,     // Middle-right
+                    x + PROFIL_KALINLIK + 10, y + height - PROFIL_KALINLIK - 10  // Bottom-left
                 ]}
                 stroke={arrowColor}
                 strokeWidth={strokeWidth}
@@ -412,15 +420,14 @@ function renderAcilimGostergesi(yon: 'SAG' | 'SOL' | 'CIFT', x: number, y: numbe
 function renderMenteseler(count: number, x: number, y: number, width: number, height: number, yon: 'SAG' | 'SOL') {
     const menteseWidth = 20;
     const menteseHeight = 20;
-    
-    // Position hinges on the hinge side (opposite of opening direction)
-    // If opening right (SAG), hinges on left. If opening left (SOL), hinges on right
-    const menteseX = yon === 'SAG' ? x - menteseWidth / 2 : x + width - menteseWidth / 2;
-    
+
+    // Position hinges: SAG (right opening) = hinges on RIGHT, SOL (left opening) = hinges on LEFT
+    const menteseX = yon === 'SAG' ? x + width - menteseWidth / 2 : x - menteseWidth / 2;
+
     // Distribute hinges evenly
     const spacing = height / (count + 1);
     const menteseler = [];
-    
+
     for (let i = 1; i <= count; i++) {
         const menteseY = y + spacing * i - menteseHeight / 2;
         menteseler.push(
@@ -434,29 +441,36 @@ function renderMenteseler(count: number, x: number, y: number, width: number, he
             />
         );
     }
-    
+
     return <Group>{menteseler}</Group>;
 }
 
 /**
  * Render handle (kol) on the handle side using icon
  */
-function renderKol(x: number, y: number, width: number, height: number, yon: 'SAG' | 'SOL') {
+function renderKol(x: number, y: number, width: number, height: number, yon: 'SAG' | 'SOL', kanatTipi: 'PENCERE' | 'KAPI') {
     const kolWidth = 25;
     const kolHeight = 25;
-    
-    // Position handle on the opening side (on the profile edge)
-    // If opening right (SAG), handle on right. If opening left (SOL), handle on left
-    const kolX = yon === 'SAG' ? x + width - kolWidth / 2 : x - kolWidth / 2;
+
+    // Position handle: SAG (right opening) = handle on LEFT, SOL (left opening) = handle on RIGHT
+    const kolX = yon === 'SAG' ? x + 5 : x + width - kolWidth - 7;
     const kolY = y + height / 2 - kolHeight / 2;
-    
+
+    // Use different icon for window vs door
+    const kolImage = kanatTipi === 'PENCERE' ? pencereKoluImage : kapiKoluImage;
+
+    // Flip handle icon based on opening direction (both window and door)
+    const scaleX = yon === 'SAG' ? 1 : -1;
+    const offsetX = scaleX === -1 ? kolWidth : 0;
+
     return (
         <KonvaImage
             image={kolImage}
-            x={kolX}
+            x={kolX + offsetX}
             y={kolY}
             width={kolWidth}
             height={kolHeight}
+            scaleX={scaleX}
         />
     );
 }
