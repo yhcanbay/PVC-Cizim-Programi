@@ -3,9 +3,7 @@ import { Stage, Layer } from 'react-konva';
 import { WindowRenderer } from './components/WindowRenderer';
 import { ActionPanel } from './components/ActionPanel';
 import { DimensionInputModal } from './components/DimensionInputModal';
-import { SplitInputModal } from './components/SplitInputModal';
-import { KanatInputModal } from './components/KanatInputModal';
-import { DolguInputModal } from './components/DolguInputModal';
+import { LeftControlPanel } from './components/LeftControlPanel';
 import { DimensionArrows } from './components/DimensionArrows';
 import { Kasa, ICizimParcasi, Dolgu, Kayit, Kanat, ProfilRengi, ProfilSerisi, KanatTipi, PencereAcilimTipi, KapiTipi } from './types';
 import { v4 as uuidv4 } from 'uuid';
@@ -13,8 +11,8 @@ import { v4 as uuidv4 } from 'uuid';
 // ... (other imports and constants remain same)
 
 // Canvas will be dynamically sized based on window dimensions
-const MAX_CANVAS_WIDTH = 640;
-const MAX_CANVAS_HEIGHT = 512;
+const MAX_CANVAS_WIDTH = 480;
+const MAX_CANVAS_HEIGHT = 384;
 
 /**
  * Helper function to create a Fill (Dolgu) component
@@ -279,9 +277,11 @@ function App() {
     const [kanatModal, setKanatModal] = useState<{
         visible: boolean;
         targetId: string | null;
+        kanatTipi: KanatTipi;
     }>({
         visible: false,
         targetId: null,
+        kanatTipi: 'PENCERE',
     });
 
     // Dolgu modal state
@@ -333,9 +333,6 @@ function App() {
         }
     };
 
-
-    // ...
-
     const handleFillClick = (id: string, x: number, y: number) => {
         const target = findComponentById(windowData!, id);
         if (!target || target.tip !== 'DOLGU') return;
@@ -353,7 +350,10 @@ function App() {
         const target = findComponentById(windowData, selectedArea?.id);
         if (!target || target.tip !== 'DOLGU') return;
 
-        // Show split modal instead of window.prompt
+        // Reset other modals and show split modal
+        setKanatModal({ visible: false, targetId: null, kanatTipi: 'PENCERE' });
+        setDolguModal({ visible: false, targetId: null, currentDolguTipi: 'CAM' });
+
         setSplitModal({
             visible: true,
             direction: 'YATAY',
@@ -397,7 +397,10 @@ function App() {
         const target = findComponentById(windowData, selectedArea?.id);
         if (!target || target.tip !== 'DOLGU') return;
 
-        // Show split modal instead of window.prompt
+        // Reset other modals and show split modal
+        setKanatModal({ visible: false, targetId: null, kanatTipi: 'PENCERE' });
+        setDolguModal({ visible: false, targetId: null, currentDolguTipi: 'CAM' });
+
         setSplitModal({
             visible: true,
             direction: 'DIKEY',
@@ -435,21 +438,32 @@ function App() {
         setSplitModal({ ...splitModal, visible: false });
     };
 
-
     const handlePencereKanatiEkle = () => {
         if (!selectedArea?.id) return;
+
+        // Reset other modals
+        setSplitModal({ ...splitModal, visible: false });
+        setDolguModal({ visible: false, targetId: null, currentDolguTipi: 'CAM' });
+
         setKanatModal({
             visible: true,
             targetId: selectedArea?.id,
+            kanatTipi: 'PENCERE',
         });
         setSelectedArea(null);
     };
 
     const handleKapiKanatiEkle = () => {
         if (!selectedArea?.id) return;
+
+        // Reset other modals
+        setSplitModal({ ...splitModal, visible: false });
+        setDolguModal({ visible: false, targetId: null, currentDolguTipi: 'CAM' });
+
         setKanatModal({
             visible: true,
             targetId: selectedArea?.id,
+            kanatTipi: 'KAPI',
         });
         setSelectedArea(null);
     };
@@ -482,7 +496,7 @@ function App() {
         const newWindowData = replaceComponentById(windowData, kanatModal.targetId, newKanat) as Kasa;
         setWindowData(newWindowData);
         saveToHistory(newWindowData);
-        setKanatModal({ visible: false, targetId: null });
+        setKanatModal({ visible: false, targetId: null, kanatTipi: 'PENCERE' });
     };
 
     const handleDolguDegistir = () => {
@@ -490,6 +504,10 @@ function App() {
 
         const target = findComponentById(windowData, selectedArea?.id);
         if (!target || target.tip !== 'DOLGU') return;
+
+        // Reset other modals
+        setSplitModal({ ...splitModal, visible: false });
+        setKanatModal({ visible: false, targetId: null, kanatTipi: 'PENCERE' });
 
         const dolgu = target as Dolgu;
         setDolguModal({
@@ -532,33 +550,141 @@ function App() {
     }
 
     return (
-        <>
-            {/* Split Input Modal */}
-            {splitModal.visible && (
-                <SplitInputModal
-                    direction={splitModal.direction}
-                    maxDistance={splitModal.maxDistance}
-                    onSubmit={splitModal.direction === 'YATAY' ? handleYatayBolSubmit : handleDikeyBolSubmit}
-                    onCancel={() => setSplitModal({ ...splitModal, visible: false })}
-                />
-            )}
+        <div style={{ padding: '20px', backgroundColor: '#f0f0f0', minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            {/* Left Control Panel */}
+            <LeftControlPanel
+                splitState={splitModal}
+                kanatState={kanatModal}
+                dolguState={dolguModal}
+                onSplitSubmit={splitModal.direction === 'YATAY' ? handleYatayBolSubmit : handleDikeyBolSubmit}
+                onKanatSubmit={handleKanatSubmit}
+                onDolguSubmit={handleDolguSubmit}
+                onCancel={() => {
+                    setSplitModal({ ...splitModal, visible: false });
+                    setKanatModal({ ...kanatModal, visible: false, targetId: null, kanatTipi: 'PENCERE' });
+                    setDolguModal({ ...dolguModal, visible: false, targetId: null });
+                }}
+            />
 
-            {/* Kanat Input Modal */}
-            {kanatModal.visible && (
-                <KanatInputModal
-                    onSubmit={handleKanatSubmit}
-                    onCancel={() => setKanatModal({ visible: false, targetId: null })}
-                />
-            )}
+            <h1 style={{ marginBottom: '20px', color: '#333' }}>PVC Pencere Çizim Uygulaması</h1>
 
-            {/* Dolgu Input Modal */}
-            {dolguModal.visible && (
-                <DolguInputModal
-                    currentDolguTipi={dolguModal.currentDolguTipi}
-                    onSubmit={handleDolguSubmit}
-                    onCancel={() => setDolguModal({ visible: false, targetId: null, currentDolguTipi: 'CAM' })}
-                />
-            )}
+            {/* Display fixed dimensions */}
+            <div style={{ marginBottom: '20px', padding: '10px', backgroundColor: '#fff', borderRadius: '4px', display: 'inline-block' }}>
+                <span style={{ marginRight: '20px', color: '#555' }}>
+                    <strong>Genişlik:</strong> {windowDimensions.width} mm
+                </span>
+                <span style={{ marginRight: '20px', color: '#555' }}>
+                    <strong>Yükseklik:</strong> {windowDimensions.height} mm
+                </span>
+                <button
+                    onClick={() => {
+                        sessionStorage.clear();
+                        window.location.reload();
+                    }}
+                    style={{
+                        padding: '6px 12px',
+                        fontSize: '14px',
+                        color: '#fff',
+                        backgroundColor: '#2196F3',
+                        border: 'none',
+                        borderRadius: '4px',
+                        cursor: 'pointer',
+                        fontWeight: 'bold',
+                    }}
+                    onMouseOver={(e) => e.currentTarget.style.backgroundColor = '#1976D2'}
+                    onMouseOut={(e) => e.currentTarget.style.backgroundColor = '#2196F3'}
+                >
+                    Boyutları Değiştir
+                </button>
+                <button
+                    onClick={handleUndo}
+                    disabled={historyIndex <= 0}
+                    style={{
+                        padding: '6px 12px',
+                        fontSize: '14px',
+                        color: '#fff',
+                        backgroundColor: historyIndex <= 0 ? '#ccc' : '#4CAF50',
+                        border: 'none',
+                        borderRadius: '4px',
+                        cursor: historyIndex <= 0 ? 'not-allowed' : 'pointer',
+                        fontWeight: 'bold',
+                        marginLeft: '10px',
+                    }}
+                    onMouseOver={(e) => {
+                        if (historyIndex > 0) e.currentTarget.style.backgroundColor = '#45a049';
+                    }}
+                    onMouseOut={(e) => {
+                        if (historyIndex > 0) e.currentTarget.style.backgroundColor = '#4CAF50';
+                    }}
+                >
+                    ← Geri Al
+                </button>
+                <button
+                    onClick={handleRedo}
+                    disabled={historyIndex >= windowHistory.length - 1}
+                    style={{
+                        padding: '6px 12px',
+                        fontSize: '14px',
+                        color: '#fff',
+                        backgroundColor: historyIndex >= windowHistory.length - 1 ? '#ccc' : '#4CAF50',
+                        border: 'none',
+                        borderRadius: '4px',
+                        cursor: historyIndex >= windowHistory.length - 1 ? 'not-allowed' : 'pointer',
+                        fontWeight: 'bold',
+                        marginLeft: '10px',
+                    }}
+                    onMouseOver={(e) => {
+                        if (historyIndex < windowHistory.length - 1) e.currentTarget.style.backgroundColor = '#45a049';
+                    }}
+                    onMouseOut={(e) => {
+                        if (historyIndex < windowHistory.length - 1) e.currentTarget.style.backgroundColor = '#4CAF50';
+                    }}
+                >
+                    İleri Al →
+                </button>
+            </div>
+
+
+            <div style={{
+                backgroundColor: 'white',
+                display: 'inline-block',
+                boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                borderRadius: '4px'
+            }}>
+                <Stage
+                    width={stageDimensions.width}
+                    height={stageDimensions.height}
+                    onClick={handleStageClick}
+                    onTap={handleStageClick}
+                >
+                    {/* Ölçü okları */}
+                    <DimensionArrows
+                        key={windowData ? JSON.stringify(windowData) : 'no-data'}
+                        windowWidth={windowDimensions.width}
+                        windowHeight={windowDimensions.height}
+                        canvasWidth={canvasDimensions.width}
+                        canvasHeight={canvasDimensions.height}
+                        offsetX={stageDimensions.offsetX}
+                        offsetY={stageDimensions.offsetY}
+                        windowData={windowData}
+                    />
+
+                    <Layer>
+                        <WindowRenderer
+                            parca={windowData}
+                            position={{
+                                x: stageDimensions.offsetX,
+                                y: stageDimensions.offsetY,
+                                width: canvasDimensions.width,
+                                height: canvasDimensions.height
+                            }}
+                            onFillClick={handleFillClick}
+                            profileColor={windowData.profilRengi}
+                        />
+
+                    </Layer>
+                </Stage>
+            </div>
 
             {/* Action Panel - Fixed on right side */}
             <ActionPanel
@@ -569,153 +695,7 @@ function App() {
                 onKapiKanatiEkle={handleKapiKanatiEkle}
                 onDolguDegistir={handleDolguDegistir}
             />
-
-
-            {/* Kanat Input Modal */}
-            {kanatModal.visible && (
-                <KanatInputModal
-                    onSubmit={handleKanatSubmit}
-                    onCancel={() => setKanatModal({ visible: false, targetId: null })}
-                />
-            )}
-
-            {/* Dolgu Input Modal */}
-            {dolguModal.visible && (
-                <DolguInputModal
-                    currentDolguTipi={dolguModal.currentDolguTipi}
-                    onSubmit={handleDolguSubmit}
-                    onCancel={() => setDolguModal({ visible: false, targetId: null, currentDolguTipi: 'CAM' })}
-                />
-            )}
-
-
-            <div style={{ padding: '20px', backgroundColor: '#f0f0f0', minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <h1 style={{ marginBottom: '20px', color: '#333' }}>PVC Pencere Çizim Uygulaması</h1>
-
-                {/* Display fixed dimensions */}
-                <div style={{ marginBottom: '20px', padding: '10px', backgroundColor: '#fff', borderRadius: '4px', display: 'inline-block' }}>
-                    <span style={{ marginRight: '20px', color: '#555' }}>
-                        <strong>Genişlik:</strong> {windowDimensions.width} mm
-                    </span>
-                    <span style={{ marginRight: '20px', color: '#555' }}>
-                        <strong>Yükseklik:</strong> {windowDimensions.height} mm
-                    </span>
-                    <button
-                        onClick={() => {
-                            sessionStorage.clear();
-                            window.location.reload();
-                        }}
-                        style={{
-                            padding: '6px 12px',
-                            fontSize: '14px',
-                            color: '#fff',
-                            backgroundColor: '#2196F3',
-                            border: 'none',
-                            borderRadius: '4px',
-                            cursor: 'pointer',
-                            fontWeight: 'bold',
-                        }}
-                        onMouseOver={(e) => e.currentTarget.style.backgroundColor = '#1976D2'}
-                        onMouseOut={(e) => e.currentTarget.style.backgroundColor = '#2196F3'}
-                    >
-                        Boyutları Değiştir
-                    </button>
-                    <button
-                        onClick={handleUndo}
-                        disabled={historyIndex <= 0}
-                        style={{
-                            padding: '6px 12px',
-                            fontSize: '14px',
-                            color: '#fff',
-                            backgroundColor: historyIndex <= 0 ? '#ccc' : '#4CAF50',
-                            border: 'none',
-                            borderRadius: '4px',
-                            cursor: historyIndex <= 0 ? 'not-allowed' : 'pointer',
-                            fontWeight: 'bold',
-                            marginLeft: '10px',
-                        }}
-                        onMouseOver={(e) => {
-                            if (historyIndex > 0) e.currentTarget.style.backgroundColor = '#45a049';
-                        }}
-                        onMouseOut={(e) => {
-                            if (historyIndex > 0) e.currentTarget.style.backgroundColor = '#4CAF50';
-                        }}
-                    >
-                        ← Geri Al
-                    </button>
-                    <button
-                        onClick={handleRedo}
-                        disabled={historyIndex >= windowHistory.length - 1}
-                        style={{
-                            padding: '6px 12px',
-                            fontSize: '14px',
-                            color: '#fff',
-                            backgroundColor: historyIndex >= windowHistory.length - 1 ? '#ccc' : '#4CAF50',
-                            border: 'none',
-                            borderRadius: '4px',
-                            cursor: historyIndex >= windowHistory.length - 1 ? 'not-allowed' : 'pointer',
-                            fontWeight: 'bold',
-                            marginLeft: '10px',
-                        }}
-                        onMouseOver={(e) => {
-                            if (historyIndex < windowHistory.length - 1) e.currentTarget.style.backgroundColor = '#45a049';
-                        }}
-                        onMouseOut={(e) => {
-                            if (historyIndex < windowHistory.length - 1) e.currentTarget.style.backgroundColor = '#4CAF50';
-                        }}
-                    >
-                        İleri Al →
-                    </button>
-                </div>
-
-                <p style={{ marginBottom: '20px', color: '#666' }}>
-                    Cam (mavi) alanlara tıklayarak yatay/dikey bölme veya kanat ekleyebilirsiniz.
-                </p>
-
-                <div style={{
-                    backgroundColor: 'white',
-                    display: 'inline-block',
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                    borderRadius: '4px'
-                }}>
-                    <Stage
-                        width={stageDimensions.width}
-                        height={stageDimensions.height}
-                        onClick={handleStageClick}
-                        onTap={handleStageClick}
-                    >
-                        {/* Ölçü okları */}
-                        <DimensionArrows
-                            key={windowData ? JSON.stringify(windowData) : 'no-data'}
-                            windowWidth={windowDimensions.width}
-                            windowHeight={windowDimensions.height}
-                            canvasWidth={canvasDimensions.width}
-                            canvasHeight={canvasDimensions.height}
-                            offsetX={stageDimensions.offsetX}
-                            offsetY={stageDimensions.offsetY}
-                            windowData={windowData}
-                        />
-
-                        <Layer>
-                            <WindowRenderer
-                                parca={windowData}
-                                position={{
-                                    x: stageDimensions.offsetX,
-                                    y: stageDimensions.offsetY,
-                                    width: canvasDimensions.width,
-                                    height: canvasDimensions.height
-                                }}
-                                onFillClick={handleFillClick}
-                                profileColor={windowData.profilRengi}
-                            />
-
-                        </Layer>
-                    </Stage>
-                </div>
-
-
-            </div>
-        </>
+        </div>
     );
 }
 
