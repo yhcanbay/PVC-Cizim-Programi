@@ -19,7 +19,7 @@ const MAX_CANVAS_HEIGHT = 512;
 /**
  * Helper function to create a Fill (Dolgu) component
  */
-function createDolgu(width: number, height: number, dolguTipi: 'CAM' | 'LAMBIRI' | 'BOS' = 'CAM'): Dolgu {
+function createDolgu(width: number, height: number, dolguTipi: 'CAM' | 'LAMBIRI' | 'BOS' = 'BOS'): Dolgu {
     return {
         id: uuidv4(),
         tip: 'DOLGU',
@@ -108,7 +108,7 @@ function createSampleWindow(width: number, height: number, color: ProfilRengi = 
         yukseklik: height,
         profilSerisi: profilSerisi,
         profilRengi: color,
-        icerik: createDolgu(width, height, 'CAM'),
+        icerik: createDolgu(width, height),
     };
 
     return kasa;
@@ -387,8 +387,8 @@ function App() {
             target.yukseklik,
             'YATAY',
             oran,
-            createDolgu(target.genislik, ustYukseklik, 'CAM'),
-            createDolgu(target.genislik, altYukseklik, 'CAM'),
+            createDolgu(target.genislik, ustYukseklik),
+            createDolgu(target.genislik, altYukseklik),
             splitOffset
         );
 
@@ -431,8 +431,8 @@ function App() {
             target.yukseklik,
             'DIKEY',
             oran,
-            createDolgu(solGenislik, target.yukseklik, 'CAM'),
-            createDolgu(sagGenislik, target.yukseklik, 'CAM'),
+            createDolgu(solGenislik, target.yukseklik),
+            createDolgu(sagGenislik, target.yukseklik),
             splitOffset
         );
 
@@ -473,14 +473,14 @@ function App() {
                 target.genislik,
                 target.yukseklik,
                 pencereAcilimTipi,
-                createDolgu(target.genislik, target.yukseklik, 'CAM')
+                createDolgu(target.genislik, target.yukseklik)
             );
         } else if (kanatTipi === 'KAPI' && kapiTipi) {
             newKanat = createKapiKanati(
                 target.genislik,
                 target.yukseklik,
                 kapiTipi,
-                createDolgu(target.genislik, target.yukseklik, 'CAM')
+                createDolgu(target.genislik, target.yukseklik)
             );
         } else {
             return;
@@ -585,7 +585,7 @@ function App() {
             )}
 
 
-            <div style={{ padding: '20px', backgroundColor: '#f0f0f0', minHeight: '100vh' }}>
+            <div style={{ padding: '20px', backgroundColor: '#f0f0f0', minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                 <h1 style={{ marginBottom: '20px', color: '#333' }}>PVC Pencere Çizim Uygulaması</h1>
 
                 {/* Display fixed dimensions */}
@@ -719,18 +719,7 @@ function App() {
                     </Stage>
                 </div>
 
-                <div style={{ marginTop: '20px', padding: '15px', backgroundColor: 'white', borderRadius: '4px', maxWidth: '800px' }}>
-                    <h3 style={{ marginTop: 0 }}>Kullanım:</h3>
-                    <ul style={{ color: '#666' }}>
-                        <li>Açık mavi renkli cam alanlara tıklayın</li>
-                        <li>"Yatay Böl" - Alanı yatay olarak ikiye böler</li>
-                        <li>"Dikey Böl" - Alanı dikey olarak ikiye böler</li>
-                        <li>"Kanat Ekle" - Alana açılabilir kanat ekler</li>
-                    </ul>
-                    <p style={{ color: '#999', fontSize: '14px', marginBottom: 0 }}>
-                        <strong>Not:</strong> Kahverengi alanlar profil çerçevelerini, kesikli çizgiler kanat açılım yönünü gösterir.
-                    </p>
-                </div>
+
             </div>
         </>
     );

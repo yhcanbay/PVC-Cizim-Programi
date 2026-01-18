@@ -395,6 +395,7 @@ function renderDolgu(dolgu: Dolgu, position: Position, styles: any, onFillClick?
                 </Group>
             );
         } else if (dolguTipi === 'BOS') {
+            // Empty area - pure white
             return (
                 <Rect
                     x={x}
@@ -402,23 +403,21 @@ function renderDolgu(dolgu: Dolgu, position: Position, styles: any, onFillClick?
                     width={width}
                     height={height}
                     fill="#FFFFFF"
-                    stroke={styles.PROFIL_STROKE}
-                    strokeWidth={0.5}
+                    stroke="#CCCCCC"
+                    strokeWidth={1}
                 />
             );
         } else {
-            // Default CAM (Glass)
-            // As per request, this should now be mostly empty/transparent
-            // But we keep GLASS_STROKE to show the boundary of the glass pane
+            // Default CAM (Glass) - medium blue color
             return (
                 <Rect
                     x={x}
                     y={y}
                     width={width}
                     height={height}
-                    fill={styles.GLASS_FILL}
-                    stroke={styles.GLASS_STROKE}
-                    strokeWidth={0.5}
+                    fill="#87CEEB"
+                    stroke="#4682B4"
+                    strokeWidth={1}
                 />
             );
         }
