@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Stage, Layer } from 'react-konva';
 import { WindowRenderer } from './components/WindowRenderer';
-import { ContextMenu } from './components/ContextMenu';
+import { ActionPanel } from './components/ActionPanel';
 import { DimensionInputModal } from './components/DimensionInputModal';
 import { SplitInputModal } from './components/SplitInputModal';
 import { KanatInputModal } from './components/KanatInputModal';
 import { DolguInputModal } from './components/DolguInputModal';
 import { DimensionArrows } from './components/DimensionArrows';
-import { Kasa, ICizimParcasi, Dolgu, Kayit, Kanat, ContextMenuState, ProfilRengi, ProfilSerisi, KanatTipi, PencereAcilimTipi, KapiTipi } from './types';
+import { Kasa, ICizimParcasi, Dolgu, Kayit, Kanat, ProfilRengi, ProfilSerisi, KanatTipi, PencereAcilimTipi, KapiTipi } from './types';
 import { v4 as uuidv4 } from 'uuid';
 
 // ... (other imports and constants remain same)
@@ -255,12 +255,12 @@ function App() {
     const canvasDimensions = calculateCanvasDimensions(windowDimensions.width, windowDimensions.height);
     const stageDimensions = calculateStageDimensions(canvasDimensions.width, canvasDimensions.height);
 
-    const [contextMenu, setContextMenu] = useState<ContextMenuState>({
-        visible: false,
-        x: 0,
-        y: 0,
-        targetId: null,
-    });
+    // Selected area state for action panel
+    const [selectedArea, setSelectedArea] = useState<{
+        id: string;
+        width: number;
+        height: number;
+    } | null>(null);
 
     // Split modal state
     const [splitModal, setSplitModal] = useState<{
@@ -337,37 +337,30 @@ function App() {
     // ...
 
     const handleFillClick = (id: string, x: number, y: number) => {
-        setContextMenu({
-            visible: true,
-            x,
-            y,
-            targetId: id,
-        });
-    };
+        const target = findComponentById(windowData!, id);
+        if (!target || target.tip !== 'DOLGU') return;
 
-    const handleCloseMenu = () => {
-        setContextMenu({
-            visible: false,
-            x: 0,
-            y: 0,
-            targetId: null,
+        setSelectedArea({
+            id: id,
+            width: target.genislik,
+            height: target.yukseklik,
         });
     };
 
     const handleYatayBol = () => {
-        if (!contextMenu.targetId || !windowData) return;
+        if (!selectedArea?.id || !windowData) return;
 
-        const target = findComponentById(windowData, contextMenu.targetId);
+        const target = findComponentById(windowData, selectedArea?.id);
         if (!target || target.tip !== 'DOLGU') return;
 
         // Show split modal instead of window.prompt
         setSplitModal({
             visible: true,
             direction: 'YATAY',
-            targetId: contextMenu.targetId,
+            targetId: selectedArea?.id,
             maxDistance: target.yukseklik,
         });
-        handleCloseMenu();
+        setSelectedArea(null);
     };
 
     const handleYatayBolSubmit = (mesafe: number) => {
@@ -399,19 +392,19 @@ function App() {
     };
 
     const handleDikeyBol = () => {
-        if (!contextMenu.targetId || !windowData) return;
+        if (!selectedArea?.id || !windowData) return;
 
-        const target = findComponentById(windowData, contextMenu.targetId);
+        const target = findComponentById(windowData, selectedArea?.id);
         if (!target || target.tip !== 'DOLGU') return;
 
         // Show split modal instead of window.prompt
         setSplitModal({
             visible: true,
             direction: 'DIKEY',
-            targetId: contextMenu.targetId,
+            targetId: selectedArea?.id,
             maxDistance: target.genislik,
         });
-        handleCloseMenu();
+        setSelectedArea(null);
     };
 
     const handleDikeyBolSubmit = (mesafe: number) => {
@@ -444,21 +437,21 @@ function App() {
 
 
     const handlePencereKanatiEkle = () => {
-        if (!contextMenu.targetId) return;
+        if (!selectedArea?.id) return;
         setKanatModal({
             visible: true,
-            targetId: contextMenu.targetId,
+            targetId: selectedArea?.id,
         });
-        handleCloseMenu();
+        setSelectedArea(null);
     };
 
     const handleKapiKanatiEkle = () => {
-        if (!contextMenu.targetId) return;
+        if (!selectedArea?.id) return;
         setKanatModal({
             visible: true,
-            targetId: contextMenu.targetId,
+            targetId: selectedArea?.id,
         });
-        handleCloseMenu();
+        setSelectedArea(null);
     };
 
     const handleKanatSubmit = (kanatTipi: KanatTipi, pencereAcilimTipi?: PencereAcilimTipi, kapiTipi?: KapiTipi) => {
@@ -493,18 +486,18 @@ function App() {
     };
 
     const handleDolguDegistir = () => {
-        if (!contextMenu.targetId || !windowData) return;
+        if (!selectedArea?.id || !windowData) return;
 
-        const target = findComponentById(windowData, contextMenu.targetId);
+        const target = findComponentById(windowData, selectedArea?.id);
         if (!target || target.tip !== 'DOLGU') return;
 
         const dolgu = target as Dolgu;
         setDolguModal({
             visible: true,
-            targetId: contextMenu.targetId,
+            targetId: selectedArea?.id,
             currentDolguTipi: dolgu.dolguTipi,
         });
-        handleCloseMenu();
+        setSelectedArea(null);
     };
 
     const handleDolguSubmit = (dolguTipi: 'CAM' | 'LAMBIRI' | 'BOS') => {
@@ -524,7 +517,7 @@ function App() {
     const handleStageClick = (e: any) => {
         // Close menu if clicking on stage background
         if (e.target === e.target.getStage()) {
-            handleCloseMenu();
+            setSelectedArea(null);
         }
     };
 
@@ -566,6 +559,17 @@ function App() {
                     onCancel={() => setDolguModal({ visible: false, targetId: null, currentDolguTipi: 'CAM' })}
                 />
             )}
+
+            {/* Action Panel - Fixed on right side */}
+            <ActionPanel
+                selectedArea={selectedArea}
+                onYatayBol={handleYatayBol}
+                onDikeyBol={handleDikeyBol}
+                onPencereKanatiEkle={handlePencereKanatiEkle}
+                onKapiKanatiEkle={handleKapiKanatiEkle}
+                onDolguDegistir={handleDolguDegistir}
+            />
+
 
             {/* Kanat Input Modal */}
             {kanatModal.visible && (
@@ -704,17 +708,7 @@ function App() {
                                 onFillClick={handleFillClick}
                                 profileColor={windowData.profilRengi}
                             />
-                            <ContextMenu
-                                visible={contextMenu.visible}
-                                x={contextMenu.x + stageDimensions.offsetX}
-                                y={contextMenu.y + stageDimensions.offsetY}
-                                onYatayBol={handleYatayBol}
-                                onDikeyBol={handleDikeyBol}
-                                onPencereKanatiEkle={handlePencereKanatiEkle}
-                                onKapiKanatiEkle={handleKapiKanatiEkle}
-                                onDolguDegistir={handleDolguDegistir}
-                                onClose={handleCloseMenu}
-                            />
+
                         </Layer>
                     </Stage>
                 </div>

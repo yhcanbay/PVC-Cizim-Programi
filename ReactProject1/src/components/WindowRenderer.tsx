@@ -293,9 +293,6 @@ function renderKanat(kanat: Kanat, position: Position, styles: any, color: Profi
                 opacity={0.3}
             />
 
-            {/* Opening direction indicator */}
-            {renderAcilimGostergesi(acilimYonu, x, y, width, height, styles)}
-
             {/* Render inner content */}
             <WindowRenderer
                 parca={kanat.icerik}
@@ -308,6 +305,9 @@ function renderKanat(kanat: Kanat, position: Position, styles: any, color: Profi
                 onFillClick={onFillClick}
                 profileColor={color}
             />
+
+            {/* Opening direction indicator - drawn last to be on top */}
+            {renderAcilimGostergesi(acilimYonu, x, y, width, height, styles)}
         </Group>
     );
 }
@@ -316,40 +316,66 @@ function renderKanat(kanat: Kanat, position: Position, styles: any, color: Profi
  * Render opening direction indicator for sash
  */
 function renderAcilimGostergesi(yon: 'SAG' | 'SOL' | 'CIFT', x: number, y: number, width: number, height: number, styles: any) {
-    const dashStyle = [5, 5]; // Thinner, frequent dashes
+    const strokeWidth = 2;
+    const arrowColor = '#000000';
 
     if (yon === 'SAG') {
+        // Right opening: top-left -> middle-right -> bottom-left (> shape)
         return (
             <Line
-                points={[x + PROFIL_KALINLIK, y + PROFIL_KALINLIK, x + width - PROFIL_KALINLIK, y + height - PROFIL_KALINLIK]}
-                stroke={styles.SASH_INDICATOR_STROKE}
-                strokeWidth={1}
-                dash={dashStyle}
+                points={[
+                    x + PROFIL_KALINLIK + 10, y + PROFIL_KALINLIK + 10,  // Top-left
+                    x + width - PROFIL_KALINLIK - 10, y + height / 2,     // Middle-right
+                    x + PROFIL_KALINLIK + 10, y + height - PROFIL_KALINLIK - 10  // Bottom-left
+                ]}
+                stroke={arrowColor}
+                strokeWidth={strokeWidth}
+                lineCap="round"
+                lineJoin="round"
             />
         );
     } else if (yon === 'SOL') {
+        // Left opening: top-right -> middle-left -> bottom-right (< shape)
         return (
             <Line
-                points={[x + width - PROFIL_KALINLIK, y + PROFIL_KALINLIK, x + PROFIL_KALINLIK, y + height - PROFIL_KALINLIK]}
-                stroke={styles.SASH_INDICATOR_STROKE}
-                strokeWidth={1}
-                dash={dashStyle}
+                points={[
+                    x + width - PROFIL_KALINLIK - 10, y + PROFIL_KALINLIK + 10,  // Top-right
+                    x + PROFIL_KALINLIK + 10, y + height / 2,                     // Middle-left
+                    x + width - PROFIL_KALINLIK - 10, y + height - PROFIL_KALINLIK - 10  // Bottom-right
+                ]}
+                stroke={arrowColor}
+                strokeWidth={strokeWidth}
+                lineCap="round"
+                lineJoin="round"
             />
         );
     } else {
+        // Double opening: right arrow (>) + up arrow (^) for vasistas
         return (
             <Group>
+                {/* Right opening arrow (>) */}
                 <Line
-                    points={[x + PROFIL_KALINLIK, y + PROFIL_KALINLIK, x + width - PROFIL_KALINLIK, y + height - PROFIL_KALINLIK]}
-                    stroke={styles.SASH_INDICATOR_STROKE}
-                    strokeWidth={1}
-                    dash={dashStyle}
+                    points={[
+                        x + PROFIL_KALINLIK + 10, y + PROFIL_KALINLIK + 10,  // Top-left
+                        x + width - PROFIL_KALINLIK - 10, y + height / 2,     // Middle-right
+                        x + PROFIL_KALINLIK + 10, y + height - PROFIL_KALINLIK - 10  // Bottom-left
+                    ]}
+                    stroke={arrowColor}
+                    strokeWidth={strokeWidth}
+                    lineCap="round"
+                    lineJoin="round"
                 />
+                {/* Up arrow (^) for vasistas */}
                 <Line
-                    points={[x + width - PROFIL_KALINLIK, y + PROFIL_KALINLIK, x + PROFIL_KALINLIK, y + height - PROFIL_KALINLIK]}
-                    stroke={styles.SASH_INDICATOR_STROKE}
-                    strokeWidth={1}
-                    dash={dashStyle}
+                    points={[
+                        x + PROFIL_KALINLIK + 10, y + height - PROFIL_KALINLIK - 10,  // Bottom-left
+                        x + width / 2, y + PROFIL_KALINLIK + 10,                       // Top-middle
+                        x + width - PROFIL_KALINLIK - 10, y + height - PROFIL_KALINLIK - 10  // Bottom-right
+                    ]}
+                    stroke={arrowColor}
+                    strokeWidth={strokeWidth}
+                    lineCap="round"
+                    lineJoin="round"
                 />
             </Group>
         );
