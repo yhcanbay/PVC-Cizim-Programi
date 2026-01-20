@@ -1,0 +1,63 @@
+package com.yhcanbay.PvcApp.service.impl;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import com.yhcanbay.PvcApp.adapter.JobAdapter;
+import com.yhcanbay.PvcApp.dto.DtoJob;
+import com.yhcanbay.PvcApp.entity.Job;
+import com.yhcanbay.PvcApp.repository.JobRepository;
+import com.yhcanbay.PvcApp.service.IJobService;
+
+@Service
+public class JobServiceImpl implements IJobService {
+
+    @Autowired
+    private JobRepository jobRepository;
+
+    private final JobAdapter adapter = JobAdapter.getInstance();
+
+    @Override
+    public DtoJob saveJob(DtoJob dto) {
+        if (dto == null) {
+            throw new IllegalArgumentException("DtoJob cannot be null");
+        }
+        Job entity = adapter.createEntity(dto);
+        Job savedEntity = jobRepository.save(entity);
+        return adapter.toDto(savedEntity);
+    }
+
+    @Override
+    public void deleteJob(Long id) {
+        jobRepository.deleteById(id);
+    }
+
+    @Override
+    public DtoJob updateJob(Long id, DtoJob dto) {
+        if (dto == null) {
+            throw new IllegalArgumentException("DtoJob cannot be null");
+        }
+        Optional<Job> optional = jobRepository.findById(id);
+        if (optional.isPresent()) {
+            Job entity = optional.get();
+            adapter.updateEntity(dto, entity);
+            Job updatedEntity = jobRepository.save(entity);
+            return adapter.toDto(updatedEntity);
+        }
+        return null;
+    }
+
+    @Override
+    public List<DtoJob> getAllJobs() {
+        List<Job> entities = jobRepository.findAll();
+        List<DtoJob> dtos = new ArrayList<>();
+        for (Job entity : entities) {
+            dtos.add(adapter.toDto(entity));
+        }
+        return dtos;
+    }
+}
