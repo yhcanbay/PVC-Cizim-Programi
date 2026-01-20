@@ -34,6 +34,7 @@ public class JobAdapter implements IBasicAdapter<Job, DtoJob> {
                 .jobName(entity.getJobName())
                 .jobAddress(entity.getJobAddress())
                 .status(entity.getStatus())
+                .customerId(entity.getCustomer() != null ? entity.getCustomer().getCustomerId() : null)
                 .build();
     }
 

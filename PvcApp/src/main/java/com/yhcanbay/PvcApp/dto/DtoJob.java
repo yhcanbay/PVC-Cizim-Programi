@@ -14,4 +14,5 @@ public class DtoJob {
     private String jobName;
     private String jobAddress;
     private String status;
+    private Long customerId;
 }

@@ -1,0 +1,29 @@
+import axios from 'axios';
+
+const API_URL = 'http://localhost:8080';
+
+export const api = axios.create({
+    baseURL: API_URL,
+    headers: {
+        'Content-Type': 'application/json',
+    },
+});
+
+export const CustomerService = {
+    getAll: () => api.get('/customer/getAll'),
+    save: (data: any) => api.post('/customer/save', data),
+    delete: (id: number) => api.delete(`/customer/delete/${id}`),
+    update: (id: number, data: any) => api.put(`/customer/update/${id}`, data),
+};
+
+export const JobService = {
+    getAll: () => api.get('/job/getAll'),
+    save: (data: any) => api.post('/job/save', data),
+    delete: (id: number) => api.delete(`/job/delete/${id}`),
+    update: (id: number, data: any) => api.put(`/job/update/${id}`, data),
+};
+
+export const CompanyInformationService = {
+    getAll: () => api.get('/company-information/getAll'),
+    save: (data: any) => api.post('/company-information/save', data),
+};

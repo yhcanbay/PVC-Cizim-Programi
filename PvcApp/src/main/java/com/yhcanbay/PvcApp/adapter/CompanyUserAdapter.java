@@ -30,7 +30,7 @@ public class CompanyUserAdapter implements IBasicAdapter<CompanyUser, DtoCompany
             return null;
         }
         return DtoCompanyUser.builder()
-                .companyuserId(entity.getCompanyuserId())
+                .companyuserId(entity.getCompanyUserId())
                 .userName(entity.getUserName())
                 .password(entity.getPassword())
                 .build();

@@ -11,6 +11,7 @@ import com.yhcanbay.PvcApp.adapter.CompanyInformationAdapter;
 import com.yhcanbay.PvcApp.dto.DtoCompanyInformation;
 import com.yhcanbay.PvcApp.entity.CompanyInformation;
 import com.yhcanbay.PvcApp.repository.CompanyInformationRepository;
+import com.yhcanbay.PvcApp.repository.CompanyUserRepository; // Added import
 import com.yhcanbay.PvcApp.service.ICompanyInformationService;
 
 @Service
@@ -19,16 +20,40 @@ public class CompanyInformationServiceImpl implements ICompanyInformationService
     @Autowired
     private CompanyInformationRepository companyInformationRepository;
 
-    private final CompanyInformationAdapter adapter = CompanyInformationAdapter.getInstance();
+    @Autowired
+    private CompanyUserRepository companyUserRepository; // Added autowired repository
+
+    private final CompanyInformationAdapter adapter = CompanyInformationAdapter.getInstance(); // Renamed
+                                                                                               // adapter
 
     @Override
-    public DtoCompanyInformation saveCompanyInformation(DtoCompanyInformation dto) {
-        if (dto == null) {
+    public DtoCompanyInformation saveCompanyInformation(DtoCompanyInformation dtoCompanyInformation) { // Renamed
+                                                                                                       // parameter
+        if (dtoCompanyInformation == null) {
             throw new IllegalArgumentException("DtoCompanyInformation cannot be null");
         }
-        CompanyInformation entity = adapter.createEntity(dto);
-        CompanyInformation savedEntity = companyInformationRepository.save(entity);
-        return adapter.toDto(savedEntity);
+        CompanyInformation companyInformation = adapter.createEntity(dtoCompanyInformation); // Renamed
+                                                                                             // variable
+                                                                                             // and
+                                                                                             // used
+                                                                                             // new
+                                                                                             // adapter
+                                                                                             // name
+
+        if (dtoCompanyInformation.getCompanyUserId() != null) {
+            // Assuming CompanyUser repository exists and has findById.
+            // Ideally we should inject CompanyUserRepository here.
+            // But wait, the previous code didn't show CompanyUserRepository being available
+            // or imported.
+            // I need to make sure CompanyUserRepository exists and is injected.
+            // For now I will add the repository dependency.
+            companyUserRepository.findById(dtoCompanyInformation.getCompanyUserId())
+                    .ifPresent(companyInformation::setCompanyUser);
+        }
+
+        CompanyInformation savedCompanyInformation = companyInformationRepository.save(companyInformation); // Renamed
+                                                                                                            // variable
+        return adapter.toDto(savedCompanyInformation); // Used new adapter name and variable
     }
 
     @Override

@@ -11,7 +11,12 @@ import lombok.NoArgsConstructor;
 @Builder
 public class DtoCompanyInformation {
     private Long companyInformationId;
+
     private String companyName;
+
     private String companyPhoneNumber;
+
     private String companyAddress;
+
+    private Long companyUserId;
 }

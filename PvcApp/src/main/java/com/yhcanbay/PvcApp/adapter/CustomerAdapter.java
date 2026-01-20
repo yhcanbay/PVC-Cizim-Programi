@@ -34,6 +34,7 @@ public class CustomerAdapter implements IBasicAdapter<Customer, DtoCustomer> {
                 .firstName(entity.getFirstName())
                 .lastName(entity.getLastName())
                 .phoneNumber(entity.getPhoneNumber())
+                .companyUserId(entity.getCompanyUser() != null ? entity.getCompanyUser().getCompanyUserId() : null)
                 .build();
     }
 

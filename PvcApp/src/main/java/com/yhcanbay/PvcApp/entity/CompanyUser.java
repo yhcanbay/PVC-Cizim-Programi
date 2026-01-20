@@ -1,14 +1,17 @@
 package com.yhcanbay.PvcApp.entity;
 
+import java.util.List;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
 
 @Entity
 @Table(name = "company_user")
@@ -19,7 +22,13 @@ public class CompanyUser {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long companyuserId;
+    private Long companyUserId;
+
+    @OneToMany(mappedBy = "companyUser")
+    private List<Customer> customers;
+
+    @OneToOne(mappedBy = "companyUser")
+    private CompanyInformation companyInformation;
 
     private String userName;
 

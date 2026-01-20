@@ -14,4 +14,5 @@ public class DtoCustomer {
     private String firstName;
     private String lastName;
     private String phoneNumber;
+    private Long companyUserId;
 }

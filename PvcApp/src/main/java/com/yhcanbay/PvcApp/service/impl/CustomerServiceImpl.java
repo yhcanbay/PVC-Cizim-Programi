@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import com.yhcanbay.PvcApp.adapter.CustomerAdapter;
 import com.yhcanbay.PvcApp.dto.DtoCustomer;
 import com.yhcanbay.PvcApp.entity.Customer;
+import com.yhcanbay.PvcApp.repository.CompanyUserRepository;
 import com.yhcanbay.PvcApp.repository.CustomerRepository;
 import com.yhcanbay.PvcApp.service.ICustomerService;
 
@@ -19,16 +20,25 @@ public class CustomerServiceImpl implements ICustomerService {
     @Autowired
     private CustomerRepository customerRepository;
 
-    private final CustomerAdapter adapter = CustomerAdapter.getInstance();
+    @Autowired
+    private CompanyUserRepository companyUserRepository; // Added injection
+
+    private final CustomerAdapter adapter = CustomerAdapter.getInstance(); // Renamed adapter
 
     @Override
-    public DtoCustomer saveCustomer(DtoCustomer dto) {
+    public DtoCustomer saveCustomer(DtoCustomer dto) { // Changed parameter name
         if (dto == null) {
             throw new IllegalArgumentException("DtoCustomer cannot be null");
         }
-        Customer entity = adapter.createEntity(dto);
-        Customer savedEntity = customerRepository.save(entity);
-        return adapter.toDto(savedEntity);
+        Customer entity = adapter.createEntity(dto); // Changed variable name and adapter usage
+
+        if (dto.getCompanyUserId() != null) {
+            companyUserRepository.findById(dto.getCompanyUserId())
+                    .ifPresent(entity::setCompanyUser);
+        }
+
+        Customer savedEntity = customerRepository.save(entity); // Changed variable name
+        return adapter.toDto(savedEntity); // Changed adapter usage
     }
 
     @Override

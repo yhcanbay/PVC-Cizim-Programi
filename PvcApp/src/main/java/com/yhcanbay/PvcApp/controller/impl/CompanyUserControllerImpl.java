@@ -11,7 +11,7 @@ import com.yhcanbay.PvcApp.dto.DtoCompanyUser;
 import com.yhcanbay.PvcApp.service.ICompanyUserService;
 
 @RestController
-@RequestMapping(path = "/company-user")
+@RequestMapping(path = "/companyUser")
 public class CompanyUserControllerImpl implements ICompanyUserController {
 
     @Autowired

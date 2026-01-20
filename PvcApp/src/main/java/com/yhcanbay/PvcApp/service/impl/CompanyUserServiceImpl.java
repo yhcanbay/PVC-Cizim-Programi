@@ -22,13 +22,10 @@ public class CompanyUserServiceImpl implements ICompanyUserService {
     private final CompanyUserAdapter adapter = CompanyUserAdapter.getInstance();
 
     @Override
-    public DtoCompanyUser saveCompanyUser(DtoCompanyUser dto) {
-        if (dto == null) {
-            throw new IllegalArgumentException("DtoCompanyUser cannot be null");
-        }
-        CompanyUser entity = adapter.createEntity(dto);
-        CompanyUser savedEntity = companyUserRepository.save(entity);
-        return adapter.toDto(savedEntity);
+    public DtoCompanyUser saveCompanyUser(DtoCompanyUser dtoCompanyUser) {
+        CompanyUser companyUser = adapter.createEntity(dtoCompanyUser);
+        CompanyUser savedCompanyUser = companyUserRepository.save(companyUser);
+        return adapter.toDto(savedCompanyUser);
     }
 
     @Override

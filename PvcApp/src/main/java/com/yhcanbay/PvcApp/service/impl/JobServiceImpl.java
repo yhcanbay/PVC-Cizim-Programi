@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import com.yhcanbay.PvcApp.adapter.JobAdapter;
 import com.yhcanbay.PvcApp.dto.DtoJob;
 import com.yhcanbay.PvcApp.entity.Job;
+import com.yhcanbay.PvcApp.repository.CustomerRepository;
 import com.yhcanbay.PvcApp.repository.JobRepository;
 import com.yhcanbay.PvcApp.service.IJobService;
 
@@ -19,6 +20,9 @@ public class JobServiceImpl implements IJobService {
     @Autowired
     private JobRepository jobRepository;
 
+    @Autowired
+    private CustomerRepository customerRepository;
+
     private final JobAdapter adapter = JobAdapter.getInstance();
 
     @Override
@@ -27,6 +31,12 @@ public class JobServiceImpl implements IJobService {
             throw new IllegalArgumentException("DtoJob cannot be null");
         }
         Job entity = adapter.createEntity(dto);
+
+        if (dto.getCustomerId() != null) {
+            customerRepository.findById(dto.getCustomerId())
+                    .ifPresent(entity::setCustomer);
+        }
+
         Job savedEntity = jobRepository.save(entity);
         return adapter.toDto(savedEntity);
     }

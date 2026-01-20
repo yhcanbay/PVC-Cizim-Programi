@@ -65,6 +65,50 @@ export type PencereAcilimTipi = 'SAGA_TEK' | 'SOLA_TEK' | 'SAGA_CIFT' | 'SOLA_CI
  */
 export type KapiTipi = 'BALKON_SAGA' | 'BALKON_SOLA' | 'KILITLI_SAGA' | 'KILITLI_SOLA' | 'IC_SAGA' | 'IC_SOLA' | 'WC_SAGA' | 'WC_SOLA';
 
+// Backend DTOs
+
+export interface DtoCompanyInformation {
+    companyInformationId: number;
+    companyName: string;
+    companyPhoneNumber: string;
+    companyAddress: string;
+    companyUserId?: number;
+}
+
+export interface DtoCompanyUser {
+    companyUserId: number;
+    userName: string;
+    password?: string; // Optional for security
+}
+
+export interface DtoCustomer {
+    customerId: number;
+    firstName: string;
+    lastName: string;
+    phoneNumber: string;
+    companyUserId?: number;
+}
+
+export interface DtoJob {
+    jobId: number;
+    jobName: string;
+    jobAddress: string;
+    status?: string;
+    customerId?: number;
+}
+
+export interface DtoMeasure {
+    measureId: number;
+    jobId?: number;
+}
+
+export interface DtoPvcMeasure extends DtoMeasure {
+    en: number;
+    boy: number;
+    drawingData?: string;
+    miktar: number;
+}
+
 /**
  * Sash - Window sash/wing
  * Kanat - Pencere kanadı
