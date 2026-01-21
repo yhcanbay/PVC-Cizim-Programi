@@ -50,131 +50,173 @@ export function JobDetailPage() {
     if (!job) return <div style={{ padding: '20px' }}>İş bulunamadı.</div>;
 
     return (
-        <div style={{ padding: '20px', fontFamily: '"Segoe UI", Roboto, sans-serif', maxWidth: '1200px', margin: '0 auto' }}>
+        <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '40px 20px' }}>
             <button
                 onClick={() => navigate(`/customer/${job.customerId}`)}
                 style={{
-                    marginBottom: '20px',
-                    padding: '8px 16px',
-                    border: 'none',
-                    backgroundColor: '#f5f5f5',
-                    borderRadius: '4px',
+                    marginBottom: '30px',
+                    padding: '10px 20px',
+                    border: '1px solid var(--border-color)',
+                    backgroundColor: 'var(--card-bg)',
+                    color: 'var(--text-main)',
+                    borderRadius: '8px',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '5px'
+                    gap: '8px',
+                    fontWeight: '500',
+                    transition: 'all 0.2s',
+                    boxShadow: 'var(--shadow-sm)'
                 }}
+                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f9fafb'}
+                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'var(--card-bg)'}
             >
                 &larr; Müşteri Detayına Dön
             </button>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '30px' }}>
-                <div>
-                    <div style={{
-                        backgroundColor: 'white',
-                        padding: '25px',
-                        borderRadius: '10px',
-                        boxShadow: '0 2px 10px rgba(0,0,0,0.05)',
-                        border: '1px solid #eee'
-                    }}>
-                        <h2 style={{ marginTop: 0, color: '#333', borderBottom: '2px solid #f0f0f0', paddingBottom: '15px' }}>
-                            İş Bilgileri
-                        </h2>
-                        <div style={{ marginTop: '20px' }}>
-                            <div style={{ marginBottom: '15px' }}>
-                                <label style={{ display: 'block', color: '#888', fontSize: '12px' }}>İŞ ADI</label>
-                                <div style={{ fontSize: '18px', fontWeight: '500' }}>{job.jobName}</div>
-                            </div>
-                            <div style={{ marginBottom: '15px' }}>
-                                <label style={{ display: 'block', color: '#888', fontSize: '12px' }}>ADRES</label>
-                                <div style={{ fontSize: '16px' }}>{job.jobAddress}</div>
-                            </div>
-                            <div>
-                                <label style={{ display: 'block', color: '#888', fontSize: '12px' }}>DURUM</label>
-                                <span style={{
-                                    padding: '5px 10px',
-                                    borderRadius: '15px',
-                                    backgroundColor: '#e8f0fe',
-                                    color: '#1a73e8',
-                                    fontSize: '14px',
-                                    fontWeight: '500',
-                                    display: 'inline-block',
-                                    marginTop: '5px'
-                                }}>
-                                    {job.status || 'BELİRSİZ'}
-                                </span>
-                            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 1fr) 2fr', gap: '30px', alignItems: 'start' }}>
+                {/* Sol Taraf: İş Bilgileri */}
+                <div style={{
+                    backgroundColor: 'var(--card-bg)',
+                    padding: '30px',
+                    borderRadius: '16px',
+                    boxShadow: 'var(--shadow-md)',
+                    border: '1px solid var(--border-color)',
+                    position: 'sticky',
+                    top: '20px'
+                }}>
+                    <h2 style={{ marginTop: 0, marginBottom: '20px', color: 'var(--text-main)', borderBottom: '1px solid var(--border-color)', paddingBottom: '15px' }}>
+                        İş Bilgileri
+                    </h2>
+                    <div style={{ display: 'grid', gap: '20px' }}>
+                        <div>
+                            <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '12px', fontWeight: '600', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>İŞ ADI</label>
+                            <div style={{ fontSize: '18px', fontWeight: 'bold', color: 'var(--text-main)' }}>{job.jobName}</div>
+                        </div>
+                        <div>
+                            <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '12px', fontWeight: '600', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>ADRES</label>
+                            <div style={{ fontSize: '16px', color: 'var(--text-main)', lineHeight: '1.4' }}>{job.jobAddress}</div>
+                        </div>
+                        <div>
+                            <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '12px', fontWeight: '600', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>DURUM</label>
+                            <span style={{
+                                padding: '6px 12px',
+                                borderRadius: '20px',
+                                backgroundColor: '#f0fdf4',
+                                color: 'var(--success-color)',
+                                fontSize: '14px',
+                                fontWeight: '600',
+                                display: 'inline-block',
+                                border: '1px solid #dcfce7'
+                            }}>
+                                {job.status || 'BELİRSİZ'}
+                            </span>
                         </div>
                     </div>
                 </div>
 
+                {/* Sağ Taraf: Ölçüler */}
                 <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                        <h2 style={{ margin: 0, color: '#333' }}>Ölçüler (Measures)</h2>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px' }}>
+                        <h2 style={{ margin: 0, color: 'var(--text-main)', fontSize: '24px' }}>Ölçüler & Çizimler</h2>
                         <button
                             onClick={() => navigate(`/drawing/${job.jobId}`)}
                             style={{
-                                padding: '10px 20px',
-                                backgroundColor: '#673AB7',
+                                padding: '12px 24px',
+                                backgroundColor: '#7c3aed', /* Mor rengi korudum ama modernize ettim: violet-600 */
                                 color: 'white',
                                 border: 'none',
-                                borderRadius: '5px',
+                                borderRadius: '8px',
                                 cursor: 'pointer',
-                                fontWeight: '500',
+                                fontWeight: '600',
                                 display: 'flex',
                                 alignItems: 'center',
-                                gap: '5px'
+                                gap: '8px',
+                                boxShadow: 'var(--shadow-sm)',
+                                transition: 'background-color 0.2s'
                             }}
+                            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#6d28d9'}
+                            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#7c3aed'}
                         >
-                            ✏️ Yeni Çizim / Ölçü Ekle
+                            <span>✏️</span> Yeni Çizim / Ölçü Ekle
                         </button>
                     </div>
 
                     {measures.length === 0 ? (
                         <div style={{
-                            padding: '40px',
+                            padding: '60px',
                             textAlign: 'center',
-                            backgroundColor: '#f9f9f9',
-                            borderRadius: '10px',
-                            color: '#888',
-                            border: '1px dashed #ddd'
+                            backgroundColor: 'white',
+                            borderRadius: '16px',
+                            color: 'var(--text-secondary)',
+                            border: '2px dashed var(--border-color)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            gap: '15px'
                         }}>
-                            Bu işe ait henüz bir ölçü/çizim yok.
+                            <span style={{ fontSize: '40px', opacity: 0.5 }}>📐</span>
+                            <div>Bu işe ait henüz bir ölçü veya çizim bulunmuyor.</div>
                         </div>
                     ) : (
-                        <div style={{ display: 'grid', gap: '15px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px' }}>
                             {measures.map((measure: any) => (
                                 <div key={measure.measureId} style={{
-                                    backgroundColor: 'white',
-                                    padding: '20px',
-                                    borderRadius: '8px',
-                                    boxShadow: '0 2px 5px rgba(0,0,0,0.05)',
-                                    border: '1px solid #eee',
-                                    display: 'flex',
-                                    justifyContent: 'space-between',
-                                    alignItems: 'center'
-                                }}>
-                                    <div>
-                                        <div style={{ fontWeight: '500', marginBottom: '5px' }}>Ölçü #{measure.measureId}</div>
-                                        <div style={{ fontSize: '14px', color: '#666' }}>
-                                            {measure.en ? `${measure.en} x ${measure.boy} mm` : 'Standart Ölçü'} | Adet: {measure.miktar || 1}
-                                        </div>
-                                    </div>
-                                    <div style={{ display: 'flex', gap: '10px' }}>
+                                    backgroundColor: 'var(--card-bg)',
+                                    borderRadius: '12px',
+                                    boxShadow: 'var(--shadow-sm)',
+                                    border: '1px solid var(--border-color)',
+                                    overflow: 'hidden',
+                                    transition: 'transform 0.2s, box-shadow 0.2s'
+                                }}
+                                    onMouseEnter={(e) => {
+                                        e.currentTarget.style.transform = 'translateY(-2px)';
+                                        e.currentTarget.style.boxShadow = 'var(--shadow-md)';
+                                    }}
+                                    onMouseLeave={(e) => {
+                                        e.currentTarget.style.transform = 'translateY(0)';
+                                        e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
+                                    }}
+                                >
+                                    <div style={{ padding: '20px', borderBottom: '1px solid var(--border-color)', backgroundColor: '#f9fafb', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                        <span style={{ fontWeight: '600', color: 'var(--text-main)' }}>Ölçü #{measure.measureId}</span>
                                         <button
                                             onClick={() => handleDeleteMeasure(measure.measureId)}
                                             style={{
-                                                padding: '8px 12px',
-                                                backgroundColor: '#ffebee',
-                                                color: '#c62828',
+                                                padding: '6px 10px',
+                                                backgroundColor: '#fee2e2',
+                                                color: 'var(--danger-color)',
                                                 border: 'none',
-                                                borderRadius: '4px',
+                                                borderRadius: '6px',
                                                 cursor: 'pointer',
-                                                fontSize: '14px'
+                                                fontSize: '12px',
+                                                fontWeight: '600',
+                                                transition: 'background-color 0.2s'
                                             }}
+                                            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#fecaca'}
+                                            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#fee2e2'}
                                         >
                                             Sil
                                         </button>
+                                    </div>
+                                    <div style={{ padding: '20px' }}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px' }}>
+                                            <span style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Boyutlar:</span>
+                                            <span style={{ fontWeight: '600', color: 'var(--text-main)' }}>
+                                                {measure.en ? `${measure.en} x ${measure.boy} mm` : 'Standart'}
+                                            </span>
+                                        </div>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                            <span style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Miktar:</span>
+                                            <span style={{ fontWeight: '600', color: 'var(--text-main)' }}>{measure.miktar || 1} Adet</span>
+                                        </div>
+
+                                        {/* Eğer çizim datası varsa burada bir önizleme gösterilebilir, şimdilik placeholder */}
+                                        {measure.drawingData && (
+                                            <div style={{ marginTop: '15px', padding: '10px', backgroundColor: '#f3f4f6', borderRadius: '6px', fontSize: '12px', color: 'var(--text-secondary)', textAlign: 'center' }}>
+                                                Çizim Verisi Mevcut
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
                             ))}

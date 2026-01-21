@@ -86,20 +86,44 @@ export function CustomerListPage() {
     };
 
     return (
-        <div style={{ padding: '20px', fontFamily: '"Segoe UI", Roboto, Helvetica, Arial, sans-serif' }}>
-            <h1 style={{ color: '#333', marginBottom: '20px' }}>Dashboard</h1>
+        <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '40px 20px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '40px' }}>
+                <div>
+                    <h1 style={{ fontSize: '32px', fontWeight: '700', color: 'var(--text-main)', margin: 0 }}>Dashboard</h1>
+                    <p style={{ color: 'var(--text-secondary)', marginTop: '5px' }}>Müşteri ve iş takibi</p>
+                </div>
+                {activeTab === 'CUSTOMER' && (
+                    <button
+                        onClick={() => navigate('/customer/new')}
+                        style={{
+                            padding: '12px 24px',
+                            backgroundColor: 'var(--success-color)',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: '8px',
+                            cursor: 'pointer',
+                            fontWeight: '600',
+                            boxShadow: 'var(--shadow-sm)',
+                            transition: 'all 0.2s'
+                        }}
+                    >
+                        + Yeni Müşteri
+                    </button>
+                )}
+            </div>
 
-            <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
+            <div style={{ backgroundColor: 'var(--card-bg)', padding: '6px', borderRadius: '12px', display: 'inline-flex', gap: '5px', boxShadow: 'var(--shadow-sm)', marginBottom: '30px' }}>
                 <button
                     onClick={() => setActiveTab('CUSTOMER')}
                     style={{
-                        padding: '10px 20px',
-                        backgroundColor: activeTab === 'CUSTOMER' ? '#2196F3' : '#e0e0e0',
-                        color: activeTab === 'CUSTOMER' ? 'white' : '#333',
+                        padding: '10px 24px',
+                        backgroundColor: activeTab === 'CUSTOMER' ? 'var(--primary-color)' : 'transparent',
+                        color: activeTab === 'CUSTOMER' ? 'white' : 'var(--text-secondary)',
                         border: 'none',
-                        borderRadius: '5px',
+                        borderRadius: '8px',
                         cursor: 'pointer',
-                        fontWeight: 'bold'
+                        fontWeight: '600',
+                        transition: 'all 0.2s'
                     }}
                 >
                     Müşteriler
@@ -107,105 +131,127 @@ export function CustomerListPage() {
                 <button
                     onClick={() => setActiveTab('JOB')}
                     style={{
-                        padding: '10px 20px',
-                        backgroundColor: activeTab === 'JOB' ? '#2196F3' : '#e0e0e0',
-                        color: activeTab === 'JOB' ? 'white' : '#333',
+                        padding: '10px 24px',
+                        backgroundColor: activeTab === 'JOB' ? 'var(--primary-color)' : 'transparent',
+                        color: activeTab === 'JOB' ? 'white' : 'var(--text-secondary)',
                         border: 'none',
-                        borderRadius: '5px',
+                        borderRadius: '8px',
                         cursor: 'pointer',
-                        fontWeight: 'bold'
+                        fontWeight: '600',
+                        transition: 'all 0.2s'
                     }}
                 >
                     İşler (Jobs)
                 </button>
             </div>
 
-            <div style={{ marginBottom: '20px' }}>
-                <input
-                    type="text"
-                    placeholder={activeTab === 'CUSTOMER' ? "Müşteri Ara..." : "İş Ara..."}
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    style={{
-                        width: '100%',
-                        padding: '15px',
-                        fontSize: '16px',
-                        border: '1px solid #ddd',
-                        borderRadius: '5px',
-                        boxShadow: '0 2px 4px rgba(0,0,0,0.05)'
-                    }}
-                />
+            <div style={{ marginBottom: '30px' }}>
+                <div style={{ position: 'relative' }}>
+                    <input
+                        type="text"
+                        placeholder={activeTab === 'CUSTOMER' ? "İsim veya telefon ile ara..." : "İş adı veya adresi ile ara..."}
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        style={{
+                            width: '100%',
+                            padding: '16px 20px',
+                            fontSize: '16px',
+                            border: '2px solid var(--border-color)',
+                            borderRadius: '12px',
+                            backgroundColor: 'var(--card-bg)',
+                            transition: 'border-color 0.2s',
+                            outline: 'none'
+                        }}
+                        onFocus={(e) => e.target.style.borderColor = 'var(--primary-color)'}
+                        onBlur={(e) => e.target.style.borderColor = 'var(--border-color)'}
+                    />
+                    <span style={{ position: 'absolute', right: '20px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }}>🔍</span>
+                </div>
             </div>
 
             {error && (
-                <div style={{ padding: '10px', marginBottom: '20px', backgroundColor: '#fee', color: 'red', border: '1px solid red', borderRadius: '5px' }}>
+                <div style={{ padding: '16px', marginBottom: '20px', backgroundColor: '#fee2e2', color: '#b91c1c', borderRadius: '8px', border: '1px solid #fecaca' }}>
                     {error}
                 </div>
             )}
 
             {activeTab === 'CUSTOMER' && (
-                <>
-                    <button
-                        onClick={() => navigate('/customer/new')}
-                        style={{ marginBottom: '20px', padding: '10px', backgroundColor: 'green', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer' }}
-                    >
-                        + Yeni Müşteri
-                    </button>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px' }}>
-                        {customers.map(customer => (
-                            <div key={customer.customerId} style={{
-                                backgroundColor: 'white',
-                                borderRadius: '8px',
-                                padding: '20px',
-                                boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                                border: '1px solid #eee'
-                            }}>
-                                <h3 style={{ margin: '0 0 10px 0', color: '#1a73e8' }}>{customer.firstName} {customer.lastName}</h3>
-                                <p style={{ color: '#666', marginBottom: '15px' }}>📞 {customer.phoneNumber}</p>
-                                <div style={{ display: 'flex', gap: '10px' }}>
-                                    <button
-                                        onClick={() => navigate(`/customer/${customer.customerId}`)}
-                                        style={{ flex: 1, padding: '8px', backgroundColor: '#f0f0f0', border: '1px solid #ddd', borderRadius: '4px', cursor: 'pointer' }}
-                                    >
-                                        Detay
-                                    </button>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '24px' }}>
+                    {customers.map(customer => (
+                        <div key={customer.customerId} style={{
+                            backgroundColor: 'var(--card-bg)',
+                            borderRadius: '12px',
+                            padding: '24px',
+                            boxShadow: 'var(--shadow-sm)',
+                            border: '1px solid var(--border-color)',
+                            transition: 'transform 0.2s, box-shadow 0.2s',
+                            cursor: 'pointer'
+                        }}
+                            onClick={() => navigate(`/customer/${customer.customerId}`)}
+                            onMouseEnter={(e) => {
+                                e.currentTarget.style.transform = 'translateY(-2px)';
+                                e.currentTarget.style.boxShadow = 'var(--shadow-md)';
+                            }}
+                            onMouseLeave={(e) => {
+                                e.currentTarget.style.transform = 'translateY(0)';
+                                e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
+                            }}
+                        >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '16px' }}>
+                                <div style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: '#e0e7ff', color: 'var(--primary-color)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px', fontWeight: 'bold' }}>
+                                    {customer.firstName.charAt(0)}
                                 </div>
+                                <span style={{ fontSize: '12px', padding: '4px 8px', borderRadius: '4px', backgroundColor: '#f3f4f6', color: 'var(--text-secondary)' }}>#{customer.customerId}</span>
                             </div>
-                        ))}
-                    </div>
-                </>
+                            <h3 style={{ margin: '0 0 8px 0', color: 'var(--text-main)', fontSize: '18px' }}>{customer.firstName} {customer.lastName}</h3>
+                            <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                📞 {customer.phoneNumber}
+                            </p>
+                        </div>
+                    ))}
+                </div>
             )}
 
             {activeTab === 'JOB' && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '24px' }}>
                     {jobs.map(job => (
                         <div key={job.jobId} style={{
-                            backgroundColor: 'white',
-                            borderRadius: '8px',
-                            padding: '20px',
-                            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                            border: '1px solid #eee'
-                        }}>
-                            <h3 style={{ margin: '0 0 10px 0', color: '#1a73e8' }}>{job.jobName}</h3>
-                            <p style={{ color: '#666', marginBottom: '5px' }}>📍 {job.jobAddress}</p>
-                            <span style={{
-                                display: 'inline-block',
-                                padding: '4px 8px',
-                                borderRadius: '12px',
-                                fontSize: '12px',
-                                backgroundColor: '#e3f2fd',
-                                color: '#1976d2',
-                                marginBottom: '15px'
-                            }}>
-                                {job.status || 'DURUM YOK'}
-                            </span>
-                            <div style={{ display: 'flex', gap: '10px' }}>
-                                <button
-                                    onClick={() => navigate(`/job/${job.jobId}`)}
-                                    style={{ flex: 1, padding: '8px', backgroundColor: '#f0f0f0', border: '1px solid #ddd', borderRadius: '4px', cursor: 'pointer' }}
-                                >
-                                    Detay
-                                </button>
+                            backgroundColor: 'var(--card-bg)',
+                            borderRadius: '12px',
+                            padding: '24px',
+                            boxShadow: 'var(--shadow-sm)',
+                            border: '1px solid var(--border-color)',
+                            transition: 'transform 0.2s, box-shadow 0.2s',
+                            cursor: 'pointer'
+                        }}
+                            onClick={() => navigate(`/job/${job.jobId}`)}
+                            onMouseEnter={(e) => {
+                                e.currentTarget.style.transform = 'translateY(-2px)';
+                                e.currentTarget.style.boxShadow = 'var(--shadow-md)';
+                            }}
+                            onMouseLeave={(e) => {
+                                e.currentTarget.style.transform = 'translateY(0)';
+                                e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
+                            }}
+                        >
+                            <div style={{ marginBottom: '16px' }}>
+                                <h3 style={{ margin: '0 0 8px 0', color: 'var(--text-main)', fontSize: '18px' }}>{job.jobName}</h3>
+                                <p style={{ color: 'var(--text-secondary)', marginBottom: '12px', fontSize: '14px' }}>📍 {job.jobAddress}</p>
+                                <span style={{
+                                    display: 'inline-block',
+                                    padding: '4px 10px',
+                                    borderRadius: '20px',
+                                    fontSize: '12px',
+                                    backgroundColor: '#e0e7ff',
+                                    color: 'var(--primary-color)',
+                                    fontWeight: '500'
+                                }}>
+                                    {job.status || 'DURUM BELİRTİLMEMİŞ'}
+                                </span>
+                            </div>
+                            <div style={{ height: '1px', backgroundColor: 'var(--border-color)', margin: '0 -24px 16px -24px' }}></div>
+                            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                <span style={{ color: 'var(--primary-color)', fontSize: '14px', fontWeight: '500' }}>Detayları Gör &rarr;</span>
                             </div>
                         </div>
                     ))}
