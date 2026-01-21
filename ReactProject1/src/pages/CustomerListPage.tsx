@@ -12,6 +12,11 @@ export function CustomerListPage() {
     const [error, setError] = useState<string | null>(null);
     const navigate = useNavigate();
 
+    const [showNewCustomerModal, setShowNewCustomerModal] = useState(false);
+    const [newCustomerFirstName, setNewCustomerFirstName] = useState('');
+    const [newCustomerLastName, setNewCustomerLastName] = useState('');
+    const [newCustomerPhone, setNewCustomerPhone] = useState('');
+
     useEffect(() => {
         if (activeTab === 'CUSTOMER') {
             loadCustomers();
@@ -85,6 +90,27 @@ export function CustomerListPage() {
         }
     };
 
+    const handleCreateCustomer = async () => {
+        try {
+            const newCustomer: DtoCustomer = {
+                customerId: 0,
+                firstName: newCustomerFirstName,
+                lastName: newCustomerLastName,
+                phoneNumber: newCustomerPhone
+            };
+            await CustomerService.save(newCustomer);
+            setShowNewCustomerModal(false);
+            setNewCustomerFirstName('');
+            setNewCustomerLastName('');
+            setNewCustomerPhone('');
+            loadCustomers(); // Reload list
+            alert("Müşteri başarıyla oluşturuldu!");
+        } catch (error) {
+            console.error("Error creating customer:", error);
+            alert("Müşteri oluşturulurken hata oluştu!");
+        }
+    };
+
     return (
         <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '40px 20px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '40px' }}>
@@ -94,7 +120,7 @@ export function CustomerListPage() {
                 </div>
                 {activeTab === 'CUSTOMER' && (
                     <button
-                        onClick={() => navigate('/customer/new')}
+                        onClick={() => setShowNewCustomerModal(true)}
                         style={{
                             padding: '12px 24px',
                             backgroundColor: 'var(--success-color)',
@@ -255,6 +281,79 @@ export function CustomerListPage() {
                             </div>
                         </div>
                     ))}
+                </div>
+            )}
+
+            {/* Yeni Müşteri Modalı */}
+            {showNewCustomerModal && (
+                <div style={{
+                    position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+                    backgroundColor: 'rgba(0,0,0,0.5)',
+                    display: 'flex', justifyContent: 'center', alignItems: 'center',
+                    zIndex: 1000,
+                    backdropFilter: 'blur(4px)'
+                }}>
+                    <div style={{
+                        backgroundColor: 'var(--card-bg)', padding: '30px', borderRadius: '16px',
+                        width: '450px', maxWidth: '90%',
+                        boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'
+                    }}>
+                        <h2 style={{ marginTop: 0, marginBottom: '25px', color: 'var(--text-main)', fontSize: '24px' }}>Yeni Müşteri Ekle</h2>
+
+                        <div style={{ marginBottom: '20px' }}>
+                            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '500', color: 'var(--text-main)' }}>Ad</label>
+                            <input
+                                type="text"
+                                value={newCustomerFirstName}
+                                onChange={(e) => setNewCustomerFirstName(e.target.value)}
+                                style={{ width: '100%', padding: '12px', border: '2px solid var(--border-color)', borderRadius: '8px', fontSize: '16px', outline: 'none' }}
+                                placeholder="Müşteri adı"
+                                onFocus={(e) => e.target.style.borderColor = 'var(--primary-color)'}
+                                onBlur={(e) => e.target.style.borderColor = 'var(--border-color)'}
+                            />
+                        </div>
+
+                        <div style={{ marginBottom: '20px' }}>
+                            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '500', color: 'var(--text-main)' }}>Soyad</label>
+                            <input
+                                type="text"
+                                value={newCustomerLastName}
+                                onChange={(e) => setNewCustomerLastName(e.target.value)}
+                                style={{ width: '100%', padding: '12px', border: '2px solid var(--border-color)', borderRadius: '8px', fontSize: '16px', outline: 'none' }}
+                                placeholder="Müşteri soyadı"
+                                onFocus={(e) => e.target.style.borderColor = 'var(--primary-color)'}
+                                onBlur={(e) => e.target.style.borderColor = 'var(--border-color)'}
+                            />
+                        </div>
+
+                        <div style={{ marginBottom: '30px' }}>
+                            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '500', color: 'var(--text-main)' }}>Telefon</label>
+                            <input
+                                type="text"
+                                value={newCustomerPhone}
+                                onChange={(e) => setNewCustomerPhone(e.target.value)}
+                                style={{ width: '100%', padding: '12px', border: '2px solid var(--border-color)', borderRadius: '8px', fontSize: '16px', outline: 'none' }}
+                                placeholder="05XX XXX XX XX"
+                                onFocus={(e) => e.target.style.borderColor = 'var(--primary-color)'}
+                                onBlur={(e) => e.target.style.borderColor = 'var(--border-color)'}
+                            />
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '15px' }}>
+                            <button
+                                onClick={() => setShowNewCustomerModal(false)}
+                                style={{ padding: '12px 24px', border: '1px solid var(--border-color)', backgroundColor: 'transparent', borderRadius: '8px', cursor: 'pointer', fontWeight: '600', color: 'var(--text-secondary)' }}
+                            >
+                                İptal
+                            </button>
+                            <button
+                                onClick={handleCreateCustomer}
+                                style={{ padding: '12px 24px', border: 'none', backgroundColor: 'var(--primary-color)', color: 'white', borderRadius: '8px', cursor: 'pointer', fontWeight: '600', boxShadow: 'var(--shadow-sm)' }}
+                            >
+                                Kaydet
+                            </button>
+                        </div>
+                    </div>
                 </div>
             )}
         </div>

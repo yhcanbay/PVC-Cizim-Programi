@@ -120,7 +120,10 @@ export function JobDetailPage() {
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px' }}>
                         <h2 style={{ margin: 0, color: 'var(--text-main)', fontSize: '24px' }}>Ölçüler & Çizimler</h2>
                         <button
-                            onClick={() => navigate(`/drawing/${job.jobId}`)}
+                            onClick={() => {
+                                sessionStorage.removeItem('windowDimensions');
+                                navigate(`/drawing/${job.jobId}`);
+                            }}
                             style={{
                                 padding: '12px 24px',
                                 backgroundColor: '#7c3aed', /* Mor rengi korudum ama modernize ettim: violet-600 */

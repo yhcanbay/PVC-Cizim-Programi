@@ -313,6 +313,7 @@ export function DrawingPage() {
                 alert("Çizim başarıyla kaydedildi!");
             }
 
+            sessionStorage.removeItem('windowDimensions');
             navigate(`/job/${jobId}`);
         } catch (error) {
             console.error("Error saving/updating drawing:", error);
@@ -580,6 +581,7 @@ export function DrawingPage() {
 
     // Exit Handler
     const handleExit = () => {
+        sessionStorage.removeItem('windowDimensions');
         if (jobId) {
             navigate(`/job/${jobId}`);
         } else {
