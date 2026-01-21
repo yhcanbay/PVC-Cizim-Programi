@@ -11,7 +11,7 @@ function App() {
                 <Route path="/" element={<CustomerListPage />} />
                 <Route path="/customer/:id" element={<CustomerDetailPage />} />
                 <Route path="/job/:id" element={<JobDetailPage />} />
-                <Route path="/drawing/:jobId" element={<DrawingPage />} />
+                <Route path="/drawing/:jobId/:measureId?" element={<DrawingPage />} />
             </Routes>
         </Router>
     );

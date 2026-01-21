@@ -213,9 +213,34 @@ export function JobDetailPage() {
 
                                         {/* Eğer çizim datası varsa burada bir önizleme gösterilebilir, şimdilik placeholder */}
                                         {measure.drawingData && (
-                                            <div style={{ marginTop: '15px', padding: '10px', backgroundColor: '#f3f4f6', borderRadius: '6px', fontSize: '12px', color: 'var(--text-secondary)', textAlign: 'center' }}>
-                                                Çizim Verisi Mevcut
-                                            </div>
+                                            <button
+                                                onClick={() => navigate(`/drawing/${job.jobId}/${measure.measureId}`)}
+                                                style={{
+                                                    width: '100%',
+                                                    marginTop: '15px',
+                                                    padding: '8px',
+                                                    backgroundColor: '#e0e7ff',
+                                                    color: '#4338ca',
+                                                    border: '1px solid #c7d2fe',
+                                                    borderRadius: '6px',
+                                                    fontSize: '13px',
+                                                    fontWeight: '600',
+                                                    cursor: 'pointer',
+                                                    transition: 'all 0.2s',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                    gap: '6px'
+                                                }}
+                                                onMouseEnter={(e) => {
+                                                    e.currentTarget.style.backgroundColor = '#c7d2fe';
+                                                }}
+                                                onMouseLeave={(e) => {
+                                                    e.currentTarget.style.backgroundColor = '#e0e7ff';
+                                                }}
+                                            >
+                                                <span>✏️</span> Çizimi Düzenle / Görüntüle
+                                            </button>
                                         )}
                                     </div>
                                 </div>

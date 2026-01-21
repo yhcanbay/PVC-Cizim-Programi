@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Stage, Layer } from 'react-konva';
 import { useNavigate, useParams } from 'react-router-dom';
 import { WindowRenderer } from '../components/WindowRenderer';
@@ -7,6 +7,7 @@ import { DimensionInputModal } from '../components/DimensionInputModal';
 import { LeftControlPanel } from '../components/LeftControlPanel';
 import { DimensionArrows } from '../components/DimensionArrows';
 import { Kasa, ICizimParcasi, Dolgu, Kayit, Kanat, ProfilRengi, ProfilSerisi, KanatTipi, PencereAcilimTipi, KapiTipi } from '../types';
+import { MeasureService } from '../services/api';
 import { v4 as uuidv4 } from 'uuid';
 
 // Canvas will be dynamically sized based on window dimensions
@@ -227,15 +228,66 @@ function findComponentById(root: ICizimParcasi, targetId: string): ICizimParcasi
 
 export function DrawingPage() {
     const navigate = useNavigate();
-    const { jobId } = useParams();
+    const { jobId, measureId } = useParams();
 
     // Check if dimensions are stored
     const storedDimensions = getStoredDimensions();
-    const [showModal, setShowModal] = useState(!storedDimensions);
+    const [showModal, setShowModal] = useState(!storedDimensions && !measureId);
     const [windowDimensions, setWindowDimensions] = useState<{ width: number; height: number }>(storedDimensions || { width: 1500, height: 1200 });
     const [windowData, setWindowData] = useState<Kasa | null>(
         storedDimensions ? createSampleWindow(storedDimensions.width, storedDimensions.height, 'BEYAZ') : null
     );
+
+    // Load existing measure if measureId is present
+    useEffect(() => {
+        if (measureId) {
+            const loadMeasure = async () => {
+                try {
+                    // Since we don't have a direct getById for measure yet (only byJobId), we might need to find it from the list or add a new endpoint.
+                    // However, we can use the getAll or getByJobId and filter for now as a quick solution if getById isn't available.
+                    // But looking at api.ts, I see getByJobId. I'll stick to that or assume we might need a getById specific endpoint later.
+                    // Actually, let's just fetch all measures for the job and find the one with this ID.
+                    if (!jobId) return;
+                    const response = await MeasureService.getByJobId(Number(jobId));
+                    const measure = response.data.find((m: any) => m.measureId === Number(measureId));
+
+                    if (measure && measure.drawingData) {
+                        const parsedData = JSON.parse(measure.drawingData);
+                        setWindowData(parsedData);
+                        setWindowDimensions({ width: measure.en, height: measure.boy });
+                        saveDimensions(measure.en, measure.boy);
+                        setShowModal(false);
+                    }
+                } catch (error) {
+                    console.error("Error loading measure:", error);
+                    alert("Çizim yüklenirken hata oluştu.");
+                }
+            };
+            loadMeasure();
+        }
+    }, [measureId, jobId]);
+
+    const handleSave = async () => {
+        if (!jobId || !windowData) return;
+
+        try {
+            const payload = {
+                measureId: measureId ? Number(measureId) : null,
+                jobId: Number(jobId),
+                en: windowDimensions.width,
+                boy: windowDimensions.height,
+                drawingData: JSON.stringify(windowData),
+                miktar: 1 // Default quantity
+            };
+
+            await MeasureService.save(payload);
+            alert("Çizim başarıyla kaydedildi!");
+            navigate(`/job/${jobId}`);
+        } catch (error) {
+            console.error("Error saving drawing:", error);
+            alert("Kaydetme sırasında bir hata oluştu.");
+        }
+    };
 
     const canvasDimensions = calculateCanvasDimensions(windowDimensions.width, windowDimensions.height);
     const stageDimensions = calculateStageDimensions(canvasDimensions.width, canvasDimensions.height);
@@ -531,23 +583,38 @@ export function DrawingPage() {
 
             <div style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', position: 'relative', marginBottom: '20px' }}>
                 <h1 style={{ color: '#333' }}>PVC Pencere Çizim (İş No: {jobId})</h1>
-                <button
-                    onClick={handleExit}
-                    style={{
-                        position: 'absolute',
-                        right: '50px',
-                        padding: '10px 20px',
-                        backgroundColor: '#dc3545',
-                        color: 'white',
-                        border: 'none',
-                        borderRadius: '5px',
-                        cursor: 'pointer',
-                        fontSize: '16px',
-                        fontWeight: 'bold'
-                    }}
-                >
-                    Çizimden Çık
-                </button>
+                <div style={{ position: 'absolute', right: '50px', display: 'flex', gap: '10px' }}>
+                    <button
+                        onClick={handleSave}
+                        style={{
+                            padding: '10px 20px',
+                            backgroundColor: '#28a745',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: '5px',
+                            cursor: 'pointer',
+                            fontSize: '16px',
+                            fontWeight: 'bold'
+                        }}
+                    >
+                        Kaydet
+                    </button>
+                    <button
+                        onClick={handleExit}
+                        style={{
+                            padding: '10px 20px',
+                            backgroundColor: '#dc3545',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: '5px',
+                            cursor: 'pointer',
+                            fontSize: '16px',
+                            fontWeight: 'bold'
+                        }}
+                    >
+                        Çıkış
+                    </button>
+                </div>
             </div>
 
             <div style={{ marginBottom: '20px', padding: '10px', backgroundColor: '#fff', borderRadius: '4px', display: 'inline-block' }}>
