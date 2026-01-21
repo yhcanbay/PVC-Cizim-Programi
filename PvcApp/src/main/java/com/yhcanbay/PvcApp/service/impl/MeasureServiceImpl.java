@@ -56,7 +56,7 @@ public class MeasureServiceImpl implements IMeasureService {
             throw new IllegalArgumentException();
         }
 
-        List<Measure> measures = measureRepository.findByJobId(jobId);
+        List<Measure> measures = measureRepository.findByJob_JobId(jobId);
 
         if (measures == null) {
             throw new IllegalArgumentException();

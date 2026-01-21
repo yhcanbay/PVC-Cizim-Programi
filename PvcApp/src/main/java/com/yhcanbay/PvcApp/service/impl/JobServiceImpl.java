@@ -108,12 +108,12 @@ public class JobServiceImpl implements IJobService {
 
     @Override
     public List<DtoJob> getJobsByCustomerId(Long id) {
-        
-        if (id == null){
+
+        if (id == null) {
             throw new IllegalArgumentException();
         }
 
-        List<Job> jobs = jobRepository.findByCustomerId(id);
+        List<Job> jobs = jobRepository.findByCustomer_CustomerId(id);
 
         if (jobs == null) {
             throw new IllegalArgumentException();

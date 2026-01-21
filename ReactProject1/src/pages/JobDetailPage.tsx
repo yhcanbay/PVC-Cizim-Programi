@@ -1,27 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { JobService } from '../services/api';
-
-interface Job {
-    jobId: number;
-    jobName: string;
-    jobAddress: string;
-    status: string;
-}
-
-interface Measure {
-    measureId: number;
-    width: number;
-    height: number;
-    quantity: number;
-    description: string;
-}
+import { JobService, MeasureService } from '../services/api';
+import { DtoJob, DtoMeasure } from '../types';
 
 export function JobDetailPage() {
     const { id } = useParams();
     const navigate = useNavigate();
-    const [job, setJob] = useState<Job | null>(null);
-    const [measures, setMeasures] = useState<Measure[]>([]);
+    const [job, setJob] = useState<DtoJob | null>(null);
+    const [measures, setMeasures] = useState<DtoMeasure[]>([]);
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         if (id) {
@@ -30,84 +17,171 @@ export function JobDetailPage() {
     }, [id]);
 
     const loadData = async (jobId: number) => {
+        setLoading(true);
         try {
-            // Fetch all jobs and find by ID (Backend lacks getById for now)
-            const jobResponse = await JobService.getAll();
-            const foundJob = jobResponse.data.find((j: Job) => j.jobId === jobId);
-            setJob(foundJob || null);
+            // Backend lacks distinct getById, so reusing getAll + find for Job details as established earlier
+            // Wait, we DID add getById to JobService in Step 215. Let's use it!
+            const jobResponse = await JobService.getById(jobId);
+            setJob(jobResponse.data);
 
-            // Mock measures for now as there is no MeasureController
-            setMeasures([
-                { measureId: 101, width: 1000, height: 1200, quantity: 1, description: 'Salon Penceresi' },
-                { measureId: 102, width: 800, height: 2000, quantity: 2, description: 'Balkon Kapısı' }
-            ]);
-
+            // Fetch measures by Job ID
+            const measureResponse = await MeasureService.getByJobId(jobId);
+            setMeasures(measureResponse.data);
         } catch (error) {
-            console.error("Error loading job:", error);
-            // Mock data
-            setJob({ jobId: jobId, jobName: 'Mutfak Penceresi', jobAddress: 'Istanbul', status: 'Devam Ediyor' });
+            console.error("Error loading job details:", error);
+        } finally {
+            setLoading(false);
         }
     };
 
-    const handleDeleteMeasure = (measureId: number) => {
-        // Mock delete
-        setMeasures(measures.filter(m => m.measureId !== measureId));
+    const handleDeleteMeasure = async (measureId: number) => {
+        if (window.confirm("Bu ölçüyü silmek istediğinize emin misiniz?")) {
+            try {
+                await MeasureService.delete(measureId);
+                if (job) loadData(job.jobId);
+            } catch (error) {
+                console.error("Error deleting measure:", error);
+                alert("Ölçü silinirken hata oluştu.");
+            }
+        }
     };
 
-    if (!job) return <div>Yükleniyor...</div>;
+    if (loading) return <div style={{ padding: '20px' }}>Yükleniyor...</div>;
+    if (!job) return <div style={{ padding: '20px' }}>İş bulunamadı.</div>;
 
     return (
-        <div style={{ padding: '20px' }}>
-            <button onClick={() => navigate(-1)} style={{ marginBottom: '10px' }}>&larr; Geri Dön</button>
-            <h1>{job.jobName}</h1>
-            <div style={{ marginBottom: '20px', padding: '15px', border: '1px solid #ccc', borderRadius: '5px' }}>
-                <p><strong>Adres:</strong> {job.jobAddress}</p>
-                <p><strong>Durum:</strong> {job.status}</p>
-            </div>
-
-            <h2>Ölçüler</h2>
+        <div style={{ padding: '20px', fontFamily: '"Segoe UI", Roboto, sans-serif', maxWidth: '1200px', margin: '0 auto' }}>
             <button
-                onClick={() => console.log("New Measure UI")}
-                style={{ marginBottom: '20px', padding: '10px', backgroundColor: 'green', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer' }}
+                onClick={() => navigate(`/customer/${job.customerId}`)}
+                style={{
+                    marginBottom: '20px',
+                    padding: '8px 16px',
+                    border: 'none',
+                    backgroundColor: '#f5f5f5',
+                    borderRadius: '4px',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '5px'
+                }}
             >
-                Yeni Ölçü Ekle
+                &larr; Müşteri Detayına Dön
             </button>
 
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead>
-                    <tr style={{ backgroundColor: '#f2f2f2' }}>
-                        <th style={{ padding: '10px', border: '1px solid #ddd' }}>Açıklama</th>
-                        <th style={{ padding: '10px', border: '1px solid #ddd' }}>Genişlik</th>
-                        <th style={{ padding: '10px', border: '1px solid #ddd' }}>Yükseklik</th>
-                        <th style={{ padding: '10px', border: '1px solid #ddd' }}>Adet</th>
-                        <th style={{ padding: '10px', border: '1px solid #ddd' }}>İşlemler</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {measures.map(measure => (
-                        <tr key={measure.measureId}>
-                            <td style={{ padding: '10px', border: '1px solid #ddd' }}>{measure.description}</td>
-                            <td style={{ padding: '10px', border: '1px solid #ddd' }}>{measure.width}</td>
-                            <td style={{ padding: '10px', border: '1px solid #ddd' }}>{measure.height}</td>
-                            <td style={{ padding: '10px', border: '1px solid #ddd' }}>{measure.quantity}</td>
-                            <td style={{ padding: '10px', border: '1px solid #ddd' }}>
-                                <button
-                                    onClick={() => navigate(`/drawing/${job.jobId}`)} // Assuming one drawing per job or mock flow
-                                    style={{ padding: '5px 10px', backgroundColor: '#673AB7', color: 'white', border: 'none', borderRadius: '3px', cursor: 'pointer', marginRight: '5px' }}
-                                >
-                                    Çizime Git
-                                </button>
-                                <button
-                                    onClick={() => handleDeleteMeasure(measure.measureId)}
-                                    style={{ padding: '5px 10px', backgroundColor: '#F44336', color: 'white', border: 'none', borderRadius: '3px', cursor: 'pointer' }}
-                                >
-                                    Sil
-                                </button>
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '30px' }}>
+                <div>
+                    <div style={{
+                        backgroundColor: 'white',
+                        padding: '25px',
+                        borderRadius: '10px',
+                        boxShadow: '0 2px 10px rgba(0,0,0,0.05)',
+                        border: '1px solid #eee'
+                    }}>
+                        <h2 style={{ marginTop: 0, color: '#333', borderBottom: '2px solid #f0f0f0', paddingBottom: '15px' }}>
+                            İş Bilgileri
+                        </h2>
+                        <div style={{ marginTop: '20px' }}>
+                            <div style={{ marginBottom: '15px' }}>
+                                <label style={{ display: 'block', color: '#888', fontSize: '12px' }}>İŞ ADI</label>
+                                <div style={{ fontSize: '18px', fontWeight: '500' }}>{job.jobName}</div>
+                            </div>
+                            <div style={{ marginBottom: '15px' }}>
+                                <label style={{ display: 'block', color: '#888', fontSize: '12px' }}>ADRES</label>
+                                <div style={{ fontSize: '16px' }}>{job.jobAddress}</div>
+                            </div>
+                            <div>
+                                <label style={{ display: 'block', color: '#888', fontSize: '12px' }}>DURUM</label>
+                                <span style={{
+                                    padding: '5px 10px',
+                                    borderRadius: '15px',
+                                    backgroundColor: '#e8f0fe',
+                                    color: '#1a73e8',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
+                                    display: 'inline-block',
+                                    marginTop: '5px'
+                                }}>
+                                    {job.status || 'BELİRSİZ'}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                        <h2 style={{ margin: 0, color: '#333' }}>Ölçüler (Measures)</h2>
+                        <button
+                            onClick={() => navigate(`/drawing/${job.jobId}`)}
+                            style={{
+                                padding: '10px 20px',
+                                backgroundColor: '#673AB7',
+                                color: 'white',
+                                border: 'none',
+                                borderRadius: '5px',
+                                cursor: 'pointer',
+                                fontWeight: '500',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '5px'
+                            }}
+                        >
+                            ✏️ Yeni Çizim / Ölçü Ekle
+                        </button>
+                    </div>
+
+                    {measures.length === 0 ? (
+                        <div style={{
+                            padding: '40px',
+                            textAlign: 'center',
+                            backgroundColor: '#f9f9f9',
+                            borderRadius: '10px',
+                            color: '#888',
+                            border: '1px dashed #ddd'
+                        }}>
+                            Bu işe ait henüz bir ölçü/çizim yok.
+                        </div>
+                    ) : (
+                        <div style={{ display: 'grid', gap: '15px' }}>
+                            {measures.map((measure: any) => (
+                                <div key={measure.measureId} style={{
+                                    backgroundColor: 'white',
+                                    padding: '20px',
+                                    borderRadius: '8px',
+                                    boxShadow: '0 2px 5px rgba(0,0,0,0.05)',
+                                    border: '1px solid #eee',
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center'
+                                }}>
+                                    <div>
+                                        <div style={{ fontWeight: '500', marginBottom: '5px' }}>Ölçü #{measure.measureId}</div>
+                                        <div style={{ fontSize: '14px', color: '#666' }}>
+                                            {measure.en ? `${measure.en} x ${measure.boy} mm` : 'Standart Ölçü'} | Adet: {measure.miktar || 1}
+                                        </div>
+                                    </div>
+                                    <div style={{ display: 'flex', gap: '10px' }}>
+                                        <button
+                                            onClick={() => handleDeleteMeasure(measure.measureId)}
+                                            style={{
+                                                padding: '8px 12px',
+                                                backgroundColor: '#ffebee',
+                                                color: '#c62828',
+                                                border: 'none',
+                                                borderRadius: '4px',
+                                                cursor: 'pointer',
+                                                fontSize: '14px'
+                                            }}
+                                        >
+                                            Sil
+                                        </button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            </div>
         </div>
     );
 }

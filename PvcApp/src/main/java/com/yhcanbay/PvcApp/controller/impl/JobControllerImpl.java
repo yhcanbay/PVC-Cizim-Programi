@@ -48,7 +48,7 @@ public class JobControllerImpl implements IJobController {
     }
 
     @Override
-    public List<DtoJob> getJobsByCustomerId(Long id) {        
-        return null;
+    public List<DtoJob> getJobsByCustomerId(Long id) {
+        return jobService.getJobsByCustomerId(id);
     }
 }

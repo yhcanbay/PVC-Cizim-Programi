@@ -73,13 +73,13 @@ public class CustomerServiceImpl implements ICustomerService {
 
     @Override
     public DtoCustomer getByCustomerId(Long id) {
-        if(id == null){
+        if (id == null) {
             throw new IllegalArgumentException();
         }
 
         Optional<Customer> optional = customerRepository.findById(id);
 
-        if(optional.isPresent()){
+        if (optional.isEmpty()) {
             throw new IllegalArgumentException();
         }
 
@@ -90,10 +90,10 @@ public class CustomerServiceImpl implements ICustomerService {
 
     @Override
     public List<DtoCustomer> getCustomersByFirstName(String firstName) {
-        
+
         List<Customer> customers = customerRepository.findByFirstNameContainingIgnoreCase(firstName);
-    
-        if(customers == null){
+
+        if (customers == null) {
             throw new IllegalArgumentException();
         }
 

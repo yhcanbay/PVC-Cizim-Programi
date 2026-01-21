@@ -7,5 +7,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface MeasureRepository extends JpaRepository<Measure, Long> {
-    List<Measure> findByJobId(Long id);
+    List<Measure> findByJob_JobId(Long id);
 }
