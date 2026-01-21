@@ -7,7 +7,7 @@ import { DimensionInputModal } from '../components/DimensionInputModal';
 import { LeftControlPanel } from '../components/LeftControlPanel';
 import { DimensionArrows } from '../components/DimensionArrows';
 import { Kasa, ICizimParcasi, Dolgu, Kayit, Kanat, ProfilRengi, ProfilSerisi, KanatTipi, PencereAcilimTipi, KapiTipi } from '../types';
-import { MeasureService } from '../services/api';
+import { MeasureService, JobService, CustomerService } from '../services/api';
 import { v4 as uuidv4 } from 'uuid';
 
 // Canvas will be dynamically sized based on window dimensions
@@ -230,6 +230,31 @@ export function DrawingPage() {
     const navigate = useNavigate();
     const { jobId, measureId } = useParams();
 
+    const [jobName, setJobName] = useState<string>('');
+    const [customerName, setCustomerName] = useState<string>('');
+
+    // Fetch Job and Customer Details
+    useEffect(() => {
+        if (jobId) {
+            const fetchJobDetails = async () => {
+                try {
+                    const jobResponse = await JobService.getById(Number(jobId));
+                    const job = jobResponse.data;
+                    setJobName(job.jobName);
+
+                    if (job.customerId) {
+                        const customerResponse = await CustomerService.getById(job.customerId);
+                        const customer = customerResponse.data;
+                        setCustomerName(`${customer.firstName} ${customer.lastName}`);
+                    }
+                } catch (error) {
+                    console.error("Error fetching job details:", error);
+                }
+            };
+            fetchJobDetails();
+        }
+    }, [jobId]);
+
     // Check if dimensions are stored
     const storedDimensions = getStoredDimensions();
     const [showModal, setShowModal] = useState(!storedDimensions && !measureId);
@@ -280,12 +305,18 @@ export function DrawingPage() {
                 miktar: 1 // Default quantity
             };
 
-            await MeasureService.save(payload);
-            alert("Çizim başarıyla kaydedildi!");
+            if (measureId) {
+                await MeasureService.update(Number(measureId), payload);
+                alert("Çizim başarıyla güncellendi!");
+            } else {
+                await MeasureService.save(payload);
+                alert("Çizim başarıyla kaydedildi!");
+            }
+
             navigate(`/job/${jobId}`);
         } catch (error) {
-            console.error("Error saving drawing:", error);
-            alert("Kaydetme sırasında bir hata oluştu.");
+            console.error("Error saving/updating drawing:", error);
+            alert("İşlem sırasında bir hata oluştu.");
         }
     };
 
@@ -582,7 +613,9 @@ export function DrawingPage() {
             />
 
             <div style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', position: 'relative', marginBottom: '20px' }}>
-                <h1 style={{ color: '#333' }}>PVC Pencere Çizim (İş No: {jobId})</h1>
+                <h1 style={{ color: '#333', fontSize: '20px', margin: 0 }}>
+                    {jobName} {customerName && <span style={{ fontWeight: 'normal', color: '#666' }}>- {customerName}</span>}
+                </h1>
                 <div style={{ position: 'absolute', right: '50px', display: 'flex', gap: '10px' }}>
                     <button
                         onClick={handleSave}
