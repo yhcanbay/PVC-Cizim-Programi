@@ -13,6 +13,5 @@ import com.yhcanbay.PvcApp.entity.Job;
 public interface JobRepository extends JpaRepository<Job, Long> {
     List<Job> findByJobNameContainingIgnoreCase(String jobName);
 
-    @Query(value = "select * from job j where j.customer_id = :id", nativeQuery = true)
-    List<Job> findByCustomer_CustomerId(@Param("id") Long id);
+    List<Job> findByCustomer_CustomerId(Long id);
 }
