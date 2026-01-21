@@ -12,4 +12,10 @@ public interface IJobService {
     DtoJob updateJob(Long id, DtoJob dto);
 
     List<DtoJob> getAllJobs();
+
+    DtoJob getJobById(Long id);
+
+    List<DtoJob> getJobsByJobName(String jobName);
+
+    List<DtoJob> getJobsByCustomerId(Long id);
 }

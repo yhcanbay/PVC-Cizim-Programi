@@ -12,4 +12,8 @@ public interface ICustomerService {
     DtoCustomer updateCustomer(Long id, DtoCustomer dto);
 
     List<DtoCustomer> getAllCustomers();
+
+    DtoCustomer getByCustomerId(Long id);
+
+    List<DtoCustomer> getCustomersByFirstName(String firstName);
 }

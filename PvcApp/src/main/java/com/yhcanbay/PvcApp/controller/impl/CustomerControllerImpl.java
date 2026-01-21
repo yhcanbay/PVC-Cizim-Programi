@@ -36,4 +36,14 @@ public class CustomerControllerImpl implements ICustomerController {
     public List<DtoCustomer> getAllCustomers() {
         return customerService.getAllCustomers();
     }
+
+    @Override
+    public DtoCustomer getCustomerById(Long id) {
+        return customerService.getByCustomerId(id);
+    }
+
+    @Override
+    public List<DtoCustomer> getCustomersByFirstName(String firstName) {
+        return customerService.getCustomersByFirstName(firstName);
+    }
 }

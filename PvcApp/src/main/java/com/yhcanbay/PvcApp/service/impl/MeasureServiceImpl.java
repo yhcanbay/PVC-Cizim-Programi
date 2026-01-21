@@ -9,9 +9,9 @@ import com.yhcanbay.PvcApp.service.IMeasureService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Service
 public class MeasureServiceImpl implements IMeasureService {
@@ -42,24 +42,33 @@ public class MeasureServiceImpl implements IMeasureService {
 
     @Override
     public List<DtoMeasure> getAllMeasures() {
-        return measureRepository.findAll().stream()
-                .map(adapter::toDto)
-                .collect(Collectors.toList());
+        List<Measure> entities = measureRepository.findAll();
+        List<DtoMeasure> dtos = new ArrayList<>();
+        for (Measure entity : entities) {
+            dtos.add(adapter.toDto(entity));
+        }
+        return dtos;
     }
 
     @Override
     public List<DtoMeasure> getMeasuresByJobId(Long jobId) {
-        // Assuming findAll by Job logic exists or we filter.
-        // For performance, better to have findByJob_JobId in repo.
-        // But sticking to basic findAll if custom repo method missing.
-        // Actually, let's assume we might need to filter manually or add method to
-        // repo.
-        // Checking if MeasureRepository is empty? I'll assume standard JpaRepository.
-        // Safe bet:
-        return measureRepository.findAll().stream()
-                .filter(m -> m.getJob() != null && m.getJob().getJobId().equals(jobId))
-                .map(adapter::toDto)
-                .collect(Collectors.toList());
+        if (jobId == null) {
+            throw new IllegalArgumentException();
+        }
+
+        List<Measure> measures = measureRepository.findByJobId(jobId);
+
+        if (measures == null) {
+            throw new IllegalArgumentException();
+        }
+
+        List<DtoMeasure> dtos = new ArrayList<>();
+
+        for (Measure measure : measures) {
+            dtos.add(adapter.toDto(measure));
+        }
+
+        return dtos;
     }
 
     @Override

@@ -24,4 +24,10 @@ public interface ICustomerController {
 
     @GetMapping("/getAll")
     List<DtoCustomer> getAllCustomers();
+
+    @GetMapping("/getById/{id}")
+    DtoCustomer getCustomerById(@PathVariable(name = "id") Long id);
+
+    @GetMapping("/getByFirstName/{firstName}")
+    List<DtoCustomer> getCustomersByFirstName(@PathVariable(name = "firstName") String firstName);
 }

@@ -70,4 +70,39 @@ public class CustomerServiceImpl implements ICustomerService {
         }
         return dtos;
     }
+
+    @Override
+    public DtoCustomer getByCustomerId(Long id) {
+        if(id == null){
+            throw new IllegalArgumentException();
+        }
+
+        Optional<Customer> optional = customerRepository.findById(id);
+
+        if(optional.isPresent()){
+            throw new IllegalArgumentException();
+        }
+
+        Customer customer = optional.get();
+
+        return adapter.toDto(customer);
+    }
+
+    @Override
+    public List<DtoCustomer> getCustomersByFirstName(String firstName) {
+        
+        List<Customer> customers = customerRepository.findByFirstNameContainingIgnoreCase(firstName);
+    
+        if(customers == null){
+            throw new IllegalArgumentException();
+        }
+
+        List<DtoCustomer> dtos = new ArrayList<>();
+
+        for (Customer customer : customers) {
+            dtos.add(adapter.toDto(customer));
+        }
+
+        return dtos;
+    }
 }

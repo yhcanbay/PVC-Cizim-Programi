@@ -70,4 +70,61 @@ public class JobServiceImpl implements IJobService {
         }
         return dtos;
     }
+
+    @Override
+    public DtoJob getJobById(Long id) {
+        if (id == null) {
+            throw new IllegalArgumentException();
+        }
+
+        Optional<Job> optional = jobRepository.findById(id);
+
+        if (optional.isEmpty()) {
+            throw new IllegalArgumentException();
+        }
+
+        Job job = optional.get();
+
+        return adapter.toDto(job);
+    }
+
+    @Override
+    public List<DtoJob> getJobsByJobName(String jobName) {
+
+        List<Job> jobs = jobRepository.findByJobNameContainingIgnoreCase(jobName);
+
+        if (jobs == null) {
+            throw new IllegalArgumentException();
+        }
+
+        List<DtoJob> dtos = new ArrayList<>();
+
+        for (Job job : jobs) {
+            dtos.add(adapter.toDto(job));
+        }
+
+        return dtos;
+    }
+
+    @Override
+    public List<DtoJob> getJobsByCustomerId(Long id) {
+        
+        if (id == null){
+            throw new IllegalArgumentException();
+        }
+
+        List<Job> jobs = jobRepository.findByCustomerId(id);
+
+        if (jobs == null) {
+            throw new IllegalArgumentException();
+        }
+
+        List<DtoJob> dtos = new ArrayList<>();
+
+        for (Job job : jobs) {
+            dtos.add(adapter.toDto(job));
+        }
+
+        return dtos;
+    }
 }

@@ -24,4 +24,13 @@ public interface IJobController {
 
     @GetMapping("/getAll")
     List<DtoJob> getAllJobs();
+
+    @GetMapping("/getById/{id}")
+    DtoJob getJobById(@PathVariable(name = "id") Long id);
+
+    @GetMapping("/getByJobName/{jobName}")
+    List<DtoJob> getJobsByJobName(@PathVariable(name = "jobName") String jobName);
+
+    @GetMapping("/getByCustomerId/{1}")
+    List<DtoJob> getJobsByCustomerId(@PathVariable(name = "id") Long id);
 }

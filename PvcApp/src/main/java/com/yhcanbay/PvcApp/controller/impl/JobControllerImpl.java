@@ -36,4 +36,19 @@ public class JobControllerImpl implements IJobController {
     public List<DtoJob> getAllJobs() {
         return jobService.getAllJobs();
     }
+
+    @Override
+    public DtoJob getJobById(Long id) {
+        return jobService.getJobById(id);
+    }
+
+    @Override
+    public List<DtoJob> getJobsByJobName(String jobName) {
+        return jobService.getJobsByJobName(jobName);
+    }
+
+    @Override
+    public List<DtoJob> getJobsByCustomerId(Long id) {        
+        return null;
+    }
 }
