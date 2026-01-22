@@ -1,21 +1,34 @@
 import React, { useState } from 'react';
-import { ProfilRengi, ProfilSerisi } from '../types';
+import { ProfilRengi, ProfilSerisi, ProfilTipi } from '../types';
 
 interface DimensionInputModalProps {
-    onSubmit: (width: number, height: number, color: ProfilRengi, profilSerisi: ProfilSerisi) => void;
+    onSubmit: (width: number, height: number, color: ProfilRengi, profilSerisi: ProfilSerisi, profilTipi: ProfilTipi) => void;
+    initialWidth?: number;
+    initialHeight?: number;
+    initialColor?: ProfilRengi;
+    initialProfilSerisi?: ProfilSerisi;
+    initialProfilTipi?: ProfilTipi;
 }
 
-export const DimensionInputModal: React.FC<DimensionInputModalProps> = ({ onSubmit }) => {
-    const [width, setWidth] = useState('1500');
-    const [height, setHeight] = useState('1200');
-    const [color, setColor] = useState<ProfilRengi>('BEYAZ');
-    const [profilSerisi, setProfilSerisi] = useState<ProfilSerisi>('WINAS_70');
+export const DimensionInputModal: React.FC<DimensionInputModalProps> = ({
+    onSubmit,
+    initialWidth = 1500,
+    initialHeight = 1200,
+    initialColor = 'BEYAZ',
+    initialProfilSerisi = 'WINAS_70',
+    initialProfilTipi = 'L_KASA'
+}) => {
+    const [width, setWidth] = useState(String(initialWidth));
+    const [height, setHeight] = useState(String(initialHeight));
+    const [color, setColor] = useState<ProfilRengi>(initialColor);
+    const [profilSerisi, setProfilSerisi] = useState<ProfilSerisi>(initialProfilSerisi);
+    const [profilTipi, setProfilTipi] = useState<ProfilTipi>(initialProfilTipi);
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         const w = parseFloat(width) || 1500;
         const h = parseFloat(height) || 1200;
-        onSubmit(w, h, color, profilSerisi);
+        onSubmit(w, h, color, profilSerisi, profilTipi);
     };
 
     return (
@@ -121,6 +134,36 @@ export const DimensionInputModal: React.FC<DimensionInputModalProps> = ({ onSubm
                         >
                             <option value="WINAS_60">Winas 60mm</option>
                             <option value="WINAS_70">Winas 70mm</option>
+                            <option value="SURME_SERISI">Sürme Serisi</option>
+                        </select>
+                    </div>
+
+                    <div style={{ marginBottom: '20px' }}>
+                        <label style={{
+                            display: 'block',
+                            marginBottom: '8px',
+                            color: '#555',
+                            fontWeight: 'bold',
+                        }}>
+                            Kasa Profili:
+                        </label>
+                        <select
+                            value={profilTipi}
+                            onChange={(e) => setProfilTipi(e.target.value as ProfilTipi)}
+                            style={{
+                                width: '100%',
+                                padding: '12px',
+                                fontSize: '16px',
+                                border: '2px solid #ccc',
+                                borderRadius: '4px',
+                                boxSizing: 'border-box',
+                                backgroundColor: 'white',
+                                color: 'black',
+                            }}
+                        >
+                            <option value="L_KASA">L Kasa</option>
+                            <option value="ORTA_KASA">Orta Kasa</option>
+                            <option value="PERVAZLI_KASA">Pervazlı Kasa</option>
                         </select>
                     </div>
 

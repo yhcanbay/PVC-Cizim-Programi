@@ -21,7 +21,13 @@ export type ProfilRengi = 'BEYAZ' | 'KAHVERENGI' | 'ANTRASIT';
  * Profile Series
  * Profil Serisi
  */
-export type ProfilSerisi = 'WINAS_60' | 'WINAS_70';
+export type ProfilSerisi = 'WINAS_60' | 'WINAS_70' | 'SURME_SERISI';
+
+/**
+ * Profile Type (Frame Profile)
+ * Profil Tipi (Kasa Profili)
+ */
+export type ProfilTipi = 'L_KASA' | 'ORTA_KASA' | 'PERVAZLI_KASA';
 
 /**
  * Frame - Main window frame
@@ -30,6 +36,7 @@ export type ProfilSerisi = 'WINAS_60' | 'WINAS_70';
 export interface Kasa extends ICizimParcasi {
     tip: 'KASA';
     profilSerisi: ProfilSerisi;
+    profilTipi: ProfilTipi;
     profilRengi: ProfilRengi;
     icerik: ICizimParcasi;
 }

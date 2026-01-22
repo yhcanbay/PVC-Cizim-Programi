@@ -123,11 +123,43 @@ function renderKasa(kasa: Kasa, position: Position, styles: any, color: ProfilRe
                 fillRule="evenodd"
             />
 
-            {/* Profile series label */}
+            {/* Profile series and type label */}
             <Text
                 x={x + 5}
                 y={y + 5}
-                text={kasa.profilSerisi === 'WINAS_60' ? 'Winas 60mm' : 'Winas 70mm'}
+                text={(() => {
+                    let seriesText = '';
+                    switch (kasa.profilSerisi) {
+                        case 'WINAS_60':
+                            seriesText = 'Winas 60mm';
+                            break;
+                        case 'WINAS_70':
+                            seriesText = 'Winas 70mm';
+                            break;
+                        case 'SURME_SERISI':
+                            seriesText = 'Sürme Serisi';
+                            break;
+                        default:
+                            seriesText = 'Winas 70mm';
+                    }
+
+                    let typeText = '';
+                    switch (kasa.profilTipi) {
+                        case 'L_KASA':
+                            typeText = 'L Kasa';
+                            break;
+                        case 'ORTA_KASA':
+                            typeText = 'Orta Kasa';
+                            break;
+                        case 'PERVAZLI_KASA':
+                            typeText = 'Pervazlı Kasa';
+                            break;
+                        default:
+                            typeText = 'L Kasa';
+                    }
+
+                    return `${seriesText} / ${typeText}`;
+                })()}
                 fontSize={12}
                 fill={styles.TEXT_FILL}
             />

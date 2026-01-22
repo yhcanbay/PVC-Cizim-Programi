@@ -6,7 +6,7 @@ import { ActionPanel } from '../components/ActionPanel';
 import { DimensionInputModal } from '../components/DimensionInputModal';
 import { LeftControlPanel } from '../components/LeftControlPanel';
 import { DimensionArrows } from '../components/DimensionArrows';
-import { Kasa, ICizimParcasi, Dolgu, Kayit, Kanat, ProfilRengi, ProfilSerisi, KanatTipi, PencereAcilimTipi, KapiTipi } from '../types';
+import { Kasa, ICizimParcasi, Dolgu, Kayit, Kanat, ProfilRengi, ProfilSerisi, ProfilTipi, KanatTipi, PencereAcilimTipi, KapiTipi } from '../types';
 import { MeasureService, JobService, CustomerService } from '../services/api';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -95,13 +95,20 @@ function createKayit(
 /**
  * Create sample window data with specified dimensions
  */
-function createSampleWindow(width: number, height: number, color: ProfilRengi = 'BEYAZ', profilSerisi: ProfilSerisi = 'WINAS_70'): Kasa {
+function createSampleWindow(
+    width: number,
+    height: number,
+    color: ProfilRengi = 'BEYAZ',
+    profilSerisi: ProfilSerisi = 'WINAS_70',
+    profilTipi: ProfilTipi = 'L_KASA'
+): Kasa {
     const kasa: Kasa = {
         id: uuidv4(),
         tip: 'KASA',
         genislik: width,
         yukseklik: height,
         profilSerisi: profilSerisi,
+        profilTipi: profilTipi,
         profilRengi: color,
         icerik: createDolgu(width, height),
     };
@@ -278,6 +285,10 @@ export function DrawingPage() {
 
                     if (measure && measure.drawingData) {
                         const parsedData = JSON.parse(measure.drawingData);
+                        // Backward compatibility: ensure profilTipi exists
+                        if (parsedData.tip === 'KASA' && !parsedData.profilTipi) {
+                            parsedData.profilTipi = 'L_KASA'; // Default value for old drawings
+                        }
                         setWindowData(parsedData);
                         setWindowDimensions({ width: measure.en, height: measure.boy });
                         saveDimensions(measure.en, measure.boy);
@@ -364,16 +375,18 @@ export function DrawingPage() {
 
     const [windowHistory, setWindowHistory] = useState<Kasa[]>([]);
     const [historyIndex, setHistoryIndex] = useState(-1);
+    const [showResizeModal, setShowResizeModal] = useState(false);
 
-    const handleDimensionsSubmit = (width: number, height: number, color: ProfilRengi, profilSerisi: ProfilSerisi) => {
+    const handleDimensionsSubmit = (width: number, height: number, color: ProfilRengi, profilSerisi: ProfilSerisi, profilTipi: ProfilTipi) => {
         const dims = { width, height };
         saveDimensions(width, height);
         setWindowDimensions(dims);
-        const newWindow = createSampleWindow(width, height, color, profilSerisi);
+        const newWindow = createSampleWindow(width, height, color, profilSerisi, profilTipi);
         setWindowData(newWindow);
         setWindowHistory([newWindow]);
         setHistoryIndex(0);
         setShowModal(false);
+        setShowResizeModal(false);
     };
 
     const saveToHistory = (newData: Kasa) => {
@@ -593,6 +606,19 @@ export function DrawingPage() {
         return <DimensionInputModal onSubmit={handleDimensionsSubmit} />;
     }
 
+    if (showResizeModal && windowData) {
+        return (
+            <DimensionInputModal
+                onSubmit={handleDimensionsSubmit}
+                initialWidth={windowDimensions.width}
+                initialHeight={windowDimensions.height}
+                initialColor={windowData.profilRengi}
+                initialProfilSerisi={windowData.profilSerisi}
+                initialProfilTipi={windowData.profilTipi}
+            />
+        );
+    }
+
     if (!windowData) {
         return null;
     }
@@ -660,10 +686,7 @@ export function DrawingPage() {
                     <strong>Yükseklik:</strong> {windowDimensions.height} mm
                 </span>
                 <button
-                    onClick={() => {
-                        sessionStorage.removeItem('windowDimensions');
-                        window.location.reload();
-                    }}
+                    onClick={() => setShowResizeModal(true)}
                     style={{
                         padding: '6px 12px',
                         fontSize: '14px',
