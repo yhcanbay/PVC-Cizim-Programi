@@ -299,9 +299,11 @@ function renderKanat(kanat: Kanat, position: Position, styles: any, color: Profi
     const { kanatTipi, pencereAcilimTipi, kapiTipi } = kanat;
 
     // Determine opening direction for indicator
-    let acilimYonu: 'SAG' | 'SOL' | 'SAGA_CIFT' | 'SOLA_CIFT' = 'SAG';
+    let acilimYonu: 'SAG' | 'SOL' | 'SAGA_CIFT' | 'SOLA_CIFT' | 'VASISTAS' = 'SAG';
     if (kanatTipi === 'PENCERE' && pencereAcilimTipi) {
-        if (pencereAcilimTipi === 'SAGA_CIFT') {
+        if (pencereAcilimTipi === 'VASISTAS') {
+            acilimYonu = 'VASISTAS';
+        } else if (pencereAcilimTipi === 'SAGA_CIFT') {
             acilimYonu = 'SAGA_CIFT';
         } else if (pencereAcilimTipi === 'SOLA_CIFT') {
             acilimYonu = 'SOLA_CIFT';
@@ -359,6 +361,16 @@ function renderKanat(kanat: Kanat, position: Position, styles: any, color: Profi
 
             {/* Hinges and handle */}
             {(() => {
+                // Vasistas için özel konum: menteşeler altta, kol üstte
+                if (acilimYonu === 'VASISTAS') {
+                    return (
+                        <React.Fragment>
+                            {renderMenteseVasistas(2, x, y, width, height)}
+                            {renderKolVasistas(x, y, width, height, 'PENCERE')}
+                        </React.Fragment>
+                    );
+                }
+
                 // Menteşe yönünü belirle: SAGA_CIFT için SAG, SOLA_CIFT için SOL, diğerleri normal
                 let menteseYonu: 'SAG' | 'SOL' = 'SAG';
                 if (acilimYonu === 'SOLA_CIFT' || acilimYonu === 'SOL') {
@@ -386,7 +398,7 @@ function renderKanat(kanat: Kanat, position: Position, styles: any, color: Profi
 /**
  * Render opening direction indicator for sash
  */
-function renderAcilimGostergesi(yon: 'SAG' | 'SOL' | 'SAGA_CIFT' | 'SOLA_CIFT', x: number, y: number, width: number, height: number, styles: any) {
+function renderAcilimGostergesi(yon: 'SAG' | 'SOL' | 'SAGA_CIFT' | 'SOLA_CIFT' | 'VASISTAS', x: number, y: number, width: number, height: number, styles: any) {
     const strokeWidth = 2;
     const arrowColor = '#000000';
 
@@ -413,6 +425,21 @@ function renderAcilimGostergesi(yon: 'SAG' | 'SOL' | 'SAGA_CIFT' | 'SOLA_CIFT', 
                     x + PROFIL_KALINLIK + 10, y + PROFIL_KALINLIK + 10,  // Top-left
                     x + width - PROFIL_KALINLIK - 10, y + height / 2,     // Middle-right
                     x + PROFIL_KALINLIK + 10, y + height - PROFIL_KALINLIK - 10  // Bottom-left
+                ]}
+                stroke={arrowColor}
+                strokeWidth={strokeWidth}
+                lineCap="round"
+                lineJoin="round"
+            />
+        );
+    } else if (yon === 'VASISTAS') {
+        // VASISTAS: Sadece yukarı ok (^)
+        return (
+            <Line
+                points={[
+                    x + PROFIL_KALINLIK + 10, y + height - PROFIL_KALINLIK - 10,  // Bottom-left
+                    x + width / 2, y + PROFIL_KALINLIK + 10,                       // Top-middle
+                    x + width - PROFIL_KALINLIK - 10, y + height - PROFIL_KALINLIK - 10  // Bottom-right
                 ]}
                 stroke={arrowColor}
                 strokeWidth={strokeWidth}
@@ -640,5 +667,64 @@ function renderDolgu(dolgu: Dolgu, position: Position, styles: any, onFillClick?
         >
             {renderContent()}
         </Group>
+    );
+}
+
+/**
+ * Render hinges for VASISTAS (at bottom)
+ */
+function renderMenteseVasistas(count: number, x: number, y: number, width: number, height: number) {
+    const menteseWidth = 20;
+    const menteseHeight = 20;
+
+    // Menteşeler altta, yatay olarak dağıtılmış
+    const spacing = width / (count + 1);
+    const menteseler = [];
+
+    for (let i = 1; i <= count; i++) {
+        const menteseX = x + spacing * i - menteseWidth / 2;
+        const menteseY = y + height;
+        menteseler.push(
+            <KonvaImage
+                key={`mentese-vasistas-${i}`}
+                image={menteseImage}
+                x={menteseX}
+                y={menteseY}
+                width={menteseWidth}
+                height={menteseHeight}
+                rotation={90}
+                offsetX={menteseWidth / 2}
+                offsetY={menteseHeight / 2}
+            />
+        );
+    }
+
+    return <Group>{menteseler}</Group>;
+}
+
+/**
+ * Render handle for VASISTAS (at top center)
+ */
+function renderKolVasistas(x: number, y: number, width: number, height: number, kanatTipi: 'PENCERE' | 'KAPI') {
+    const kolWidth = 25;
+    const kolHeight = 25;
+
+    // Kol üstte ortada
+    const kolX = x + width / 2 - 5;
+    const kolY = y + kolHeight * 3 / 4;
+
+    const kolImage = kanatTipi === 'PENCERE' ? pencereKoluImage : kapiKoluImage;
+
+    return (
+        <KonvaImage
+            image={kolImage}
+            x={kolX}
+            y={kolY}
+            width={kolWidth}
+            height={kolHeight}
+            rotation={90}
+            offsetX={kolWidth / 2}
+            offsetY={kolHeight / 2}
+        />
     );
 }

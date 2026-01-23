@@ -137,6 +137,7 @@ export const LeftControlPanel: React.FC<LeftControlPanelProps> = ({
                                 { id: 'SOLA_TEK', label: 'Sola Tek' },
                                 { id: 'SAGA_CIFT', label: 'Sağa Çift' },
                                 { id: 'SOLA_CIFT', label: 'Sola Çift' },
+                                { id: 'VASISTAS', label: 'Vasistas' },
                             ].map((opt) => (
                                 <div
                                     key={opt.id}
@@ -262,15 +263,6 @@ const labelStyle: React.CSSProperties = {
     color: '#333',
     fontWeight: '500',
     fontSize: '14px'
-};
-
-const inputStyle: React.CSSProperties = {
-    width: '100%',
-    padding: '8px',
-    fontSize: '14px',
-    border: '1px solid #ddd',
-    borderRadius: '4px',
-    boxSizing: 'border-box'
 };
 
 const buttonGroupStyle: React.CSSProperties = {

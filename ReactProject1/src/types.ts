@@ -64,7 +64,7 @@ export type KanatTipi = 'PENCERE' | 'KAPI';
  * Window Opening Type
  * Pencere Açılım Tipi
  */
-export type PencereAcilimTipi = 'SAGA_TEK' | 'SOLA_TEK' | 'SAGA_CIFT' | 'SOLA_CIFT';
+export type PencereAcilimTipi = 'SAGA_TEK' | 'SOLA_TEK' | 'SAGA_CIFT' | 'SOLA_CIFT' | 'VASISTAS';
 
 /**
  * Door Type
