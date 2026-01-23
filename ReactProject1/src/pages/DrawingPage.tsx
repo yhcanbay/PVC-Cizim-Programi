@@ -1,10 +1,10 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { Stage, Layer } from 'react-konva';
 import { useNavigate, useParams } from 'react-router-dom';
 import { WindowRenderer } from '../components/WindowRenderer';
-import { ActionPanel } from '../components/ActionPanel';
+import { LeftSidebar } from '../components/LeftSidebar';
+import { RightSidePanel } from '../components/RightSidePanel';
 import { DimensionInputModal } from '../components/DimensionInputModal';
-import { LeftControlPanel } from '../components/LeftControlPanel';
 import { DimensionArrows } from '../components/DimensionArrows';
 import { Kasa, ICizimParcasi, Dolgu, Kayit, Kanat, ProfilRengi, ProfilSerisi, ProfilTipi, KanatTipi, PencereAcilimTipi, KapiTipi } from '../types';
 import { MeasureService, JobService, CustomerService } from '../services/api';
@@ -28,7 +28,7 @@ function createDolgu(width: number, height: number, dolguTipi: 'TEK_CAM' | 'CIFT
 }
 
 /**
- * Helper function to create a Window Sash (Pencere Kanadı) component
+ * Helper function to create a Window Sash (Pencere KanadÄ±) component
  */
 function createPencereKanati(
     width: number,
@@ -48,7 +48,7 @@ function createPencereKanati(
 }
 
 /**
- * Helper function to create a Door Sash (Kapı Kanadı) component
+ * Helper function to create a Door Sash (KapÄ± KanadÄ±) component
  */
 function createKapiKanati(
     width: number,
@@ -68,7 +68,7 @@ function createKapiKanati(
 }
 
 /**
- * Helper function to create a Split (Kayıt) component
+ * Helper function to create a Split (KayÄ±t) component
  */
 function createKayit(
     width: number,
@@ -296,7 +296,7 @@ export function DrawingPage() {
                     }
                 } catch (error) {
                     console.error("Error loading measure:", error);
-                    alert("Çizim yüklenirken hata oluştu.");
+                    alert("Ã‡izim yÃ¼klenirken hata oluÅŸtu.");
                 }
             };
             loadMeasure();
@@ -318,17 +318,17 @@ export function DrawingPage() {
 
             if (measureId) {
                 await MeasureService.update(Number(measureId), payload);
-                alert("Çizim başarıyla güncellendi!");
+                alert("Ã‡izim baÅŸarÄ±yla gÃ¼ncellendi!");
             } else {
                 await MeasureService.save(payload);
-                alert("Çizim başarıyla kaydedildi!");
+                alert("Ã‡izim baÅŸarÄ±yla kaydedildi!");
             }
 
             sessionStorage.removeItem('windowDimensions');
             navigate(`/job/${jobId}`);
         } catch (error) {
             console.error("Error saving/updating drawing:", error);
-            alert("İşlem sırasında bir hata oluştu.");
+            alert("Ä°ÅŸlem sÄ±rasÄ±nda bir hata oluÅŸtu.");
         }
     };
 
@@ -377,7 +377,7 @@ export function DrawingPage() {
     const [historyIndex, setHistoryIndex] = useState(-1);
     const [showResizeModal, setShowResizeModal] = useState(false);
 
-    // Paint mode - hızlı dolgu değiştirme için
+    // Paint mode - hÄ±zlÄ± dolgu deÄŸiÅŸtirme iÃ§in
     const [paintMode, setPaintMode] = useState<'TEK_CAM' | 'CIFT_CAM' | 'ISICAM' | 'SINERJI_ISICAM' | 'BUZLU_ISICAM' | 'BUZLU_TEK_CAM' | 'BUZLU_CIFT_CAM' | 'LAMBIRI' | 'BOS' | null>(null);
 
     const handleDimensionsSubmit = (width: number, height: number, color: ProfilRengi, profilSerisi: ProfilSerisi, profilTipi: ProfilTipi) => {
@@ -416,7 +416,7 @@ export function DrawingPage() {
         const target = findComponentById(windowData!, id);
         if (!target || target.tip !== 'DOLGU') return;
 
-        // Paint mode aktifse, direkt dolguyu değiştir
+        // Paint mode aktifse, direkt dolguyu deÄŸiÅŸtir
         if (paintMode) {
             const newDolgu = createDolgu(target.genislik, target.yukseklik, paintMode);
             const newWindowData = replaceComponentById(windowData!, id, newDolgu) as Kasa;
@@ -425,7 +425,7 @@ export function DrawingPage() {
             return;
         }
 
-        // Eğer dolgu modal'ı zaten açıksa, direkt modal'ı güncelle
+        // EÄŸer dolgu modal'Ä± zaten aÃ§Ä±ksa, direkt modal'Ä± gÃ¼ncelle
         if (dolguModal.visible) {
             const dolgu = target as Dolgu;
             setDolguModal({
@@ -434,7 +434,7 @@ export function DrawingPage() {
                 currentDolguTipi: dolgu.dolguTipi,
             });
         } else {
-            // Modal açık değilse, normal şekilde seçili alan olarak ayarla
+            // Modal aÃ§Ä±k deÄŸilse, normal ÅŸekilde seÃ§ili alan olarak ayarla
             setSelectedArea({
                 id: id,
                 width: target.genislik,
@@ -590,7 +590,7 @@ export function DrawingPage() {
         setKanatModal({ visible: false, targetId: null, kanatTipi: 'PENCERE' });
         const dolgu = target as Dolgu;
 
-        // Modal zaten açıksa, sadece içeriği güncelle
+        // Modal zaten aÃ§Ä±ksa, sadece iÃ§eriÄŸi gÃ¼ncelle
         setDolguModal({
             visible: true,
             targetId: selectedArea?.id,
@@ -608,16 +608,47 @@ export function DrawingPage() {
         const newWindowData = replaceComponentById(windowData, dolguModal.targetId, newDolgu) as Kasa;
         setWindowData(newWindowData);
         saveToHistory(newWindowData);
-        // Modal'ı kapatma - kullanıcı devam etmek isteyebilir
+        // Modal'Ä± kapatma - kullanÄ±cÄ± devam etmek isteyebilir
         // setDolguModal({ visible: false, targetId: null, currentDolguTipi: 'CAM' });
 
-        // Seçili alanı temizle, böylece başka bir dolguya tıklayabilir
+        // SeÃ§ili alanÄ± temizle, bÃ¶ylece baÅŸka bir dolguya tÄ±klayabilir
         setSelectedArea(null);
+    };
+
+    const handleDelete = () => {
+        if (!selectedArea?.id || !windowData) return;
+        const target = findComponentById(windowData, selectedArea?.id);
+        if (!target) return;
+
+        if (target.tip === 'KANAT') {
+            const newDolgu = createDolgu(target.genislik, target.yukseklik, 'BOS');
+            const newWindowData = replaceComponentById(windowData, selectedArea.id, newDolgu) as Kasa;
+            setWindowData(newWindowData);
+            saveToHistory(newWindowData);
+            setSelectedArea(null);
+        } else if (target.tip === 'KAYIT') {
+            alert('KayÄ±t silme iÅŸlemi henÃ¼z aktif deÄŸil. LÃ¼tfen "Geri Al" butonunu kullanÄ±n.');
+        }
+    };
+
+    const handleActionSelect = (action: 'YATAY_BOL' | 'DIKEY_BOL' | 'PENCERE_KANAT' | 'KAPI_KANAT' | 'DOLGU_DEGISTIR' | 'SIL') => {
+        switch (action) {
+            case 'YATAY_BOL': handleYatayBol(); break;
+            case 'DIKEY_BOL': handleDikeyBol(); break;
+            case 'PENCERE_KANAT': handlePencereKanatiEkle(); break;
+            case 'KAPI_KANAT': handleKapiKanatiEkle(); break;
+            case 'DOLGU_DEGISTIR': handleDolguDegistir(); break;
+            case 'SIL': handleDelete(); break;
+        }
     };
 
     const handleStageClick = (e: any) => {
         if (e.target === e.target.getStage()) {
             setSelectedArea(null);
+            // Close all modals when deselecting
+            setSplitModal(prev => ({ ...prev, visible: false }));
+            setKanatModal(prev => ({ ...prev, visible: false }));
+            setDolguModal(prev => ({ ...prev, visible: false }));
         }
     };
 
@@ -652,13 +683,197 @@ export function DrawingPage() {
         return null;
     }
 
+    const getSelectedComponentType = (): 'KASA' | 'KAYIT' | 'KANAT' | 'DOLGU' | null => {
+        if (!selectedArea?.id || !windowData) return null;
+        const target = findComponentById(windowData, selectedArea.id);
+        return target ? target.tip as any : null;
+    };
+
     return (
-        <div style={{ padding: '20px', backgroundColor: '#f0f0f0', minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            {/* Left Control Panel */}
-            <LeftControlPanel
+        <div style={{ display: 'flex', height: '100vh', width: '100vw', overflow: 'hidden' }}>
+            {/* Left Sidebar - Quick Fill */}
+            <LeftSidebar paintMode={paintMode} setPaintMode={setPaintMode} />
+
+            {/* Main Content Area */}
+            <div style={{ flex: 1, backgroundColor: '#f0f0f0', display: 'flex', flexDirection: 'column', position: 'relative' }}>
+
+                {/* Header Actions */}
+                <div style={{
+                    padding: '10px 20px',
+                    backgroundColor: 'white',
+                    borderBottom: '1px solid #ddd',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    boxShadow: '0 2px 4px rgba(0,0,0,0.05)',
+                    zIndex: 10
+                }}>
+                    <h1 style={{ color: '#333', fontSize: '18px', margin: 0, fontWeight: 600 }}>
+                        {jobName} {customerName && <span style={{ fontWeight: 'normal', color: '#666' }}>- {customerName}</span>}
+                    </h1>
+                    <div style={{ display: 'flex', gap: '10px' }}>
+                        <button
+                            onClick={handleSave}
+                            style={{
+                                padding: '8px 16px',
+                                backgroundColor: '#28a745',
+                                color: 'white',
+                                border: 'none',
+                                borderRadius: '4px',
+                                cursor: 'pointer',
+                                fontSize: '14px',
+                                fontWeight: 'bold'
+                            }}
+                        >
+                            Kaydet
+                        </button>
+                        <button
+                            onClick={handleExit}
+                            style={{
+                                padding: '8px 16px',
+                                backgroundColor: '#dc3545',
+                                color: 'white',
+                                border: 'none',
+                                borderRadius: '4px',
+                                cursor: 'pointer',
+                                fontSize: '14px',
+                                fontWeight: 'bold'
+                            }}
+                        >
+                            Ã‡Ä±kÄ±ÅŸ
+                        </button>
+                    </div>
+                </div>
+
+                {/* Info Bar */}
+                <div style={{ padding: '8px 20px', backgroundColor: '#e9ecef', borderBottom: '1px solid #dee2e6', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div>
+                        <span style={{ marginRight: '20px', color: '#555', fontSize: '14px' }}>
+                            <strong>GeniÅŸlik:</strong> {windowDimensions.width} mm
+                        </span>
+                        <span style={{ marginRight: '20px', color: '#555', fontSize: '14px' }}>
+                            <strong>YÃ¼kseklik:</strong> {windowDimensions.height} mm
+                        </span>
+                        <button
+                            onClick={() => setShowResizeModal(true)}
+                            style={{
+                                padding: '4px 8px',
+                                fontSize: '12px',
+                                color: '#fff',
+                                backgroundColor: '#6c757d',
+                                border: 'none',
+                                borderRadius: '3px',
+                                cursor: 'pointer',
+                            }}
+                        >
+                            DeÄŸiÅŸtir
+                        </button>
+                    </div>
+                    <div>
+                        <button
+                            onClick={handleUndo}
+                            disabled={historyIndex <= 0}
+                            style={{
+                                padding: '4px 8px',
+                                fontSize: '12px',
+                                color: '#333',
+                                backgroundColor: historyIndex <= 0 ? '#e0e0e0' : 'white',
+                                border: '1px solid #ccc',
+                                borderRadius: '3px',
+                                cursor: historyIndex <= 0 ? 'not-allowed' : 'pointer',
+                                marginRight: '5px'
+                            }}
+                        >
+                            â† Geri Al
+                        </button>
+                        <button
+                            onClick={handleRedo}
+                            disabled={historyIndex >= windowHistory.length - 1}
+                            style={{
+                                padding: '4px 8px',
+                                fontSize: '12px',
+                                color: '#333',
+                                backgroundColor: historyIndex >= windowHistory.length - 1 ? '#e0e0e0' : 'white',
+                                border: '1px solid #ccc',
+                                borderRadius: '3px',
+                                cursor: historyIndex >= windowHistory.length - 1 ? 'not-allowed' : 'pointer',
+                            }}
+                        >
+                            Ä°leri Al â†’
+                        </button>
+                    </div>
+                </div>
+
+                {/* Canvas Container */}
+                <div style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center', overflow: 'hidden', padding: '20px' }}>
+                    <div style={{
+                        backgroundColor: 'white',
+                        boxShadow: '0 4px 15px rgba(0,0,0,0.1)',
+                        borderRadius: '4px',
+                        padding: '10px' // Padding around stage
+                    }}>
+                        <Stage
+                            width={stageDimensions.width}
+                            height={stageDimensions.height}
+                            onClick={handleStageClick}
+                            onTap={handleStageClick}
+                        >
+                            <DimensionArrows
+                                key={windowData ? JSON.stringify(windowData) : 'no-data'}
+                                windowWidth={windowDimensions.width}
+                                windowHeight={windowDimensions.height}
+                                canvasWidth={canvasDimensions.width}
+                                canvasHeight={canvasDimensions.height}
+                                offsetX={stageDimensions.offsetX}
+                                offsetY={stageDimensions.offsetY}
+                                windowData={windowData}
+                            />
+
+                            <Layer>
+                                <WindowRenderer
+                                    parca={windowData}
+                                    position={{
+                                        x: stageDimensions.offsetX,
+                                        y: stageDimensions.offsetY,
+                                        width: canvasDimensions.width,
+                                        height: canvasDimensions.height
+                                    }}
+                                    onFillClick={handleFillClick}
+                                    profileColor={windowData.profilRengi}
+                                />
+                                {selectedArea && (
+                                    // Highlight rect logic could be improved here but simple visual feedback from selecting is often enough if panel changes
+                                    // Or implement a simple overlay rect
+                                    <WindowRenderer
+                                        parca={{ ...windowData, tip: 'DOLGU', dolguTipi: 'BOS', id: 'highlight' } as any}
+                                        position={{
+                                            x: stageDimensions.offsetX, // Need logic to map selectedArea to Stage coords
+                                            // Since we use recursive renderer, getting absolute Screen Pos is hard without context.
+                                            // For now, let's skip the Highlight Overlay or keep existing logic if any
+                                            y: stageDimensions.offsetY,
+                                            width: 0,
+                                            height: 0
+                                        }}
+                                        // Actually the renderer handles rendering recursively.
+                                        // To highlight, we might need a separate mechanism or just rely on the Panel showing "Selected Area" info.
+                                        onFillClick={() => { }}
+                                        profileColor={windowData.profilRengi}
+                                    />
+                                )}
+                            </Layer>
+                        </Stage>
+                    </div>
+                </div>
+            </div>
+
+            {/* Right Control Panel */}
+            <RightSidePanel
+                selectedArea={selectedArea}
+                selectedComponentType={getSelectedComponentType()}
                 splitState={splitModal}
                 kanatState={kanatModal}
                 dolguState={dolguModal}
+                onActionSelect={handleActionSelect}
                 onSplitSubmit={splitModal.direction === 'YATAY' ? handleYatayBolSubmit : handleDikeyBolSubmit}
                 onKanatSubmit={handleKanatSubmit}
                 onDolguSubmit={handleDolguSubmit}
@@ -668,308 +883,6 @@ export function DrawingPage() {
                     setDolguModal({ ...dolguModal, visible: false, targetId: null });
                 }}
             />
-
-            <div style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', position: 'relative', marginBottom: '20px' }}>
-                <h1 style={{ color: '#333', fontSize: '20px', margin: 0 }}>
-                    {jobName} {customerName && <span style={{ fontWeight: 'normal', color: '#666' }}>- {customerName}</span>}
-                </h1>
-                <div style={{ position: 'absolute', right: '50px', display: 'flex', gap: '10px' }}>
-                    <button
-                        onClick={handleSave}
-                        style={{
-                            padding: '10px 20px',
-                            backgroundColor: '#28a745',
-                            color: 'white',
-                            border: 'none',
-                            borderRadius: '5px',
-                            cursor: 'pointer',
-                            fontSize: '16px',
-                            fontWeight: 'bold'
-                        }}
-                    >
-                        Kaydet
-                    </button>
-                    <button
-                        onClick={handleExit}
-                        style={{
-                            padding: '10px 20px',
-                            backgroundColor: '#dc3545',
-                            color: 'white',
-                            border: 'none',
-                            borderRadius: '5px',
-                            cursor: 'pointer',
-                            fontSize: '16px',
-                            fontWeight: 'bold'
-                        }}
-                    >
-                        Çıkış
-                    </button>
-                </div>
-            </div>
-
-            <div style={{ marginBottom: '20px', padding: '10px', backgroundColor: '#fff', borderRadius: '4px', display: 'inline-block' }}>
-                <span style={{ marginRight: '20px', color: '#555' }}>
-                    <strong>Genişlik:</strong> {windowDimensions.width} mm
-                </span>
-                <span style={{ marginRight: '20px', color: '#555' }}>
-                    <strong>Yükseklik:</strong> {windowDimensions.height} mm
-                </span>
-                <button
-                    onClick={() => setShowResizeModal(true)}
-                    style={{
-                        padding: '6px 12px',
-                        fontSize: '14px',
-                        color: '#fff',
-                        backgroundColor: '#2196F3',
-                        border: 'none',
-                        borderRadius: '4px',
-                        cursor: 'pointer',
-                        fontWeight: 'bold',
-                    }}
-                >
-                    Boyutları Değiştir
-                </button>
-                <button
-                    onClick={handleUndo}
-                    disabled={historyIndex <= 0}
-                    style={{
-                        padding: '6px 12px',
-                        fontSize: '14px',
-                        color: '#fff',
-                        backgroundColor: historyIndex <= 0 ? '#ccc' : '#4CAF50',
-                        border: 'none',
-                        borderRadius: '4px',
-                        cursor: historyIndex <= 0 ? 'not-allowed' : 'pointer',
-                        fontWeight: 'bold',
-                        marginLeft: '10px',
-                    }}
-                >
-                    ← Geri Al
-                </button>
-                <button
-                    onClick={handleRedo}
-                    disabled={historyIndex >= windowHistory.length - 1}
-                    style={{
-                        padding: '6px 12px',
-                        fontSize: '14px',
-                        color: '#fff',
-                        backgroundColor: historyIndex >= windowHistory.length - 1 ? '#ccc' : '#4CAF50',
-                        border: 'none',
-                        borderRadius: '4px',
-                        cursor: historyIndex >= windowHistory.length - 1 ? 'not-allowed' : 'pointer',
-                        fontWeight: 'bold',
-                        marginLeft: '10px',
-                    }}
-                >
-                    İleri Al →
-                </button>
-            </div>
-
-            {/* Paint Mode Selector */}
-            <div style={{ marginBottom: '20px', padding: '12px', backgroundColor: '#fff', borderRadius: '4px', display: 'inline-block', marginLeft: '20px', border: '2px solid #2196F3' }}>
-                <span style={{ marginRight: '15px', color: '#333', fontWeight: 'bold' }}>
-                    🎨 Hızlı Dolgu:
-                </span>
-                <button
-                    onClick={() => setPaintMode(paintMode === 'TEK_CAM' ? null : 'TEK_CAM')}
-                    style={{
-                        padding: '8px 16px',
-                        fontSize: '14px',
-                        color: paintMode === 'TEK_CAM' ? '#fff' : '#333',
-                        backgroundColor: paintMode === 'TEK_CAM' ? '#4FC3F7' : '#f0f0f0',
-                        border: paintMode === 'TEK_CAM' ? '2px solid #29B6F6' : '2px solid #ccc',
-                        borderRadius: '4px',
-                        cursor: 'pointer',
-                        fontWeight: paintMode === 'TEK_CAM' ? 'bold' : 'normal',
-                        marginRight: '8px',
-                    }}
-                >
-                    TEK CAM
-                </button>
-                <button
-                    onClick={() => setPaintMode(paintMode === 'CIFT_CAM' ? null : 'CIFT_CAM')}
-                    style={{
-                        padding: '8px 16px',
-                        fontSize: '14px',
-                        color: paintMode === 'CIFT_CAM' ? '#fff' : '#333',
-                        backgroundColor: paintMode === 'CIFT_CAM' ? '#2196F3' : '#f0f0f0',
-                        border: paintMode === 'CIFT_CAM' ? '2px solid #1976D2' : '2px solid #ccc',
-                        borderRadius: '4px',
-                        cursor: 'pointer',
-                        fontWeight: paintMode === 'CIFT_CAM' ? 'bold' : 'normal',
-                        marginRight: '8px',
-                    }}
-                >
-                    ÇİFT CAM
-                </button>
-                <button
-                    onClick={() => setPaintMode(paintMode === 'ISICAM' ? null : 'ISICAM')}
-                    style={{
-                        padding: '8px 16px',
-                        fontSize: '14px',
-                        color: paintMode === 'ISICAM' ? '#fff' : '#333',
-                        backgroundColor: paintMode === 'ISICAM' ? '#0277BD' : '#f0f0f0',
-                        border: paintMode === 'ISICAM' ? '2px solid #01579B' : '2px solid #ccc',
-                        borderRadius: '4px',
-                        cursor: 'pointer',
-                        fontWeight: paintMode === 'ISICAM' ? 'bold' : 'normal',
-                        marginRight: '8px',
-                    }}
-                >
-                    ISICAM
-                </button>
-                <button
-                    onClick={() => setPaintMode(paintMode === 'SINERJI_ISICAM' ? null : 'SINERJI_ISICAM')}
-                    style={{
-                        padding: '8px 16px',
-                        fontSize: '14px',
-                        color: paintMode === 'SINERJI_ISICAM' ? '#fff' : '#333',
-                        backgroundColor: paintMode === 'SINERJI_ISICAM' ? '#00897B' : '#f0f0f0',
-                        border: paintMode === 'SINERJI_ISICAM' ? '2px solid #004D40' : '2px solid #ccc',
-                        borderRadius: '4px',
-                        cursor: 'pointer',
-                        fontWeight: paintMode === 'SINERJI_ISICAM' ? 'bold' : 'normal',
-                        marginRight: '8px',
-                    }}
-                >
-                    SİNERJİ
-                </button>
-                <button
-                    onClick={() => setPaintMode(paintMode === 'BUZLU_ISICAM' ? null : 'BUZLU_ISICAM')}
-                    style={{
-                        padding: '8px 16px',
-                        fontSize: '14px',
-                        color: paintMode === 'BUZLU_ISICAM' ? '#fff' : '#333',
-                        backgroundColor: paintMode === 'BUZLU_ISICAM' ? '#0288D1' : '#f0f0f0',
-                        border: paintMode === 'BUZLU_ISICAM' ? '2px solid #01579B' : '2px solid #ccc',
-                        borderRadius: '4px',
-                        cursor: 'pointer',
-                        fontWeight: paintMode === 'BUZLU_ISICAM' ? 'bold' : 'normal',
-                        marginRight: '8px',
-                    }}
-                >
-                    BUZLU ISICAM
-                </button>
-                <button
-                    onClick={() => setPaintMode(paintMode === 'BUZLU_TEK_CAM' ? null : 'BUZLU_TEK_CAM')}
-                    style={{
-                        padding: '8px 16px',
-                        fontSize: '14px',
-                        color: paintMode === 'BUZLU_TEK_CAM' ? '#fff' : '#333',
-                        backgroundColor: paintMode === 'BUZLU_TEK_CAM' ? '#81D4FA' : '#f0f0f0',
-                        border: paintMode === 'BUZLU_TEK_CAM' ? '2px solid #4FC3F7' : '2px solid #ccc',
-                        borderRadius: '4px',
-                        cursor: 'pointer',
-                        fontWeight: paintMode === 'BUZLU_TEK_CAM' ? 'bold' : 'normal',
-                        marginRight: '8px',
-                    }}
-                >
-                    BUZLU TEK
-                </button>
-                <button
-                    onClick={() => setPaintMode(paintMode === 'BUZLU_CIFT_CAM' ? null : 'BUZLU_CIFT_CAM')}
-                    style={{
-                        padding: '8px 16px',
-                        fontSize: '14px',
-                        color: paintMode === 'BUZLU_CIFT_CAM' ? '#fff' : '#333',
-                        backgroundColor: paintMode === 'BUZLU_CIFT_CAM' ? '#039BE5' : '#f0f0f0',
-                        border: paintMode === 'BUZLU_CIFT_CAM' ? '2px solid #0288D1' : '2px solid #ccc',
-                        borderRadius: '4px',
-                        cursor: 'pointer',
-                        fontWeight: paintMode === 'BUZLU_CIFT_CAM' ? 'bold' : 'normal',
-                        marginRight: '8px',
-                    }}
-                >
-                    BUZLU ÇİFT
-                </button>
-                <button
-                    onClick={() => setPaintMode(paintMode === 'LAMBIRI' ? null : 'LAMBIRI')}
-                    style={{
-                        padding: '8px 16px',
-                        fontSize: '14px',
-                        color: paintMode === 'LAMBIRI' ? '#fff' : '#333',
-                        backgroundColor: paintMode === 'LAMBIRI' ? '#FF9800' : '#f0f0f0',
-                        border: paintMode === 'LAMBIRI' ? '2px solid #F57C00' : '2px solid #ccc',
-                        borderRadius: '4px',
-                        cursor: 'pointer',
-                        fontWeight: paintMode === 'LAMBIRI' ? 'bold' : 'normal',
-                        marginRight: '8px',
-                    }}
-                >
-                    LAMBİRİ
-                </button>
-                <button
-                    onClick={() => setPaintMode(paintMode === 'BOS' ? null : 'BOS')}
-                    style={{
-                        padding: '8px 16px',
-                        fontSize: '14px',
-                        color: paintMode === 'BOS' ? '#fff' : '#333',
-                        backgroundColor: paintMode === 'BOS' ? '#9E9E9E' : '#f0f0f0',
-                        border: paintMode === 'BOS' ? '2px solid #616161' : '2px solid #ccc',
-                        borderRadius: '4px',
-                        cursor: 'pointer',
-                        fontWeight: paintMode === 'BOS' ? 'bold' : 'normal',
-                    }}
-                >
-                    BOŞ
-                </button>
-                {paintMode && (
-                    <span style={{ marginLeft: '15px', color: '#666', fontSize: '13px', fontStyle: 'italic' }}>
-                        Aktif - Dolguya tıklayın
-                    </span>
-                )}
-            </div>
-
-            <div style={{
-                backgroundColor: 'white',
-                display: 'inline-block',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                borderRadius: '4px'
-            }}>
-                <Stage
-                    width={stageDimensions.width}
-                    height={stageDimensions.height}
-                    onClick={handleStageClick}
-                    onTap={handleStageClick}
-                >
-                    <DimensionArrows
-                        key={windowData ? JSON.stringify(windowData) : 'no-data'}
-                        windowWidth={windowDimensions.width}
-                        windowHeight={windowDimensions.height}
-                        canvasWidth={canvasDimensions.width}
-                        canvasHeight={canvasDimensions.height}
-                        offsetX={stageDimensions.offsetX}
-                        offsetY={stageDimensions.offsetY}
-                        windowData={windowData}
-                    />
-
-                    <Layer>
-                        <WindowRenderer
-                            parca={windowData}
-                            position={{
-                                x: stageDimensions.offsetX,
-                                y: stageDimensions.offsetY,
-                                width: canvasDimensions.width,
-                                height: canvasDimensions.height
-                            }}
-                            onFillClick={handleFillClick}
-                            profileColor={windowData.profilRengi}
-                        />
-                    </Layer>
-                </Stage>
-            </div>
-
-            {/* Action panel - paint mode aktifken gizle */}
-            {!paintMode && (
-                <ActionPanel
-                    selectedArea={selectedArea}
-                    onYatayBol={handleYatayBol}
-                    onDikeyBol={handleDikeyBol}
-                    onPencereKanatiEkle={handlePencereKanatiEkle}
-                    onKapiKanatiEkle={handleKapiKanatiEkle}
-                    onDolguDegistir={handleDolguDegistir}
-                />
-            )}
         </div>
     );
 }
