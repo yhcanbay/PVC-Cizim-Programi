@@ -377,6 +377,9 @@ export function DrawingPage() {
     const [historyIndex, setHistoryIndex] = useState(-1);
     const [showResizeModal, setShowResizeModal] = useState(false);
 
+    // Paint mode - hızlı dolgu değiştirme için
+    const [paintMode, setPaintMode] = useState<'CAM' | 'LAMBIRI' | 'BOS' | null>(null);
+
     const handleDimensionsSubmit = (width: number, height: number, color: ProfilRengi, profilSerisi: ProfilSerisi, profilTipi: ProfilTipi) => {
         const dims = { width, height };
         saveDimensions(width, height);
@@ -413,11 +416,31 @@ export function DrawingPage() {
         const target = findComponentById(windowData!, id);
         if (!target || target.tip !== 'DOLGU') return;
 
-        setSelectedArea({
-            id: id,
-            width: target.genislik,
-            height: target.yukseklik,
-        });
+        // Paint mode aktifse, direkt dolguyu değiştir
+        if (paintMode) {
+            const newDolgu = createDolgu(target.genislik, target.yukseklik, paintMode);
+            const newWindowData = replaceComponentById(windowData!, id, newDolgu) as Kasa;
+            setWindowData(newWindowData);
+            saveToHistory(newWindowData);
+            return;
+        }
+
+        // Eğer dolgu modal'ı zaten açıksa, direkt modal'ı güncelle
+        if (dolguModal.visible) {
+            const dolgu = target as Dolgu;
+            setDolguModal({
+                visible: true,
+                targetId: id,
+                currentDolguTipi: dolgu.dolguTipi,
+            });
+        } else {
+            // Modal açık değilse, normal şekilde seçili alan olarak ayarla
+            setSelectedArea({
+                id: id,
+                width: target.genislik,
+                height: target.yukseklik,
+            });
+        }
     };
 
     const handleYatayBol = () => {
@@ -566,6 +589,8 @@ export function DrawingPage() {
         setSplitModal({ ...splitModal, visible: false });
         setKanatModal({ visible: false, targetId: null, kanatTipi: 'PENCERE' });
         const dolgu = target as Dolgu;
+
+        // Modal zaten açıksa, sadece içeriği güncelle
         setDolguModal({
             visible: true,
             targetId: selectedArea?.id,
@@ -583,7 +608,11 @@ export function DrawingPage() {
         const newWindowData = replaceComponentById(windowData, dolguModal.targetId, newDolgu) as Kasa;
         setWindowData(newWindowData);
         saveToHistory(newWindowData);
-        setDolguModal({ visible: false, targetId: null, currentDolguTipi: 'CAM' });
+        // Modal'ı kapatma - kullanıcı devam etmek isteyebilir
+        // setDolguModal({ visible: false, targetId: null, currentDolguTipi: 'CAM' });
+
+        // Seçili alanı temizle, böylece başka bir dolguya tıklayabilir
+        setSelectedArea(null);
     };
 
     const handleStageClick = (e: any) => {
@@ -736,6 +765,65 @@ export function DrawingPage() {
                 </button>
             </div>
 
+            {/* Paint Mode Selector */}
+            <div style={{ marginBottom: '20px', padding: '12px', backgroundColor: '#fff', borderRadius: '4px', display: 'inline-block', marginLeft: '20px', border: '2px solid #2196F3' }}>
+                <span style={{ marginRight: '15px', color: '#333', fontWeight: 'bold' }}>
+                    🎨 Hızlı Dolgu:
+                </span>
+                <button
+                    onClick={() => setPaintMode(paintMode === 'CAM' ? null : 'CAM')}
+                    style={{
+                        padding: '8px 16px',
+                        fontSize: '14px',
+                        color: paintMode === 'CAM' ? '#fff' : '#333',
+                        backgroundColor: paintMode === 'CAM' ? '#2196F3' : '#f0f0f0',
+                        border: paintMode === 'CAM' ? '2px solid #1976D2' : '2px solid #ccc',
+                        borderRadius: '4px',
+                        cursor: 'pointer',
+                        fontWeight: paintMode === 'CAM' ? 'bold' : 'normal',
+                        marginRight: '8px',
+                    }}
+                >
+                    CAM
+                </button>
+                <button
+                    onClick={() => setPaintMode(paintMode === 'LAMBIRI' ? null : 'LAMBIRI')}
+                    style={{
+                        padding: '8px 16px',
+                        fontSize: '14px',
+                        color: paintMode === 'LAMBIRI' ? '#fff' : '#333',
+                        backgroundColor: paintMode === 'LAMBIRI' ? '#FF9800' : '#f0f0f0',
+                        border: paintMode === 'LAMBIRI' ? '2px solid #F57C00' : '2px solid #ccc',
+                        borderRadius: '4px',
+                        cursor: 'pointer',
+                        fontWeight: paintMode === 'LAMBIRI' ? 'bold' : 'normal',
+                        marginRight: '8px',
+                    }}
+                >
+                    LAMBİRİ
+                </button>
+                <button
+                    onClick={() => setPaintMode(paintMode === 'BOS' ? null : 'BOS')}
+                    style={{
+                        padding: '8px 16px',
+                        fontSize: '14px',
+                        color: paintMode === 'BOS' ? '#fff' : '#333',
+                        backgroundColor: paintMode === 'BOS' ? '#9E9E9E' : '#f0f0f0',
+                        border: paintMode === 'BOS' ? '2px solid #616161' : '2px solid #ccc',
+                        borderRadius: '4px',
+                        cursor: 'pointer',
+                        fontWeight: paintMode === 'BOS' ? 'bold' : 'normal',
+                    }}
+                >
+                    BOŞ
+                </button>
+                {paintMode && (
+                    <span style={{ marginLeft: '15px', color: '#666', fontSize: '13px', fontStyle: 'italic' }}>
+                        Aktif - Dolguya tıklayın
+                    </span>
+                )}
+            </div>
+
             <div style={{
                 backgroundColor: 'white',
                 display: 'inline-block',
@@ -775,14 +863,17 @@ export function DrawingPage() {
                 </Stage>
             </div>
 
-            <ActionPanel
-                selectedArea={selectedArea}
-                onYatayBol={handleYatayBol}
-                onDikeyBol={handleDikeyBol}
-                onPencereKanatiEkle={handlePencereKanatiEkle}
-                onKapiKanatiEkle={handleKapiKanatiEkle}
-                onDolguDegistir={handleDolguDegistir}
-            />
+            {/* Action panel - paint mode aktifken gizle */}
+            {!paintMode && (
+                <ActionPanel
+                    selectedArea={selectedArea}
+                    onYatayBol={handleYatayBol}
+                    onDikeyBol={handleDikeyBol}
+                    onPencereKanatiEkle={handlePencereKanatiEkle}
+                    onKapiKanatiEkle={handleKapiKanatiEkle}
+                    onDolguDegistir={handleDolguDegistir}
+                />
+            )}
         </div>
     );
 }

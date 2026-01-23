@@ -123,7 +123,8 @@ function renderKasa(kasa: Kasa, position: Position, styles: any, color: ProfilRe
                 fillRule="evenodd"
             />
 
-            {/* Profile series and type label */}
+
+            {/* Profile series and type label - tek satırda */}
             <Text
                 x={x + 5}
                 y={y + 5}
@@ -298,15 +299,16 @@ function renderKanat(kanat: Kanat, position: Position, styles: any, color: Profi
     const { kanatTipi, pencereAcilimTipi, kapiTipi } = kanat;
 
     // Determine opening direction for indicator
-    let acilimYonu: 'SAG' | 'SOL' | 'CIFT' = 'SAG';
+    let acilimYonu: 'SAG' | 'SOL' | 'SAGA_CIFT' | 'SOLA_CIFT' = 'SAG';
     if (kanatTipi === 'PENCERE' && pencereAcilimTipi) {
-        if (pencereAcilimTipi === 'SAGA_TEK' || pencereAcilimTipi === 'SAGA_CIFT') {
+        if (pencereAcilimTipi === 'SAGA_CIFT') {
+            acilimYonu = 'SAGA_CIFT';
+        } else if (pencereAcilimTipi === 'SOLA_CIFT') {
+            acilimYonu = 'SOLA_CIFT';
+        } else if (pencereAcilimTipi === 'SAGA_TEK') {
             acilimYonu = 'SAG';
         } else {
             acilimYonu = 'SOL';
-        }
-        if (pencereAcilimTipi === 'SAGA_CIFT' || pencereAcilimTipi === 'SOLA_CIFT') {
-            acilimYonu = 'CIFT';
         }
     } else if (kanatTipi === 'KAPI' && kapiTipi) {
         if (kapiTipi.includes('SAGA')) {
@@ -356,9 +358,15 @@ function renderKanat(kanat: Kanat, position: Position, styles: any, color: Profi
             {renderAcilimGostergesi(acilimYonu, x, y, width, height, styles)}
 
             {/* Hinges and handle */}
-            {/* For CIFT (double opening), hinges are still on one side (SAG for right-opening double windows) */}
             {(() => {
-                const menteseYonu: 'SAG' | 'SOL' = acilimYonu === 'SOL' ? 'SOL' : 'SAG';
+                // Menteşe yönünü belirle: SAGA_CIFT için SAG, SOLA_CIFT için SOL, diğerleri normal
+                let menteseYonu: 'SAG' | 'SOL' = 'SAG';
+                if (acilimYonu === 'SOLA_CIFT' || acilimYonu === 'SOL') {
+                    menteseYonu = 'SOL';
+                } else {
+                    menteseYonu = 'SAG';
+                }
+
                 return kanatTipi === 'PENCERE' ? (
                     <React.Fragment>
                         {renderMenteseler(2, x, y, width, height, menteseYonu)}
@@ -378,7 +386,7 @@ function renderKanat(kanat: Kanat, position: Position, styles: any, color: Profi
 /**
  * Render opening direction indicator for sash
  */
-function renderAcilimGostergesi(yon: 'SAG' | 'SOL' | 'CIFT', x: number, y: number, width: number, height: number, styles: any) {
+function renderAcilimGostergesi(yon: 'SAG' | 'SOL' | 'SAGA_CIFT' | 'SOLA_CIFT', x: number, y: number, width: number, height: number, styles: any) {
     const strokeWidth = 2;
     const arrowColor = '#000000';
 
@@ -412,11 +420,41 @@ function renderAcilimGostergesi(yon: 'SAG' | 'SOL' | 'CIFT', x: number, y: numbe
                 lineJoin="round"
             />
         );
-    } else {
-        // Double opening: right arrow (>) + up arrow (^) for vasistas
+    } else if (yon === 'SAGA_CIFT') {
+        // SAGA_CIFT: Sağa çift açılım - LEFT arrow (<) + UP arrow (^) for vasistas
         return (
             <Group>
-                {/* Right opening arrow (>) */}
+                {/* Left arrow (<) for right opening */}
+                <Line
+                    points={[
+                        x + width - PROFIL_KALINLIK - 10, y + PROFIL_KALINLIK + 10,  // Top-right
+                        x + PROFIL_KALINLIK + 10, y + height / 2,                     // Middle-left
+                        x + width - PROFIL_KALINLIK - 10, y + height - PROFIL_KALINLIK - 10  // Bottom-right
+                    ]}
+                    stroke={arrowColor}
+                    strokeWidth={strokeWidth}
+                    lineCap="round"
+                    lineJoin="round"
+                />
+                {/* Up arrow (^) for vasistas */}
+                <Line
+                    points={[
+                        x + PROFIL_KALINLIK + 10, y + height - PROFIL_KALINLIK - 10,  // Bottom-left
+                        x + width / 2, y + PROFIL_KALINLIK + 10,                       // Top-middle
+                        x + width - PROFIL_KALINLIK - 10, y + height - PROFIL_KALINLIK - 10  // Bottom-right
+                    ]}
+                    stroke={arrowColor}
+                    strokeWidth={strokeWidth}
+                    lineCap="round"
+                    lineJoin="round"
+                />
+            </Group>
+        );
+    } else {
+        // SOLA_CIFT: Sola çift açılım - RIGHT arrow (>) + UP arrow (^) for vasistas
+        return (
+            <Group>
+                {/* Right arrow (>) for left opening */}
                 <Line
                     points={[
                         x + PROFIL_KALINLIK + 10, y + PROFIL_KALINLIK + 10,  // Top-left
