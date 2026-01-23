@@ -740,7 +740,7 @@ export function DrawingPage() {
                                 fontWeight: 'bold'
                             }}
                         >
-                            Ã‡Ä±kÄ±ÅŸ
+                            Çıkış
                         </button>
                     </div>
                 </div>
@@ -749,10 +749,10 @@ export function DrawingPage() {
                 <div style={{ padding: '8px 20px', backgroundColor: '#e9ecef', borderBottom: '1px solid #dee2e6', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div>
                         <span style={{ marginRight: '20px', color: '#555', fontSize: '14px' }}>
-                            <strong>GeniÅŸlik:</strong> {windowDimensions.width} mm
+                            <strong>Genişlik:</strong> {windowDimensions.width} mm
                         </span>
                         <span style={{ marginRight: '20px', color: '#555', fontSize: '14px' }}>
-                            <strong>YÃ¼kseklik:</strong> {windowDimensions.height} mm
+                            <strong>Yükseklik:</strong> {windowDimensions.height} mm
                         </span>
                         <button
                             onClick={() => setShowResizeModal(true)}
@@ -766,7 +766,7 @@ export function DrawingPage() {
                                 cursor: 'pointer',
                             }}
                         >
-                            DeÄŸiÅŸtir
+                            Değiştir
                         </button>
                     </div>
                     <div>
@@ -784,7 +784,7 @@ export function DrawingPage() {
                                 marginRight: '5px'
                             }}
                         >
-                            â† Geri Al
+                            ← Geri Al
                         </button>
                         <button
                             onClick={handleRedo}
@@ -799,7 +799,7 @@ export function DrawingPage() {
                                 cursor: historyIndex >= windowHistory.length - 1 ? 'not-allowed' : 'pointer',
                             }}
                         >
-                            Ä°leri Al â†’
+                            İleri Al →
                         </button>
                     </div>
                 </div>
