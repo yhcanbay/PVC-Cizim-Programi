@@ -134,7 +134,7 @@ export interface Kanat extends ICizimParcasi {
  */
 export interface Dolgu extends ICizimParcasi {
     tip: 'DOLGU';
-    dolguTipi: 'CAM' | 'LAMBIRI' | 'BOS';
+    dolguTipi: 'TEK_CAM' | 'CIFT_CAM' | 'ISICAM' | 'SINERJI_ISICAM' | 'BUZLU_ISICAM' | 'BUZLU_TEK_CAM' | 'BUZLU_CIFT_CAM' | 'LAMBIRI' | 'BOS';
 }
 
 /**

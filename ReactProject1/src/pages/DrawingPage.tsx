@@ -17,7 +17,7 @@ const MAX_CANVAS_HEIGHT = 384;
 /**
  * Helper function to create a Fill (Dolgu) component
  */
-function createDolgu(width: number, height: number, dolguTipi: 'CAM' | 'LAMBIRI' | 'BOS' = 'BOS'): Dolgu {
+function createDolgu(width: number, height: number, dolguTipi: 'TEK_CAM' | 'CIFT_CAM' | 'ISICAM' | 'SINERJI_ISICAM' | 'BUZLU_ISICAM' | 'BUZLU_TEK_CAM' | 'BUZLU_CIFT_CAM' | 'LAMBIRI' | 'BOS' = 'BOS'): Dolgu {
     return {
         id: uuidv4(),
         tip: 'DOLGU',
@@ -366,11 +366,11 @@ export function DrawingPage() {
     const [dolguModal, setDolguModal] = useState<{
         visible: boolean;
         targetId: string | null;
-        currentDolguTipi: 'CAM' | 'LAMBIRI' | 'BOS';
+        currentDolguTipi: 'TEK_CAM' | 'CIFT_CAM' | 'ISICAM' | 'SINERJI_ISICAM' | 'BUZLU_ISICAM' | 'BUZLU_TEK_CAM' | 'BUZLU_CIFT_CAM' | 'LAMBIRI' | 'BOS';
     }>({
         visible: false,
         targetId: null,
-        currentDolguTipi: 'CAM',
+        currentDolguTipi: 'BOS',
     });
 
     const [windowHistory, setWindowHistory] = useState<Kasa[]>([]);
@@ -378,7 +378,7 @@ export function DrawingPage() {
     const [showResizeModal, setShowResizeModal] = useState(false);
 
     // Paint mode - hızlı dolgu değiştirme için
-    const [paintMode, setPaintMode] = useState<'CAM' | 'LAMBIRI' | 'BOS' | null>(null);
+    const [paintMode, setPaintMode] = useState<'TEK_CAM' | 'CIFT_CAM' | 'ISICAM' | 'SINERJI_ISICAM' | 'BUZLU_ISICAM' | 'BUZLU_TEK_CAM' | 'BUZLU_CIFT_CAM' | 'LAMBIRI' | 'BOS' | null>(null);
 
     const handleDimensionsSubmit = (width: number, height: number, color: ProfilRengi, profilSerisi: ProfilSerisi, profilTipi: ProfilTipi) => {
         const dims = { width, height };
@@ -449,7 +449,7 @@ export function DrawingPage() {
         if (!target || target.tip !== 'DOLGU') return;
 
         setKanatModal({ visible: false, targetId: null, kanatTipi: 'PENCERE' });
-        setDolguModal({ visible: false, targetId: null, currentDolguTipi: 'CAM' });
+        setDolguModal({ visible: false, targetId: null, currentDolguTipi: 'CIFT_CAM' });
         setSplitModal({
             visible: true,
             direction: 'YATAY',
@@ -491,7 +491,7 @@ export function DrawingPage() {
         if (!target || target.tip !== 'DOLGU') return;
 
         setKanatModal({ visible: false, targetId: null, kanatTipi: 'PENCERE' });
-        setDolguModal({ visible: false, targetId: null, currentDolguTipi: 'CAM' });
+        setDolguModal({ visible: false, targetId: null, currentDolguTipi: 'CIFT_CAM' });
         setSplitModal({
             visible: true,
             direction: 'DIKEY',
@@ -530,7 +530,7 @@ export function DrawingPage() {
     const handlePencereKanatiEkle = () => {
         if (!selectedArea?.id) return;
         setSplitModal({ ...splitModal, visible: false });
-        setDolguModal({ visible: false, targetId: null, currentDolguTipi: 'CAM' });
+        setDolguModal({ visible: false, targetId: null, currentDolguTipi: 'CIFT_CAM' });
         setKanatModal({
             visible: true,
             targetId: selectedArea?.id,
@@ -542,7 +542,7 @@ export function DrawingPage() {
     const handleKapiKanatiEkle = () => {
         if (!selectedArea?.id) return;
         setSplitModal({ ...splitModal, visible: false });
-        setDolguModal({ visible: false, targetId: null, currentDolguTipi: 'CAM' });
+        setDolguModal({ visible: false, targetId: null, currentDolguTipi: 'CIFT_CAM' });
         setKanatModal({
             visible: true,
             targetId: selectedArea?.id,
@@ -599,7 +599,7 @@ export function DrawingPage() {
         setSelectedArea(null);
     };
 
-    const handleDolguSubmit = (dolguTipi: 'CAM' | 'LAMBIRI' | 'BOS') => {
+    const handleDolguSubmit = (dolguTipi: 'TEK_CAM' | 'CIFT_CAM' | 'ISICAM' | 'SINERJI_ISICAM' | 'BUZLU_ISICAM' | 'BUZLU_TEK_CAM' | 'BUZLU_CIFT_CAM' | 'LAMBIRI' | 'BOS') => {
         if (!dolguModal.targetId || !windowData) return;
         const target = findComponentById(windowData, dolguModal.targetId);
         if (!target || target.tip !== 'DOLGU') return;
@@ -771,20 +771,116 @@ export function DrawingPage() {
                     🎨 Hızlı Dolgu:
                 </span>
                 <button
-                    onClick={() => setPaintMode(paintMode === 'CAM' ? null : 'CAM')}
+                    onClick={() => setPaintMode(paintMode === 'TEK_CAM' ? null : 'TEK_CAM')}
                     style={{
                         padding: '8px 16px',
                         fontSize: '14px',
-                        color: paintMode === 'CAM' ? '#fff' : '#333',
-                        backgroundColor: paintMode === 'CAM' ? '#2196F3' : '#f0f0f0',
-                        border: paintMode === 'CAM' ? '2px solid #1976D2' : '2px solid #ccc',
+                        color: paintMode === 'TEK_CAM' ? '#fff' : '#333',
+                        backgroundColor: paintMode === 'TEK_CAM' ? '#4FC3F7' : '#f0f0f0',
+                        border: paintMode === 'TEK_CAM' ? '2px solid #29B6F6' : '2px solid #ccc',
                         borderRadius: '4px',
                         cursor: 'pointer',
-                        fontWeight: paintMode === 'CAM' ? 'bold' : 'normal',
+                        fontWeight: paintMode === 'TEK_CAM' ? 'bold' : 'normal',
                         marginRight: '8px',
                     }}
                 >
-                    CAM
+                    TEK CAM
+                </button>
+                <button
+                    onClick={() => setPaintMode(paintMode === 'CIFT_CAM' ? null : 'CIFT_CAM')}
+                    style={{
+                        padding: '8px 16px',
+                        fontSize: '14px',
+                        color: paintMode === 'CIFT_CAM' ? '#fff' : '#333',
+                        backgroundColor: paintMode === 'CIFT_CAM' ? '#2196F3' : '#f0f0f0',
+                        border: paintMode === 'CIFT_CAM' ? '2px solid #1976D2' : '2px solid #ccc',
+                        borderRadius: '4px',
+                        cursor: 'pointer',
+                        fontWeight: paintMode === 'CIFT_CAM' ? 'bold' : 'normal',
+                        marginRight: '8px',
+                    }}
+                >
+                    ÇİFT CAM
+                </button>
+                <button
+                    onClick={() => setPaintMode(paintMode === 'ISICAM' ? null : 'ISICAM')}
+                    style={{
+                        padding: '8px 16px',
+                        fontSize: '14px',
+                        color: paintMode === 'ISICAM' ? '#fff' : '#333',
+                        backgroundColor: paintMode === 'ISICAM' ? '#0277BD' : '#f0f0f0',
+                        border: paintMode === 'ISICAM' ? '2px solid #01579B' : '2px solid #ccc',
+                        borderRadius: '4px',
+                        cursor: 'pointer',
+                        fontWeight: paintMode === 'ISICAM' ? 'bold' : 'normal',
+                        marginRight: '8px',
+                    }}
+                >
+                    ISICAM
+                </button>
+                <button
+                    onClick={() => setPaintMode(paintMode === 'SINERJI_ISICAM' ? null : 'SINERJI_ISICAM')}
+                    style={{
+                        padding: '8px 16px',
+                        fontSize: '14px',
+                        color: paintMode === 'SINERJI_ISICAM' ? '#fff' : '#333',
+                        backgroundColor: paintMode === 'SINERJI_ISICAM' ? '#00897B' : '#f0f0f0',
+                        border: paintMode === 'SINERJI_ISICAM' ? '2px solid #004D40' : '2px solid #ccc',
+                        borderRadius: '4px',
+                        cursor: 'pointer',
+                        fontWeight: paintMode === 'SINERJI_ISICAM' ? 'bold' : 'normal',
+                        marginRight: '8px',
+                    }}
+                >
+                    SİNERJİ
+                </button>
+                <button
+                    onClick={() => setPaintMode(paintMode === 'BUZLU_ISICAM' ? null : 'BUZLU_ISICAM')}
+                    style={{
+                        padding: '8px 16px',
+                        fontSize: '14px',
+                        color: paintMode === 'BUZLU_ISICAM' ? '#fff' : '#333',
+                        backgroundColor: paintMode === 'BUZLU_ISICAM' ? '#0288D1' : '#f0f0f0',
+                        border: paintMode === 'BUZLU_ISICAM' ? '2px solid #01579B' : '2px solid #ccc',
+                        borderRadius: '4px',
+                        cursor: 'pointer',
+                        fontWeight: paintMode === 'BUZLU_ISICAM' ? 'bold' : 'normal',
+                        marginRight: '8px',
+                    }}
+                >
+                    BUZLU ISICAM
+                </button>
+                <button
+                    onClick={() => setPaintMode(paintMode === 'BUZLU_TEK_CAM' ? null : 'BUZLU_TEK_CAM')}
+                    style={{
+                        padding: '8px 16px',
+                        fontSize: '14px',
+                        color: paintMode === 'BUZLU_TEK_CAM' ? '#fff' : '#333',
+                        backgroundColor: paintMode === 'BUZLU_TEK_CAM' ? '#81D4FA' : '#f0f0f0',
+                        border: paintMode === 'BUZLU_TEK_CAM' ? '2px solid #4FC3F7' : '2px solid #ccc',
+                        borderRadius: '4px',
+                        cursor: 'pointer',
+                        fontWeight: paintMode === 'BUZLU_TEK_CAM' ? 'bold' : 'normal',
+                        marginRight: '8px',
+                    }}
+                >
+                    BUZLU TEK
+                </button>
+                <button
+                    onClick={() => setPaintMode(paintMode === 'BUZLU_CIFT_CAM' ? null : 'BUZLU_CIFT_CAM')}
+                    style={{
+                        padding: '8px 16px',
+                        fontSize: '14px',
+                        color: paintMode === 'BUZLU_CIFT_CAM' ? '#fff' : '#333',
+                        backgroundColor: paintMode === 'BUZLU_CIFT_CAM' ? '#039BE5' : '#f0f0f0',
+                        border: paintMode === 'BUZLU_CIFT_CAM' ? '2px solid #0288D1' : '2px solid #ccc',
+                        borderRadius: '4px',
+                        cursor: 'pointer',
+                        fontWeight: paintMode === 'BUZLU_CIFT_CAM' ? 'bold' : 'normal',
+                        marginRight: '8px',
+                    }}
+                >
+                    BUZLU ÇİFT
                 </button>
                 <button
                     onClick={() => setPaintMode(paintMode === 'LAMBIRI' ? null : 'LAMBIRI')}

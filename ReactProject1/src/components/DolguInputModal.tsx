@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 
 interface DolguInputModalProps {
-    currentDolguTipi: 'CAM' | 'LAMBIRI' | 'BOS';
-    onSubmit: (dolguTipi: 'CAM' | 'LAMBIRI' | 'BOS') => void;
+    currentDolguTipi: 'TEK_CAM' | 'CIFT_CAM' | 'ISICAM' | 'SINERJI_ISICAM' | 'BUZLU_ISICAM' | 'BUZLU_TEK_CAM' | 'BUZLU_CIFT_CAM' | 'LAMBIRI' | 'BOS';
+    onSubmit: (dolguTipi: 'TEK_CAM' | 'CIFT_CAM' | 'ISICAM' | 'SINERJI_ISICAM' | 'BUZLU_ISICAM' | 'BUZLU_TEK_CAM' | 'BUZLU_CIFT_CAM' | 'LAMBIRI' | 'BOS') => void;
     onCancel: () => void;
 }
 
 export const DolguInputModal: React.FC<DolguInputModalProps> = ({ currentDolguTipi, onSubmit, onCancel }) => {
-    const [dolguTipi, setDolguTipi] = useState<'CAM' | 'LAMBIRI' | 'BOS'>(currentDolguTipi);
+    const [dolguTipi, setDolguTipi] = useState<'TEK_CAM' | 'CIFT_CAM' | 'ISICAM' | 'SINERJI_ISICAM' | 'BUZLU_ISICAM' | 'BUZLU_TEK_CAM' | 'BUZLU_CIFT_CAM' | 'LAMBIRI' | 'BOS'>(currentDolguTipi);
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -49,7 +49,7 @@ export const DolguInputModal: React.FC<DolguInputModalProps> = ({ currentDolguTi
                         </label>
                         <select
                             value={dolguTipi}
-                            onChange={(e) => setDolguTipi(e.target.value as 'CAM' | 'LAMBIRI' | 'BOS')}
+                            onChange={(e) => setDolguTipi(e.target.value as any)}
                             style={{
                                 width: '100%',
                                 padding: '12px',
@@ -61,7 +61,13 @@ export const DolguInputModal: React.FC<DolguInputModalProps> = ({ currentDolguTi
                                 color: 'black',
                             }}
                         >
-                            <option value="CAM">Cam</option>
+                            <option value="TEK_CAM">Tek Cam</option>
+                            <option value="CIFT_CAM">Çift Cam</option>
+                            <option value="ISICAM">Isıcam (Klasik)</option>
+                            <option value="SINERJI_ISICAM">Sinerji Isıcam</option>
+                            <option value="BUZLU_ISICAM">Buzlu Isıcam</option>
+                            <option value="BUZLU_TEK_CAM">Buzlu Tek Cam</option>
+                            <option value="BUZLU_CIFT_CAM">Buzlu Çift Cam</option>
                             <option value="LAMBIRI">Lambiri (Dikey Çizgili)</option>
                             <option value="BOS">Boş</option>
                         </select>

@@ -206,6 +206,17 @@ function renderKayit(kayit: Kayit, position: Position, styles: any, color: Profi
 
         return (
             <Group>
+                {/* Divider profile - drawn first so hinges from parts appear on top */}
+                <Rect
+                    x={x}
+                    y={splitY - KAYIT_KALINLIK / 2}
+                    width={width}
+                    height={KAYIT_KALINLIK}
+                    fill={styles.PROFIL_FILL}
+                    stroke={styles.PROFIL_STROKE}
+                    strokeWidth={styles.PROFIL_STROKE_WIDTH}
+                />
+
                 {/* Top part */}
                 <WindowRenderer
                     parca={parca1}
@@ -217,17 +228,6 @@ function renderKayit(kayit: Kayit, position: Position, styles: any, color: Profi
                     }}
                     onFillClick={onFillClick}
                     profileColor={color}
-                />
-
-                {/* Divider profile - Solid Rect is fine here as it's a bar */}
-                <Rect
-                    x={x}
-                    y={splitY - KAYIT_KALINLIK / 2}
-                    width={width}
-                    height={KAYIT_KALINLIK}
-                    fill={styles.PROFIL_FILL}
-                    stroke={styles.PROFIL_STROKE}
-                    strokeWidth={styles.PROFIL_STROKE_WIDTH}
                 />
 
                 {/* Bottom part */}
@@ -580,9 +580,21 @@ function renderDolgu(dolgu: Dolgu, position: Position, styles: any, onFillClick?
     const { dolguTipi } = dolgu;
 
     const renderContent = () => {
+        const renderLabel = (text: string) => (
+            <Text
+                x={x}
+                y={y + height / 2 - 7} // Centering roughly
+                width={width}
+                text={text}
+                align="center"
+                fontSize={12}
+                fill="#333"
+                opacity={0.7}
+            />
+        );
+
         if (dolguTipi === 'LAMBIRI') {
             // Louver pattern (Vertical lines)
-            // Taramalar arası mesafe
             const spacing = 15;
             const lines = [];
             for (let i = x + spacing; i < x + width; i += spacing) {
@@ -608,33 +620,252 @@ function renderDolgu(dolgu: Dolgu, position: Position, styles: any, onFillClick?
                         strokeWidth={0.5}
                     />
                     {lines}
+                    {renderLabel('Lambiri')}
                 </Group>
             );
         } else if (dolguTipi === 'BOS') {
-            // Empty area - pure white
             return (
-                <Rect
-                    x={x}
-                    y={y}
-                    width={width}
-                    height={height}
-                    fill="#FFFFFF"
-                    stroke="#CCCCCC"
-                    strokeWidth={1}
-                />
+                <Group>
+                    <Rect
+                        x={x}
+                        y={y}
+                        width={width}
+                        height={height}
+                        fill="#FFFFFF"
+                        stroke="#CCCCCC"
+                        strokeWidth={1}
+                    />
+                    {renderLabel('Boş')}
+                </Group>
+            );
+        } else if (dolguTipi === 'TEK_CAM') {
+            // Single Glass - Light Blue, Single Border
+            return (
+                <Group>
+                    <Rect
+                        x={x}
+                        y={y}
+                        width={width}
+                        height={height}
+                        fill="#E0F7FA" // Very light cyan
+                        stroke="#4FC3F7" // Light blue border
+                        strokeWidth={1}
+                    />
+                    {renderLabel('Tek Cam')}
+                </Group>
+            );
+        } else if (dolguTipi === 'CIFT_CAM') {
+            // Double Glass - Standard Blue, Double Border
+            return (
+                <Group>
+                    <Rect
+                        x={x}
+                        y={y}
+                        width={width}
+                        height={height}
+                        fill="#B3E5FC" // Light blue
+                        stroke="#039BE5" // Stronger blue border
+                        strokeWidth={2}
+                    />
+                    {/* Inner border effect */}
+                    <Rect
+                        x={x + 4}
+                        y={y + 4}
+                        width={width - 8}
+                        height={height - 8}
+                        stroke="#039BE5"
+                        strokeWidth={1}
+                        opacity={0.5}
+                    />
+                    {renderLabel('Çift Cam')}
+                </Group>
+            );
+        } else if (dolguTipi === 'BUZLU_TEK_CAM') {
+            // Frosted Single - Hashed pattern
+            const spacing = 20;
+            const lines = [];
+            // Simple diagonal hatching
+            for (let i = -height; i < width; i += spacing) {
+                // Determine start and end points for lines within the rect box
+                // This is a naive implementation; drawing a larger group and clipping would be cleaner but complex in Konva without ClipGroup
+                // Instead, simply draw lines and let them be clipped by the containing group if needed, or just draw inside.
+                // For simplicity in this renderer: just draw lines that might overflow slightly visually if not careful, 
+                // but since we are just visualizing, we can draw lines across.
+
+                // Let's use a simpler pattern: dots or small randomized lines for "Frosted" look, or just a texture image.
+                // Or simplified diagonal lines:
+                lines.push(
+                    <Line
+                        key={`frosted-${i}`}
+                        points={[x + i, y, x + i + height, y + height]}
+                        stroke="#81D4FA"
+                        strokeWidth={1}
+                        opacity={0.6}
+                    />
+                );
+            }
+
+            return (
+                <Group clipX={x} clipY={y} clipWidth={width} clipHeight={height}>
+                    <Rect
+                        x={x}
+                        y={y}
+                        width={width}
+                        height={height}
+                        fill="#E0F7FA"
+                        stroke="#4FC3F7"
+                        strokeWidth={1}
+                    />
+                    {lines}
+                    {renderLabel('Buzlu Tek')}
+                </Group>
+            );
+        } else if (dolguTipi === 'BUZLU_CIFT_CAM') {
+            // Frosted Double - Hashed pattern + Double Border
+            const spacing = 20;
+            const lines = [];
+            for (let i = -height; i < width; i += spacing) {
+                lines.push(
+                    <Line
+                        key={`frosted-dbl-${i}`}
+                        points={[x + i, y, x + i + height, y + height]}
+                        stroke="#039BE5"
+                        strokeWidth={1}
+                        opacity={0.3}
+                    />
+                );
+            }
+
+            return (
+                <Group clipX={x} clipY={y} clipWidth={width} clipHeight={height}>
+                    <Rect
+                        x={x}
+                        y={y}
+                        width={width}
+                        height={height}
+                        fill="#B3E5FC"
+                        stroke="#039BE5"
+                        strokeWidth={2}
+                    />
+                    {lines}
+                    {/* Inner border moved to front or inside group? Inner border needs to be visible over fill */}
+                    <Rect
+                        x={x + 4}
+                        y={y + 4}
+                        width={width - 8}
+                        height={height - 8}
+                        stroke="#039BE5"
+                        strokeWidth={1}
+                        opacity={0.6}
+                    />
+                    {renderLabel('Buzlu Çift')}
+                </Group>
+            );
+        } else if (dolguTipi === 'ISICAM') {
+            // Isıcam (Klasik) - Standard Double Glass styling
+            return (
+                <Group>
+                    <Rect
+                        x={x}
+                        y={y}
+                        width={width}
+                        height={height}
+                        fill="#B3E5FC" // Light blue (Same as CIFT_CAM)
+                        stroke="#0277BD" // Slightly darker border
+                        strokeWidth={2}
+                    />
+                    {/* Double border */}
+                    <Rect
+                        x={x + 4}
+                        y={y + 4}
+                        width={width - 8}
+                        height={height - 8}
+                        stroke="#0277BD"
+                        strokeWidth={1}
+                        opacity={0.5}
+                    />
+                    {renderLabel('Isıcam')}
+                </Group>
+            );
+        } else if (dolguTipi === 'SINERJI_ISICAM') {
+            // Sinerji Isıcam - Teal/Green tint
+            return (
+                <Group>
+                    <Rect
+                        x={x}
+                        y={y}
+                        width={width}
+                        height={height}
+                        fill="#E0F2F1" // Light Teal
+                        stroke="#00695C" // Teal border
+                        strokeWidth={2}
+                    />
+                    <Rect
+                        x={x + 4}
+                        y={y + 4}
+                        width={width - 8}
+                        height={height - 8}
+                        stroke="#00695C"
+                        strokeWidth={1}
+                        opacity={0.5}
+                    />
+                    {renderLabel('Sinerji Isıcam')}
+                </Group>
+            );
+        } else if (dolguTipi === 'BUZLU_ISICAM') {
+            // Buzlu Isıcam - Double Glass with Frost
+            const spacing = 20;
+            const lines = [];
+            for (let i = -height; i < width; i += spacing) {
+                lines.push(
+                    <Line
+                        key={`frosted-isicam-${i}`}
+                        points={[x + i, y, x + i + height, y + height]}
+                        stroke="#0277BD"
+                        strokeWidth={1}
+                        opacity={0.3}
+                    />
+                );
+            }
+            return (
+                <Group clipX={x} clipY={y} clipWidth={width} clipHeight={height}>
+                    <Rect
+                        x={x}
+                        y={y}
+                        width={width}
+                        height={height}
+                        fill="#B3E5FC"
+                        stroke="#0277BD"
+                        strokeWidth={2}
+                    />
+                    {lines}
+                    <Rect
+                        x={x + 4}
+                        y={y + 4}
+                        width={width - 8}
+                        height={height - 8}
+                        stroke="#0277BD"
+                        strokeWidth={1}
+                        opacity={0.6}
+                    />
+                    {renderLabel('Buzlu Isıcam')}
+                </Group>
             );
         } else {
-            // Default CAM (Glass) - medium blue color
+            // Fallback
             return (
-                <Rect
-                    x={x}
-                    y={y}
-                    width={width}
-                    height={height}
-                    fill="#87CEEB"
-                    stroke="#4682B4"
-                    strokeWidth={1}
-                />
+                <Group>
+                    <Rect
+                        x={x}
+                        y={y}
+                        width={width}
+                        height={height}
+                        fill="#87CEEB"
+                        stroke="#4682B4"
+                        strokeWidth={1}
+                    />
+                    {renderLabel('Cam')}
+                </Group>
             );
         }
     };

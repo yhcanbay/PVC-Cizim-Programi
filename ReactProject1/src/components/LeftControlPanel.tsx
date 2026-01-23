@@ -14,13 +14,13 @@ interface LeftControlPanelProps {
     };
     dolguState: {
         visible: boolean;
-        currentDolguTipi: 'CAM' | 'LAMBIRI' | 'BOS';
+        currentDolguTipi: 'TEK_CAM' | 'CIFT_CAM' | 'ISICAM' | 'SINERJI_ISICAM' | 'BUZLU_ISICAM' | 'BUZLU_TEK_CAM' | 'BUZLU_CIFT_CAM' | 'LAMBIRI' | 'BOS';
     };
 
     // Actions
     onSplitSubmit: (distance: number) => void;
     onKanatSubmit: (kanatTipi: KanatTipi, pencereAcilimTipi?: PencereAcilimTipi, kapiTipi?: KapiTipi) => void;
-    onDolguSubmit: (dolguTipi: 'CAM' | 'LAMBIRI' | 'BOS') => void;
+    onDolguSubmit: (dolguTipi: 'TEK_CAM' | 'CIFT_CAM' | 'ISICAM' | 'SINERJI_ISICAM' | 'BUZLU_ISICAM' | 'BUZLU_TEK_CAM' | 'BUZLU_CIFT_CAM' | 'LAMBIRI' | 'BOS') => void;
     onCancel: () => void;
 }
 
@@ -40,7 +40,7 @@ export const LeftControlPanel: React.FC<LeftControlPanelProps> = ({
     const [pencereAcilimTipi, setPencereAcilimTipi] = useState<PencereAcilimTipi>('SAGA_TEK');
     const [kapiTipi, setKapiTipi] = useState<KapiTipi>('BALKON_SAGA');
 
-    const [dolguTipi, setDolguTipi] = useState<'CAM' | 'LAMBIRI' | 'BOS'>('CAM');
+    const [dolguTipi, setDolguTipi] = useState<'TEK_CAM' | 'CIFT_CAM' | 'ISICAM' | 'SINERJI_ISICAM' | 'BUZLU_ISICAM' | 'BUZLU_TEK_CAM' | 'BUZLU_CIFT_CAM' | 'LAMBIRI' | 'BOS'>('CIFT_CAM');
 
     // Reset forms when visibility changes
     useEffect(() => {
@@ -195,13 +195,19 @@ export const LeftControlPanel: React.FC<LeftControlPanelProps> = ({
                     <label style={labelStyle}>Dolgu Tipi:</label>
                     <div style={gridStyle}>
                         {[
-                            { id: 'CAM', label: 'Cam' },
+                            { id: 'TEK_CAM', label: 'Tek Cam' },
+                            { id: 'CIFT_CAM', label: 'Çift Cam' },
+                            { id: 'ISICAM', label: 'Isıcam' },
+                            { id: 'SINERJI_ISICAM', label: 'Sinerji' },
+                            { id: 'BUZLU_ISICAM', label: 'Buzlu Isıcam' },
+                            { id: 'BUZLU_TEK_CAM', label: 'Buzlu Tek' },
+                            { id: 'BUZLU_CIFT_CAM', label: 'Buzlu Çift' },
                             { id: 'LAMBIRI', label: 'Lambiri' },
                             { id: 'BOS', label: 'Boş' },
                         ].map((opt) => (
                             <div
                                 key={opt.id}
-                                onClick={() => setDolguTipi(opt.id as 'CAM' | 'LAMBIRI' | 'BOS')}
+                                onClick={() => setDolguTipi(opt.id as any)}
                                 style={{
                                     ...optionStyle,
                                     ...(dolguTipi === opt.id ? selectedOptionStyle : {})
