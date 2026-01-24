@@ -5,8 +5,8 @@ import lombok.Data;
 
 @Data
 @Builder
-public class Slat implements IObject {
-    
+public class Slat implements IObject {//Kayıt    
+
     private String type;
     
     private int width;
