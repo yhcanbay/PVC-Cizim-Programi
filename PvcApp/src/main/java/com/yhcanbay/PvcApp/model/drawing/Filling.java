@@ -1,17 +1,26 @@
 package com.yhcanbay.PvcApp.model.drawing;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Builder;
 import lombok.Data;
+import lombok.extern.jackson.Jacksonized;
 
 @Data
 @Builder
-public class Filling {
+@Jacksonized
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class Filling implements IObject {
 
+    @JsonProperty("tip")
     private String type;
 
+    @JsonProperty("dolguTipi")
     private String fillingType;
 
+    @JsonProperty("genislik")
     private int width;
 
+    @JsonProperty("yukseklik")
     private int height;
 }

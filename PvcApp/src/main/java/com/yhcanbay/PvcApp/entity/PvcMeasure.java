@@ -23,8 +23,4 @@ public class PvcMeasure extends Measure {
     private String drawingData;
 
     private int miktar;
-
-    public void hesapla() {
-
-    }
 }
