@@ -62,6 +62,11 @@ public class Sash implements IObject {
             doorTypeEnum.calculateAccessories(dtoCalculatingResult);
         }
 
+        // Add wing profile for doors: perimeter in meters
+        float wingPerimeter = (width * 2 + height * 2) / 1000f;
+        dtoCalculatingResult.setKAPI_PROFILI(
+                dtoCalculatingResult.getKAPI_PROFILI() + wingPerimeter);
+
         return dtoCalculatingResult;
     }
 
@@ -70,6 +75,31 @@ public class Sash implements IObject {
 
         if (openingTypeEnum != null) {
             openingTypeEnum.calculateAccessories(dtoCalculatingResult);
+        }
+
+        // Add wing profile for windows: perimeter in meters
+        // Use profile type from parent Frame context
+        float wingPerimeter = (width * 2 + height * 2) / 1000f;
+        String profileType = dtoCalculatingResult.getCurrentProfileType();
+
+        if (profileType != null) {
+            switch (profileType) {
+                case "WIN60":
+                    dtoCalculatingResult.setWIN60(dtoCalculatingResult.getWIN60() + wingPerimeter);
+                    break;
+                case "WIN70":
+                    dtoCalculatingResult.setWIN70(dtoCalculatingResult.getWIN70() + wingPerimeter);
+                    break;
+                case "SURME":
+                    dtoCalculatingResult.setSURME(dtoCalculatingResult.getSURME() + wingPerimeter);
+                    break;
+                default:
+                    dtoCalculatingResult.setWIN60(dtoCalculatingResult.getWIN60() + wingPerimeter);
+                    break;
+            }
+        } else {
+            // Fallback to WIN60
+            dtoCalculatingResult.setWIN60(dtoCalculatingResult.getWIN60() + wingPerimeter);
         }
 
         return dtoCalculatingResult;

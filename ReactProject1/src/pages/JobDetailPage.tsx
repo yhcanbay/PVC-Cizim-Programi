@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { JobService, MeasureService } from '../services/api';
-import { DtoJob, DtoMeasure } from '../types';
+import { DtoJob, DtoMeasure, DtoJobQuote } from '../types';
+import { QuoteDocument } from '../components/QuoteDocument';
 
 export function JobDetailPage() {
     const { id } = useParams();
@@ -9,6 +10,12 @@ export function JobDetailPage() {
     const [job, setJob] = useState<DtoJob | null>(null);
     const [measures, setMeasures] = useState<DtoMeasure[]>([]);
     const [loading, setLoading] = useState(true);
+    const [showQuoteModal, setShowQuoteModal] = useState(false);
+    const [includeDrawings, setIncludeDrawings] = useState(false);
+    const [includeMermer, setIncludeMermer] = useState(false);
+    const [includeSivaTamiri, setIncludeSivaTamiri] = useState(false);
+    const [quote, setQuote] = useState<DtoJobQuote | null>(null);
+    const [loadingQuote, setLoadingQuote] = useState(false);
 
     useEffect(() => {
         if (id) {
@@ -43,6 +50,22 @@ export function JobDetailPage() {
                 console.error("Error deleting measure:", error);
                 alert("Ölçü silinirken hata oluştu.");
             }
+        }
+    };
+
+    const handleGenerateQuote = async () => {
+        if (!job) return;
+
+        setLoadingQuote(true);
+        try {
+            const response = await MeasureService.calculateJobQuote(job.jobId);
+            setQuote(response.data);
+            setShowQuoteModal(false);
+        } catch (error) {
+            console.error("Error generating quote:", error);
+            alert("Fiyat teklifi oluşturulurken hata oluştu!");
+        } finally {
+            setLoadingQuote(false);
         }
     };
 
@@ -119,30 +142,53 @@ export function JobDetailPage() {
                 <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px' }}>
                         <h2 style={{ margin: 0, color: 'var(--text-main)', fontSize: '24px' }}>Ölçüler & Çizimler</h2>
-                        <button
-                            onClick={() => {
-                                sessionStorage.removeItem('windowDimensions');
-                                navigate(`/drawing/${job.jobId}`);
-                            }}
-                            style={{
-                                padding: '12px 24px',
-                                backgroundColor: '#7c3aed', /* Mor rengi korudum ama modernize ettim: violet-600 */
-                                color: 'white',
-                                border: 'none',
-                                borderRadius: '8px',
-                                cursor: 'pointer',
-                                fontWeight: '600',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '8px',
-                                boxShadow: 'var(--shadow-sm)',
-                                transition: 'background-color 0.2s'
-                            }}
-                            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#6d28d9'}
-                            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#7c3aed'}
-                        >
-                            <span>✏️</span> Yeni Çizim / Ölçü Ekle
-                        </button>
+                        <div style={{ display: 'flex', gap: '12px' }}>
+                            <button
+                                onClick={() => setShowQuoteModal(true)}
+                                style={{
+                                    padding: '12px 24px',
+                                    backgroundColor: 'var(--success-color)',
+                                    color: 'white',
+                                    border: 'none',
+                                    borderRadius: '8px',
+                                    cursor: 'pointer',
+                                    fontWeight: '600',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '8px',
+                                    boxShadow: 'var(--shadow-sm)',
+                                    transition: 'background-color 0.2s'
+                                }}
+                                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#059669'}
+                                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'var(--success-color)'}
+                            >
+                                <span>💰</span> Fiyat Hazırla
+                            </button>
+                            <button
+                                onClick={() => {
+                                    sessionStorage.removeItem('windowDimensions');
+                                    navigate(`/drawing/${job.jobId}`);
+                                }}
+                                style={{
+                                    padding: '12px 24px',
+                                    backgroundColor: '#7c3aed', /* Mor rengi korudum ama modernize ettim: violet-600 */
+                                    color: 'white',
+                                    border: 'none',
+                                    borderRadius: '8px',
+                                    cursor: 'pointer',
+                                    fontWeight: '600',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '8px',
+                                    boxShadow: 'var(--shadow-sm)',
+                                    transition: 'background-color 0.2s'
+                                }}
+                                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#6d28d9'}
+                                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#7c3aed'}
+                            >
+                                <span>✏️</span> Yeni Çizim / Ölçü Ekle
+                            </button>
+                        </div>
                     </div>
 
                     {measures.length === 0 ? (
@@ -252,6 +298,105 @@ export function JobDetailPage() {
                     )}
                 </div>
             </div>
+
+            {/* Modal: Çizim seçimi */}
+            {showQuoteModal && (
+                <div style={{
+                    position: 'fixed',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 1000
+                }}>
+                    <div style={{
+                        backgroundColor: 'white',
+                        padding: '30px',
+                        borderRadius: '16px',
+                        boxShadow: 'var(--shadow-lg)',
+                        maxWidth: '500px',
+                        width: '90%'
+                    }}>
+                        <h2 style={{ marginTop: 0, marginBottom: '20px' }}>Fiyat Teklifi Oluştur</h2>
+                        <p style={{ marginBottom: '20px', color: 'var(--text-secondary)' }}>
+                            Teklife eklemek istediğiniz opsiyonları seçin:
+                        </p>
+
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '15px', cursor: 'pointer' }}>
+                            <input
+                                type="checkbox"
+                                checked={includeDrawings}
+                                onChange={(e) => setIncludeDrawings(e.target.checked)}
+                                style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+                            />
+                            <span style={{ fontSize: '16px' }}>Çizim görsellerini ekle (yakında)</span>
+                        </label>
+
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '15px', cursor: 'pointer' }}>
+                            <input
+                                type="checkbox"
+                                checked={includeMermer}
+                                onChange={(e) => setIncludeMermer(e.target.checked)}
+                                style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+                            />
+                            <span style={{ fontSize: '16px' }}>Mermer ekle</span>
+                        </label>
+
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '25px', cursor: 'pointer' }}>
+                            <input
+                                type="checkbox"
+                                checked={includeSivaTamiri}
+                                onChange={(e) => setIncludeSivaTamiri(e.target.checked)}
+                                style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+                            />
+                            <span style={{ fontSize: '16px' }}>Sıva Tamiri ekle</span>
+                        </label>
+
+                        <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+                            <button
+                                onClick={() => setShowQuoteModal(false)}
+                                style={{
+                                    padding: '10px 20px',
+                                    backgroundColor: 'transparent',
+                                    color: 'var(--text-secondary)',
+                                    border: '1px solid var(--border-color)',
+                                    borderRadius: '8px',
+                                    cursor: 'pointer',
+                                    fontWeight: '600'
+                                }}
+                            >
+                                İptal
+                            </button>
+                            <button
+                                onClick={handleGenerateQuote}
+                                disabled={loadingQuote}
+                                style={{
+                                    padding: '10px 24px',
+                                    backgroundColor: loadingQuote ? '#ccc' : 'var(--primary-color)',
+                                    color: 'white',
+                                    border: 'none',
+                                    borderRadius: '8px',
+                                    cursor: loadingQuote ? 'not-allowed' : 'pointer',
+                                    fontWeight: '600'
+                                }}
+                            >
+                                {loadingQuote ? 'Hazırlanıyor...' : 'Devam Et'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Quote Display */}
+            {quote && (
+                <div style={{ marginTop: '40px' }}>
+                    <QuoteDocument quote={quote} includeDrawings={includeDrawings} />
+                </div>
+            )}
         </div>
     );
 }

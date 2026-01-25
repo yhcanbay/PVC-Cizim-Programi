@@ -34,6 +34,7 @@ export const MeasureService = {
     delete: (id: number) => api.delete(`/measure/delete/${id}`),
     update: (id: number, data: any) => api.put(`/measure/update/${id}`, data),
     getByJobId: (jobId: number) => api.get(`/measure/getByJobId/${jobId}`),
+    calculateJobQuote: (jobId: number) => api.get(`/rest/pvc-measure/calculate-job/${jobId}`),
 };
 
 export const CompanyInformationService = {

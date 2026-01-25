@@ -11,7 +11,12 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class DtoCalculatingResult {
 
-    private float DOGRAMA_PROFILI;
+    // Profile types (replacing DOGRAMA_PROFILI)
+    private float WIN60;
+
+    private float WIN70;
+
+    private float SURME;
 
     private float CIFT_ACILIM_AKSESUARI;
 
@@ -43,7 +48,7 @@ public class DtoCalculatingResult {
 
     private float MONTAJ_MALZEMESI;
 
-    private float SINERJI;
+    private float SINERJI_CAM; // Fixed: was SINERJI
 
     private float SIVA_TAMIRI;
 
@@ -52,4 +57,8 @@ public class DtoCalculatingResult {
     private float MERMER;
 
     private float NAKLIYE;
+
+    // Transient field for passing profile type context during calculation
+    // Not included in quote output
+    private transient String currentProfileType;
 }

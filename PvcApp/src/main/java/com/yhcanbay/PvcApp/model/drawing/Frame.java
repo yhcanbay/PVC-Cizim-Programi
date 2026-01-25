@@ -40,9 +40,50 @@ public class Frame implements IObject {
 
     @Override
     public DtoCalculatingResult hesapla(DtoCalculatingResult dtoCalculatingResult) {
-        float framePerimeter = (width * 2 + height * 2) / 100f;
-        dtoCalculatingResult.setDOGRAMA_PROFILI(framePerimeter);
+        // Convert mm to meters: 1500mm = 1.5m
+        float framePerimeter = (width * 2 + height * 2) / 1000f;
+
+        // Map frontend profile series to backend types
+        // Using profileSeries (profilSerisi) as requested by user
+        String profileToUse = mapProfileSeries(profileSeries);
+        dtoCalculatingResult.setCurrentProfileType(profileToUse);
+
+        // Add to appropriate profile type based on profileSeries
+        switch (profileToUse) {
+            case "WIN60":
+                dtoCalculatingResult.setWIN60(dtoCalculatingResult.getWIN60() + framePerimeter);
+                break;
+            case "WIN70":
+                dtoCalculatingResult.setWIN70(dtoCalculatingResult.getWIN70() + framePerimeter);
+                break;
+            case "SURME":
+                dtoCalculatingResult.setSURME(dtoCalculatingResult.getSURME() + framePerimeter);
+                break;
+            default:
+                // Unknown profile type, default to WIN60
+                dtoCalculatingResult.setWIN60(dtoCalculatingResult.getWIN60() + framePerimeter);
+                break;
+        }
+
         contents.hesapla(dtoCalculatingResult);
         return dtoCalculatingResult;
+    }
+
+    private String mapProfileSeries(String frontendSeries) {
+        if (frontendSeries == null || frontendSeries.isEmpty()) {
+            return "WIN60";
+        }
+
+        switch (frontendSeries.toUpperCase()) {
+            case "WINAS_60":
+                return "WIN60";
+            case "WINAS_70":
+                return "WIN70";
+            case "SURME_SERISI":
+                return "SURME";
+            default:
+                // Default fallback if series is unknown or different
+                return "WIN60";
+        }
     }
 }

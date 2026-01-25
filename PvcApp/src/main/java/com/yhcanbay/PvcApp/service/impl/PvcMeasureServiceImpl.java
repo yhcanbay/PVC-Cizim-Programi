@@ -4,18 +4,27 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yhcanbay.PvcApp.adapter.PvcMeasureAdapter;
 import com.yhcanbay.PvcApp.dto.DtoCalculatingResult;
+import com.yhcanbay.PvcApp.dto.DtoJobQuote;
 import com.yhcanbay.PvcApp.dto.DtoPvcMeasure;
+import com.yhcanbay.PvcApp.dto.DtoQuoteItem;
+import com.yhcanbay.PvcApp.entity.Job;
+import com.yhcanbay.PvcApp.entity.PriceList;
 import com.yhcanbay.PvcApp.entity.PvcMeasure;
 import com.yhcanbay.PvcApp.model.drawing.Frame;
 import com.yhcanbay.PvcApp.repository.JobRepository;
+import com.yhcanbay.PvcApp.repository.PriceListRepository;
 import com.yhcanbay.PvcApp.repository.PvcMeasureRepository;
 import com.yhcanbay.PvcApp.service.IPvcMeasureService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 public class PvcMeasureServiceImpl implements IPvcMeasureService {
@@ -25,6 +34,9 @@ public class PvcMeasureServiceImpl implements IPvcMeasureService {
 
     @Autowired
     private JobRepository jobRepository;
+
+    @Autowired
+    private PriceListRepository priceListRepository;
 
     private final PvcMeasureAdapter adapter = PvcMeasureAdapter.getInstance();
 
@@ -113,7 +125,9 @@ public class PvcMeasureServiceImpl implements IPvcMeasureService {
             Frame frame = objectMapper.readValue(drawingJson, Frame.class);
 
             DtoCalculatingResult result = DtoCalculatingResult.builder()
-                    .DOGRAMA_PROFILI(0f)
+                    .WIN60(0f)
+                    .WIN70(0f)
+                    .SURME(0f)
                     .CIFT_ACILIM_AKSESUARI(0f)
                     .KAPI_PROFILI(0f)
                     .KILITLI_KAPI_KILIDI(0f)
@@ -129,11 +143,12 @@ public class PvcMeasureServiceImpl implements IPvcMeasureService {
                     .BUZLU_TEK_CAM(0f)
                     .LAMBIRI(0f)
                     .MONTAJ_MALZEMESI(0f)
-                    .SINERJI(0f)
+                    .SINERJI_CAM(0f)
                     .SIVA_TAMIRI(0f)
                     .BUZLU_CIFT_CAM(0f)
                     .MERMER(0f)
                     .NAKLIYE(0f)
+                    .currentProfileType(null) // Initialize context field
                     .build();
 
             result = frame.hesapla(result);
@@ -142,5 +157,99 @@ public class PvcMeasureServiceImpl implements IPvcMeasureService {
         } catch (JsonProcessingException e) {
             throw new RuntimeException("Failed to parse drawing data JSON for PvcMeasure id: " + id, e);
         }
+    }
+
+    @Override
+    public DtoJobQuote calculateJobQuote(Long jobId) {
+        Optional<Job> jobOptional = jobRepository.findById(jobId);
+        if (jobOptional.isEmpty()) {
+            throw new IllegalArgumentException("Job not found with id: " + jobId);
+        }
+
+        Job job = jobOptional.get();
+        List<PvcMeasure> measures = pvcMeasureRepository.findByJob_JobId(jobId);
+
+        Map<String, Float> totalQuantities = new HashMap<>();
+
+        for (PvcMeasure measure : measures) {
+            DtoCalculatingResult result = calculatePvcMeasure(measure.getMeasureId());
+
+            totalQuantities.merge("WIN60", result.getWIN60(), Float::sum);
+            totalQuantities.merge("WIN70", result.getWIN70(), Float::sum);
+            totalQuantities.merge("SURME", result.getSURME(), Float::sum);
+            totalQuantities.merge("CIFT_ACILIM_AKSESUARI", result.getCIFT_ACILIM_AKSESUARI(), Float::sum);
+            totalQuantities.merge("KAPI_PROFILI", result.getKAPI_PROFILI(), Float::sum);
+            totalQuantities.merge("KILITLI_KAPI_KILIDI", result.getKILITLI_KAPI_KILIDI(), Float::sum);
+            totalQuantities.merge("BALKON_KILIDI", result.getBALKON_KILIDI(), Float::sum);
+            totalQuantities.merge("WC_KILIDI", result.getWC_KILIDI(), Float::sum);
+            totalQuantities.merge("IC_KAPI_KILIDI", result.getIC_KAPI_KILIDI(), Float::sum);
+            totalQuantities.merge("VASISTAS_AKSESUARI", result.getVASISTAS_AKSESUARI(), Float::sum);
+            totalQuantities.merge("TEK_CAM", result.getTEK_CAM(), Float::sum);
+            totalQuantities.merge("CIFT_CAM", result.getCIFT_CAM(), Float::sum);
+            totalQuantities.merge("TEK_ACILIM_ISPANYOLET", result.getTEK_ACILIM_ISPANYOLET(), Float::sum);
+            totalQuantities.merge("ISI_CAM", result.getISI_CAM(), Float::sum);
+            totalQuantities.merge("BUZLU_ISI_CAM", result.getBUZLU_ISI_CAM(), Float::sum);
+            totalQuantities.merge("BUZLU_TEK_CAM", result.getBUZLU_TEK_CAM(), Float::sum);
+            totalQuantities.merge("LAMBIRI", result.getLAMBIRI(), Float::sum);
+            totalQuantities.merge("MONTAJ_MALZEMESI", result.getMONTAJ_MALZEMESI(), Float::sum);
+            totalQuantities.merge("SINERJI_CAM", result.getSINERJI_CAM(), Float::sum);
+            totalQuantities.merge("SIVA_TAMIRI", result.getSIVA_TAMIRI(), Float::sum);
+            totalQuantities.merge("BUZLU_CIFT_CAM", result.getBUZLU_CIFT_CAM(), Float::sum);
+            totalQuantities.merge("MERMER", result.getMERMER(), Float::sum);
+            totalQuantities.merge("NAKLIYE", result.getNAKLIYE(), Float::sum);
+        }
+
+        // Automatically add MONTAJ_MALZEMESI and NAKLIYE with quantity 1
+        // These are fixed-price items from PriceList
+        totalQuantities.put("MONTAJ_MALZEMESI", 1f);
+        totalQuantities.put("NAKLIYE", 1f);
+
+        List<PriceList> priceList = priceListRepository.findAll();
+        Map<String, PriceList> priceMap = priceList.stream()
+                .collect(Collectors.toMap(PriceList::getValue, p -> p));
+
+        List<DtoQuoteItem> items = new ArrayList<>();
+        float subtotal = 0f;
+
+        for (Map.Entry<String, Float> entry : totalQuantities.entrySet()) {
+            Float quantity = entry.getValue();
+            if (quantity != null && quantity > 0) {
+                String productKey = entry.getKey();
+                PriceList price = priceMap.get(productKey);
+
+                if (price != null) {
+                    Float lineTotal = quantity * price.getPrice();
+                    subtotal += lineTotal;
+
+                    items.add(DtoQuoteItem.builder()
+                            .productName(productKey)
+                            .quantity(quantity)
+                            .unit(price.getUnit())
+                            .unitPrice(price.getPrice())
+                            .totalPrice(lineTotal)
+                            .build());
+                }
+            }
+        }
+
+        float kdvRate = 18f;
+        float kdvAmount = subtotal * (kdvRate / 100f);
+        float total = subtotal + kdvAmount;
+
+        String customerName = job.getCustomer() != null
+                ? job.getCustomer().getFirstName() + " " + job.getCustomer().getLastName()
+                : "Müşteri Bilgisi Yok";
+
+        return DtoJobQuote.builder()
+                .jobId(jobId)
+                .jobName(job.getJobName())
+                .customerName(customerName)
+                .items(items)
+                .subtotal(subtotal)
+                .kdvRate(kdvRate)
+                .kdvAmount(kdvAmount)
+                .total(total)
+                .quoteDate(LocalDate.now().toString())
+                .build();
     }
 }

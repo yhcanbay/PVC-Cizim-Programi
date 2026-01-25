@@ -2,6 +2,7 @@ package com.yhcanbay.PvcApp.controller.impl;
 
 import com.yhcanbay.PvcApp.controller.IPvcMeasureController;
 import com.yhcanbay.PvcApp.dto.DtoCalculatingResult;
+import com.yhcanbay.PvcApp.dto.DtoJobQuote;
 import com.yhcanbay.PvcApp.dto.DtoPvcMeasure;
 import com.yhcanbay.PvcApp.service.IPvcMeasureService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,5 +46,10 @@ public class PvcMeasureControllerImpl implements IPvcMeasureController {
     @Override
     public DtoCalculatingResult calculateMeasure(Long id) {
         return pvcMeasureService.calculatePvcMeasure(id);
+    }
+
+    @Override
+    public DtoJobQuote calculateJobQuote(Long jobId) {
+        return pvcMeasureService.calculateJobQuote(jobId);
     }
 }

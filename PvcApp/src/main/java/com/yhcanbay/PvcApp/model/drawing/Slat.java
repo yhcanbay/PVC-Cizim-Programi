@@ -49,13 +49,36 @@ public class Slat implements IObject {
         Direction directionEnum = getDirectionEnum();
 
         if (directionEnum == Direction.YATAY) {
-            amount = ((float) width) / 100;
+            // Convert mm to meters: 1500mm = 1.5m
+            amount = ((float) width) / 1000;
         } else if (directionEnum == Direction.DIKEY) {
-            amount = ((float) height) / 100;
+            // Convert mm to meters: 1200mm = 1.2m
+            amount = ((float) height) / 1000;
         }
 
-        dtoCalculatingResult.setDOGRAMA_PROFILI(
-                dtoCalculatingResult.getDOGRAMA_PROFILI() + amount);
+        // Slat is always part of frame profile
+        // Use profile type from parent Frame context
+        String profileType = dtoCalculatingResult.getCurrentProfileType();
+
+        if (profileType != null) {
+            switch (profileType) {
+                case "WIN60":
+                    dtoCalculatingResult.setWIN60(dtoCalculatingResult.getWIN60() + amount);
+                    break;
+                case "WIN70":
+                    dtoCalculatingResult.setWIN70(dtoCalculatingResult.getWIN70() + amount);
+                    break;
+                case "SURME":
+                    dtoCalculatingResult.setSURME(dtoCalculatingResult.getSURME() + amount);
+                    break;
+                default:
+                    dtoCalculatingResult.setWIN60(dtoCalculatingResult.getWIN60() + amount);
+                    break;
+            }
+        } else {
+            // Fallback to WIN60
+            dtoCalculatingResult.setWIN60(dtoCalculatingResult.getWIN60() + amount);
+        }
 
         dtoCalculatingResult = part1.hesapla(dtoCalculatingResult);
         dtoCalculatingResult = part2.hesapla(dtoCalculatingResult);

@@ -1,6 +1,7 @@
 package com.yhcanbay.PvcApp.controller;
 
 import com.yhcanbay.PvcApp.dto.DtoCalculatingResult;
+import com.yhcanbay.PvcApp.dto.DtoJobQuote;
 import com.yhcanbay.PvcApp.dto.DtoPvcMeasure;
 
 import org.springframework.web.bind.annotation.*;
@@ -26,4 +27,7 @@ public interface IPvcMeasureController {
 
     @GetMapping("/calculate/{id}")
     DtoCalculatingResult calculateMeasure(@PathVariable(name = "id") Long id);
+
+    @GetMapping("/calculate-job/{jobId}")
+    DtoJobQuote calculateJobQuote(@PathVariable(name = "jobId") Long jobId);
 }

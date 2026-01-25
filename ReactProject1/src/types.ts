@@ -122,6 +122,26 @@ export interface DtoPriceList {
     companyUserId?: number;
 }
 
+export interface DtoQuoteItem {
+    productName: string;
+    quantity: number;
+    unit: string;
+    unitPrice: number;
+    totalPrice: number;
+}
+
+export interface DtoJobQuote {
+    jobId: number;
+    jobName: string;
+    customerName: string;
+    items: DtoQuoteItem[];
+    subtotal: number;
+    kdvRate: number;
+    kdvAmount: number;
+    total: number;
+    quoteDate: string;
+}
+
 /**
  * Sash - Window sash/wing
  * Kanat - Pencere kanadı
