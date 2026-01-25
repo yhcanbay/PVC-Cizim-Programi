@@ -16,6 +16,6 @@ import com.yhcanbay.PvcApp.dto.DtoCalculatingResult;
 })
 public interface IObject {
 
-    DtoCalculatingResult hesapla(DtoCalculatingResult list);
+    DtoCalculatingResult hesapla(DtoCalculatingResult dtoCalculatingResult);
 
 }

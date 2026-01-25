@@ -118,12 +118,12 @@ export function CustomerListPage() {
                     <h1 style={{ fontSize: '32px', fontWeight: '700', color: 'var(--text-main)', margin: 0 }}>Dashboard</h1>
                     <p style={{ color: 'var(--text-secondary)', marginTop: '5px' }}>Müşteri ve iş takibi</p>
                 </div>
-                {activeTab === 'CUSTOMER' && (
+                <div style={{ display: 'flex', gap: '12px' }}>
                     <button
-                        onClick={() => setShowNewCustomerModal(true)}
+                        onClick={() => navigate('/price-list')}
                         style={{
                             padding: '12px 24px',
-                            backgroundColor: 'var(--success-color)',
+                            backgroundColor: 'var(--primary-color)',
                             color: 'white',
                             border: 'none',
                             borderRadius: '8px',
@@ -133,9 +133,27 @@ export function CustomerListPage() {
                             transition: 'all 0.2s'
                         }}
                     >
-                        + Yeni Müşteri
+                        💰 Fiyat Listesi
                     </button>
-                )}
+                    {activeTab === 'CUSTOMER' && (
+                        <button
+                            onClick={() => setShowNewCustomerModal(true)}
+                            style={{
+                                padding: '12px 24px',
+                                backgroundColor: 'var(--success-color)',
+                                color: 'white',
+                                border: 'none',
+                                borderRadius: '8px',
+                                cursor: 'pointer',
+                                fontWeight: '600',
+                                boxShadow: 'var(--shadow-sm)',
+                                transition: 'all 0.2s'
+                            }}
+                        >
+                            + Yeni Müşteri
+                        </button>
+                    )}
+                </div>
             </div>
 
             <div style={{ backgroundColor: 'var(--card-bg)', padding: '6px', borderRadius: '12px', display: 'inline-flex', gap: '5px', boxShadow: 'var(--shadow-sm)', marginBottom: '30px' }}>

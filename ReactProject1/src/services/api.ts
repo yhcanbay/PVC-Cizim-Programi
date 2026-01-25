@@ -40,3 +40,8 @@ export const CompanyInformationService = {
     getAll: () => api.get('/company-information/getAll'),
     save: (data: any) => api.post('/company-information/save', data),
 };
+
+export const PriceListService = {
+    getAll: () => api.get('/priceList/getAll'),
+    update: (value: string, data: any) => api.put(`/priceList/update/${value}`, data),
+};

@@ -27,9 +27,7 @@ public class Filling implements IObject {
     private int height;
 
     @Override
-    public DtoCalculatingResult hesapla(DtoCalculatingResult list) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'hesapla'");
+    public DtoCalculatingResult hesapla(DtoCalculatingResult dtoCalculatingResult) {
+        return dtoCalculatingResult;
     }
-
 }

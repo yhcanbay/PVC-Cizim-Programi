@@ -1,5 +1,4 @@
 
-
 /**
  * Base interface for all drawable components (Composite Pattern)
  * Tüm çizilebilir bileşenler için temel interface (Composite Pattern)
@@ -114,6 +113,13 @@ export interface DtoPvcMeasure extends DtoMeasure {
     boy: number;
     drawingData?: string;
     miktar: number;
+}
+
+export interface DtoPriceList {
+    value: string;
+    price: number;
+    unit: string;
+    companyUserId?: number;
 }
 
 /**

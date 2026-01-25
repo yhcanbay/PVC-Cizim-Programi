@@ -11,45 +11,45 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class DtoCalculatingResult {
 
-    private float    DOGRAMA_PROFILI;
+    private float DOGRAMA_PROFILI;
 
-    private float   CIFT_ACILIM_AKSESUARI;
+    private float CIFT_ACILIM_AKSESUARI;
 
-    private float   KAPI_PROFILI;
+    private float KAPI_PROFILI;
 
-    private float   KILITLI_KAPI_KILIDI;
+    private float KILITLI_KAPI_KILIDI;
 
-    private float   BALKON_KILIDI;
+    private float BALKON_KILIDI;
 
-    private float   WC_KILIDI;
+    private float WC_KILIDI;
 
-    private float  IC_KAPI_KILIDI;
+    private float IC_KAPI_KILIDI;
 
-    private float  VASISTAS_AKSESUARI;
+    private float VASISTAS_AKSESUARI;
 
-    private float   TEK_CAM;
+    private float TEK_CAM;
 
-    private float   CIFT_CAM;
+    private float CIFT_CAM;
 
-    private float  TEK_ACILIM_ISPANYOLET;
+    private float TEK_ACILIM_ISPANYOLET;
 
-    private float  ISI_CAM;
+    private float ISI_CAM;
 
-    private float  BUZLU_ISI_CAM;
+    private float BUZLU_ISI_CAM;
 
-    private float  BUZLU_TEK_CAM;
+    private float BUZLU_TEK_CAM;
 
-    private float  LAMBIRI;
+    private float LAMBIRI;
 
-    private float  MONTAJ_MALZEMESI;
+    private float MONTAJ_MALZEMESI;
 
-    private float  SINERJI;
+    private float SINERJI;
 
-    private float  SIVA_TAMIRI;
+    private float SIVA_TAMIRI;
 
-    private float  BUZLU_CIFT_CAM;
+    private float BUZLU_CIFT_CAM;
 
-    private float  MERMER;
+    private float MERMER;
 
     private float NAKLIYE;
 }

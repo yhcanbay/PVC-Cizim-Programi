@@ -23,6 +23,8 @@ public class PriceList {
 
     private float price;
 
+    private String unit;
+
     @ManyToOne
     @JoinColumn(name = "company_user_id")
     private CompanyUser companyUser;

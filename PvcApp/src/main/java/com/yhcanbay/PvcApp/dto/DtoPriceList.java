@@ -12,5 +12,6 @@ import lombok.NoArgsConstructor;
 public class DtoPriceList {
     private String value;
     private float price;
+    private String unit;
     private Long companyUserId;
 }

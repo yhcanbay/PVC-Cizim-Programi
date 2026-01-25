@@ -1,7 +1,7 @@
 package com.yhcanbay.PvcApp.controller;
 
+import com.yhcanbay.PvcApp.dto.DtoCalculatingResult;
 import com.yhcanbay.PvcApp.dto.DtoPvcMeasure;
-import com.yhcanbay.PvcApp.model.drawing.Frame;
 
 import org.springframework.web.bind.annotation.*;
 
@@ -25,5 +25,5 @@ public interface IPvcMeasureController {
     DtoPvcMeasure updatePvcMeasure(@PathVariable(name = "id") Long id, @RequestBody DtoPvcMeasure dtoPvcMeasure);
 
     @GetMapping("/calculate/{id}")
-    Frame calculateMeasure(@PathVariable(name = "id") Long id);
+    DtoCalculatingResult calculateMeasure(@PathVariable(name = "id") Long id);
 }

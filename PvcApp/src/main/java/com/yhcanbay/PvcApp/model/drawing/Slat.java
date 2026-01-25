@@ -1,10 +1,9 @@
 package com.yhcanbay.PvcApp.model.drawing;
 
-import java.util.List;
-
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.yhcanbay.PvcApp.dto.DtoCalculatingResult;
+import com.yhcanbay.PvcApp.model.drawing.enums.Direction;
 import com.yhcanbay.PvcApp.repository.PriceListRepository;
 
 import lombok.Builder;
@@ -15,7 +14,7 @@ import lombok.extern.jackson.Jacksonized;
 @Builder
 @Jacksonized
 @JsonIgnoreProperties(ignoreUnknown = true)
-public class Slat implements IObject {// Kayıt
+public class Slat implements IObject {
 
     @JsonProperty("tip")
     private String type;
@@ -27,7 +26,7 @@ public class Slat implements IObject {// Kayıt
     private int height;
 
     @JsonProperty("oran")
-    private float ratio; // oran
+    private float ratio;
 
     @JsonProperty("splitOffset")
     private int splitOffset;
@@ -44,10 +43,35 @@ public class Slat implements IObject {// Kayıt
     private PriceListRepository priceListRepository;
 
     @Override
-    public DtoCalculatingResult hesapla(DtoCalculatingResult list) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'hesapla'");
+    public DtoCalculatingResult hesapla(DtoCalculatingResult dtoCalculatingResult) {
+        float amount = 0;
+
+        Direction directionEnum = getDirectionEnum();
+
+        if (directionEnum == Direction.YATAY) {
+            amount = ((float) width) / 100;
+        } else if (directionEnum == Direction.DIKEY) {
+            amount = ((float) height) / 100;
+        }
+
+        dtoCalculatingResult.setDOGRAMA_PROFILI(
+                dtoCalculatingResult.getDOGRAMA_PROFILI() + amount);
+
+        dtoCalculatingResult = part1.hesapla(dtoCalculatingResult);
+        dtoCalculatingResult = part2.hesapla(dtoCalculatingResult);
+
+        return dtoCalculatingResult;
     }
 
-    
+    private Direction getDirectionEnum() {
+        if (direction == null || direction.isEmpty()) {
+            return null;
+        }
+
+        try {
+            return Direction.valueOf(direction);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
 }

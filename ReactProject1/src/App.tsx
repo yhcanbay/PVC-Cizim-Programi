@@ -3,6 +3,7 @@ import { CustomerListPage } from './pages/CustomerListPage';
 import { CustomerDetailPage } from './pages/CustomerDetailPage';
 import { JobDetailPage } from './pages/JobDetailPage';
 import { DrawingPage } from './pages/DrawingPage';
+import { PriceListPage } from './pages/PriceListPage';
 
 function App() {
     return (
@@ -12,6 +13,7 @@ function App() {
                 <Route path="/customer/:id" element={<CustomerDetailPage />} />
                 <Route path="/job/:id" element={<JobDetailPage />} />
                 <Route path="/drawing/:jobId/:measureId?" element={<DrawingPage />} />
+                <Route path="/price-list" element={<PriceListPage />} />
             </Routes>
         </Router>
     );

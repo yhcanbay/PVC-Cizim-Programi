@@ -33,6 +33,7 @@ public class PriceListAdapter implements IBasicAdapter<PriceList, DtoPriceList> 
         return DtoPriceList.builder()
                 .value(entity.getValue())
                 .price(entity.getPrice())
+                .unit(entity.getUnit())
                 .companyUserId(entity.getCompanyUser() != null ? entity.getCompanyUser().getCompanyUserId() : null)
                 .build();
     }
@@ -45,6 +46,7 @@ public class PriceListAdapter implements IBasicAdapter<PriceList, DtoPriceList> 
         PriceList entity = new PriceList();
         entity.setValue(dto.getValue());
         entity.setPrice(dto.getPrice());
+        entity.setUnit(dto.getUnit());
         if (dto.getCompanyUserId() != null) {
             CompanyUser companyUser = new CompanyUser();
             companyUser.setCompanyUserId(dto.getCompanyUserId());
@@ -62,6 +64,7 @@ public class PriceListAdapter implements IBasicAdapter<PriceList, DtoPriceList> 
         if (dto.getPrice() != 0.0f) {
             entity.setPrice(dto.getPrice());
         }
+        Optional.ofNullable(dto.getUnit()).ifPresent(entity::setUnit);
         if (dto.getCompanyUserId() != null) {
             CompanyUser companyUser = new CompanyUser();
             companyUser.setCompanyUserId(dto.getCompanyUserId());
