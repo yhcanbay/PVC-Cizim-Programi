@@ -1,25 +1,20 @@
 package com.yhcanbay.PvcApp.model.drawing;
 
+import java.util.List;
+
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.annotation.JsonSubTypes;
-import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import com.yhcanbay.PvcApp.dto.DtoCalculatingResult;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import lombok.experimental.SuperBuilder;
 
 @Data
-@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.EXISTING_PROPERTY, property = "kanatTipi", visible = true)
-@JsonSubTypes({
-        @JsonSubTypes.Type(value = WindowSash.class, name = "PENCERE"),
-        @JsonSubTypes.Type(value = DoorSash.class, name = "KAPI")
-})
 @JsonIgnoreProperties(ignoreUnknown = true)
-public abstract class Sash implements IObject { // Kanat
+public class Sash implements IObject { // Kanat
 
     @JsonProperty("tip")
     private String type;
@@ -31,8 +26,22 @@ public abstract class Sash implements IObject { // Kanat
     private int height;
 
     @JsonProperty("kanatTipi")
-    private String sashType;
+    private String sashType; // "PENCERE" or "KAPI"
+
+    @JsonProperty("pencereAcilimTipi")
+    private String windowOpeningType; // Only for PENCERE type
+
+    @JsonProperty("kapiAcilimTipi")
+    private String doorOpeningType; // Only for KAPI type
 
     @JsonProperty("icerik")
     private IObject contents;
+
+    @Override
+    public DtoCalculatingResult hesapla(DtoCalculatingResult list) {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'hesapla'");
+    }
+
+    
 }

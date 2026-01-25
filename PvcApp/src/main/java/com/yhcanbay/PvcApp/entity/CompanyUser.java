@@ -30,6 +30,9 @@ public class CompanyUser {
     @OneToOne(mappedBy = "companyUser")
     private CompanyInformation companyInformation;
 
+    @OneToMany(mappedBy = "companyUser")
+    private List<PriceList> priceLists;
+
     private String userName;
 
     private String password;

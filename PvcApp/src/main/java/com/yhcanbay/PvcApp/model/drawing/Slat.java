@@ -1,7 +1,12 @@
 package com.yhcanbay.PvcApp.model.drawing;
 
+import java.util.List;
+
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.yhcanbay.PvcApp.dto.DtoCalculatingResult;
+import com.yhcanbay.PvcApp.repository.PriceListRepository;
+
 import lombok.Builder;
 import lombok.Data;
 import lombok.extern.jackson.Jacksonized;
@@ -35,4 +40,14 @@ public class Slat implements IObject {// Kayıt
 
     @JsonProperty("parca2")
     private IObject part2;
+
+    private PriceListRepository priceListRepository;
+
+    @Override
+    public DtoCalculatingResult hesapla(DtoCalculatingResult list) {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'hesapla'");
+    }
+
+    
 }

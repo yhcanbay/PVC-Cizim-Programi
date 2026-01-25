@@ -1,8 +1,11 @@
 package com.yhcanbay.PvcApp.service.impl;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yhcanbay.PvcApp.adapter.PvcMeasureAdapter;
 import com.yhcanbay.PvcApp.dto.DtoPvcMeasure;
 import com.yhcanbay.PvcApp.entity.PvcMeasure;
+import com.yhcanbay.PvcApp.model.drawing.Frame;
 import com.yhcanbay.PvcApp.repository.JobRepository;
 import com.yhcanbay.PvcApp.repository.PvcMeasureRepository;
 import com.yhcanbay.PvcApp.service.IPvcMeasureService;
@@ -89,6 +92,35 @@ public class PvcMeasureServiceImpl implements IPvcMeasureService {
 
             PvcMeasure updatedEntity = pvcMeasureRepository.save(entity);
             return adapter.toDto(updatedEntity);
+        }
+        return null;
+    }
+
+    @Override
+    public Frame calculatePvcMeasure(Long id) {
+        Optional<PvcMeasure> optional =  pvcMeasureRepository.findById(id);
+
+        if(optional.isEmpty()){
+            throw new IllegalArgumentException();
+        }
+
+        PvcMeasure pvcMeasure = optional.get();
+
+        ObjectMapper objectMapper = new ObjectMapper();
+
+        String text = pvcMeasure.getDrawingData();
+
+        try {
+            Frame frame = objectMapper.readValue(text, Frame.class);
+            
+            System.out.println(frame.getProfileSeries());
+
+            System.out.println(frame.getContents());
+            
+            return frame;
+        } catch (JsonProcessingException e) {
+            // TODO Auto-generated catch block
+            e.printStackTrace();
         }
         return null;
     }
