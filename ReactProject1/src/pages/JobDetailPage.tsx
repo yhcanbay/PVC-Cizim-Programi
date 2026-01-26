@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { JobService, MeasureService } from '../services/api';
+import { JobService, MeasureService, PriceListService } from '../services/api';
 import { DtoJob, DtoMeasure, DtoJobQuote } from '../types';
 import { QuoteDocument } from '../components/QuoteDocument';
 
@@ -14,8 +14,11 @@ export function JobDetailPage() {
     const [includeDrawings, setIncludeDrawings] = useState(false);
     const [includeMermer, setIncludeMermer] = useState(false);
     const [includeSivaTamiri, setIncludeSivaTamiri] = useState(false);
+    const [mermerQuantity, setMermerQuantity] = useState<number>(0);
+    const [sivaTamiriQuantity, setSivaTamiriQuantity] = useState<number>(0);
     const [quote, setQuote] = useState<DtoJobQuote | null>(null);
     const [loadingQuote, setLoadingQuote] = useState(false);
+    const [priceList, setPriceList] = useState<any[]>([]);
 
     useEffect(() => {
         if (id) {
@@ -26,14 +29,14 @@ export function JobDetailPage() {
     const loadData = async (jobId: number) => {
         setLoading(true);
         try {
-            // Backend lacks distinct getById, so reusing getAll + find for Job details as established earlier
-            // Wait, we DID add getById to JobService in Step 215. Let's use it!
             const jobResponse = await JobService.getById(jobId);
             setJob(jobResponse.data);
 
-            // Fetch measures by Job ID
             const measureResponse = await MeasureService.getByJobId(jobId);
             setMeasures(measureResponse.data);
+
+            const priceResponse = await PriceListService.getAll();
+            setPriceList(priceResponse.data);
         } catch (error) {
             console.error("Error loading job details:", error);
         } finally {
@@ -59,7 +62,78 @@ export function JobDetailPage() {
         setLoadingQuote(true);
         try {
             const response = await MeasureService.calculateJobQuote(job.jobId);
-            setQuote(response.data);
+            const generatedQuote: DtoJobQuote = { ...response.data };
+
+            // Map prices from priceList to the items (Backend returns quantities, Frontend applies prices)
+            let items = generatedQuote.items.map(item => {
+                const priceObj = priceList.find(p => p.value === item.productName);
+                const unitPrice = priceObj ? priceObj.price : 0;
+                return {
+                    ...item,
+                    unitPrice: unitPrice,
+                    totalPrice: item.quantity * unitPrice
+                };
+            });
+
+            // Handle Mermer Injection
+            if (includeMermer && mermerQuantity > 0) {
+                const mermerPriceObj = priceList.find(p => p.value === 'MERMER');
+                const mermerUnitPrice = mermerPriceObj ? mermerPriceObj.price : 0;
+
+                const existingIndex = items.findIndex(i => i.productName === 'MERMER');
+                if (existingIndex >= 0) {
+                    const item = { ...items[existingIndex] };
+                    item.quantity += mermerQuantity;
+                    item.unitPrice = mermerUnitPrice; // Update price just in case
+                    item.totalPrice = item.quantity * item.unitPrice;
+                    items[existingIndex] = item;
+                } else {
+                    items.push({
+                        productName: 'MERMER',
+                        quantity: mermerQuantity,
+                        unit: 'm²',
+                        unitPrice: mermerUnitPrice,
+                        totalPrice: mermerQuantity * mermerUnitPrice
+                    });
+                }
+            }
+
+            // Handle Sıva Tamiri Injection
+            if (includeSivaTamiri && sivaTamiriQuantity > 0) {
+                const sivaPriceObj = priceList.find(p => p.value === 'SIVA_TAMIRI');
+                const sivaUnitPrice = sivaPriceObj ? sivaPriceObj.price : 0;
+
+                const existingIndex = items.findIndex(i => i.productName === 'SIVA_TAMIRI');
+                if (existingIndex >= 0) {
+                    const item = { ...items[existingIndex] };
+                    item.quantity += sivaTamiriQuantity;
+                    item.unitPrice = sivaUnitPrice; // Update price just in case
+                    item.totalPrice = item.quantity * item.unitPrice;
+                    items[existingIndex] = item;
+                } else {
+                    items.push({
+                        productName: 'SIVA_TAMIRI',
+                        quantity: sivaTamiriQuantity,
+                        unit: 'm²',
+                        unitPrice: sivaUnitPrice,
+                        totalPrice: sivaTamiriQuantity * sivaUnitPrice
+                    });
+                }
+            }
+
+            // Recalculate Totals
+            const newSubtotal = items.reduce((sum, i) => sum + i.totalPrice, 0);
+            const kdvRate = 20;
+            const newKdvAmount = newSubtotal * (kdvRate / 100);
+            const newTotal = newSubtotal + newKdvAmount;
+
+            generatedQuote.items = items;
+            generatedQuote.subtotal = newSubtotal;
+            generatedQuote.kdvRate = kdvRate;
+            generatedQuote.kdvAmount = newKdvAmount;
+            generatedQuote.total = newTotal;
+
+            setQuote(generatedQuote);
             setShowQuoteModal(false);
         } catch (error) {
             console.error("Error generating quote:", error);
@@ -300,103 +374,145 @@ export function JobDetailPage() {
             </div>
 
             {/* Modal: Çizim seçimi */}
-            {showQuoteModal && (
-                <div style={{
-                    position: 'fixed',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    zIndex: 1000
-                }}>
+            {
+                showQuoteModal && (
                     <div style={{
-                        backgroundColor: 'white',
-                        padding: '30px',
-                        borderRadius: '16px',
-                        boxShadow: 'var(--shadow-lg)',
-                        maxWidth: '500px',
-                        width: '90%'
+                        position: 'fixed',
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        zIndex: 1000
                     }}>
-                        <h2 style={{ marginTop: 0, marginBottom: '20px' }}>Fiyat Teklifi Oluştur</h2>
-                        <p style={{ marginBottom: '20px', color: 'var(--text-secondary)' }}>
-                            Teklife eklemek istediğiniz opsiyonları seçin:
-                        </p>
+                        <div style={{
+                            backgroundColor: 'white',
+                            padding: '30px',
+                            borderRadius: '16px',
+                            boxShadow: 'var(--shadow-lg)',
+                            maxWidth: '500px',
+                            width: '90%'
+                        }}>
+                            <h2 style={{ marginTop: 0, marginBottom: '20px' }}>Fiyat Teklifi Oluştur</h2>
+                            <p style={{ marginBottom: '20px', color: 'var(--text-secondary)' }}>
+                                Teklife eklemek istediğiniz opsiyonları seçin:
+                            </p>
 
-                        <label style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '15px', cursor: 'pointer' }}>
-                            <input
-                                type="checkbox"
-                                checked={includeDrawings}
-                                onChange={(e) => setIncludeDrawings(e.target.checked)}
-                                style={{ width: '18px', height: '18px', cursor: 'pointer' }}
-                            />
-                            <span style={{ fontSize: '16px' }}>Çizim görsellerini ekle (yakında)</span>
-                        </label>
+                            <div style={{ marginBottom: '15px' }}>
+                                <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', marginBottom: includeSivaTamiri ? '10px' : '0' }}>
+                                    <input
+                                        type="checkbox"
+                                        checked={includeSivaTamiri}
+                                        onChange={(e) => setIncludeSivaTamiri(e.target.checked)}
+                                        style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+                                    />
+                                    <span style={{ fontSize: '16px' }}>Sıva Tamiri ekle</span>
+                                </label>
+                                {includeSivaTamiri && (
+                                    <div style={{ marginLeft: '28px' }}>
+                                        <input
+                                            type="number"
+                                            placeholder="Miktar (m²)"
+                                            value={sivaTamiriQuantity || ''}
+                                            onChange={(e) => setSivaTamiriQuantity(Number(e.target.value))}
+                                            style={{
+                                                padding: '8px',
+                                                borderRadius: '6px',
+                                                border: '1px solid #ccc',
+                                                width: '100px'
+                                            }}
+                                        />
+                                        <span style={{ marginLeft: '8px', color: '#666' }}>m²</span>
+                                    </div>
+                                )}
+                            </div>
 
-                        <label style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '15px', cursor: 'pointer' }}>
-                            <input
-                                type="checkbox"
-                                checked={includeMermer}
-                                onChange={(e) => setIncludeMermer(e.target.checked)}
-                                style={{ width: '18px', height: '18px', cursor: 'pointer' }}
-                            />
-                            <span style={{ fontSize: '16px' }}>Mermer ekle</span>
-                        </label>
+                            <div style={{ marginBottom: '15px' }}>
+                                <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', marginBottom: includeMermer ? '10px' : '0' }}>
+                                    <input
+                                        type="checkbox"
+                                        checked={includeMermer}
+                                        onChange={(e) => setIncludeMermer(e.target.checked)}
+                                        style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+                                    />
+                                    <span style={{ fontSize: '16px' }}>Mermer ekle</span>
+                                </label>
+                                {includeMermer && (
+                                    <div style={{ marginLeft: '28px' }}>
+                                        <input
+                                            type="number"
+                                            placeholder="Miktar (m²)"
+                                            value={mermerQuantity || ''}
+                                            onChange={(e) => setMermerQuantity(Number(e.target.value))}
+                                            style={{
+                                                padding: '8px',
+                                                borderRadius: '6px',
+                                                border: '1px solid #ccc',
+                                                width: '100px'
+                                            }}
+                                        />
+                                        <span style={{ marginLeft: '8px', color: '#666' }}>m²</span>
+                                    </div>
+                                )}
+                            </div>
 
-                        <label style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '25px', cursor: 'pointer' }}>
-                            <input
-                                type="checkbox"
-                                checked={includeSivaTamiri}
-                                onChange={(e) => setIncludeSivaTamiri(e.target.checked)}
-                                style={{ width: '18px', height: '18px', cursor: 'pointer' }}
-                            />
-                            <span style={{ fontSize: '16px' }}>Sıva Tamiri ekle</span>
-                        </label>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '25px', cursor: 'pointer' }}>
+                                <input
+                                    type="checkbox"
+                                    checked={includeDrawings}
+                                    onChange={(e) => setIncludeDrawings(e.target.checked)}
+                                    style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+                                />
+                                <span style={{ fontSize: '16px' }}>Çizim görsellerini ekle (yakında)</span>
+                            </label>
 
-                        <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
-                            <button
-                                onClick={() => setShowQuoteModal(false)}
-                                style={{
-                                    padding: '10px 20px',
-                                    backgroundColor: 'transparent',
-                                    color: 'var(--text-secondary)',
-                                    border: '1px solid var(--border-color)',
-                                    borderRadius: '8px',
-                                    cursor: 'pointer',
-                                    fontWeight: '600'
-                                }}
-                            >
-                                İptal
-                            </button>
-                            <button
-                                onClick={handleGenerateQuote}
-                                disabled={loadingQuote}
-                                style={{
-                                    padding: '10px 24px',
-                                    backgroundColor: loadingQuote ? '#ccc' : 'var(--primary-color)',
-                                    color: 'white',
-                                    border: 'none',
-                                    borderRadius: '8px',
-                                    cursor: loadingQuote ? 'not-allowed' : 'pointer',
-                                    fontWeight: '600'
-                                }}
-                            >
-                                {loadingQuote ? 'Hazırlanıyor...' : 'Devam Et'}
-                            </button>
+                            <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+                                <button
+                                    onClick={() => setShowQuoteModal(false)}
+                                    style={{
+                                        padding: '10px 20px',
+                                        backgroundColor: 'transparent',
+                                        color: 'var(--text-secondary)',
+                                        border: '1px solid var(--border-color)',
+                                        borderRadius: '8px',
+                                        cursor: 'pointer',
+                                        fontWeight: '600'
+                                    }}
+                                >
+                                    İptal
+                                </button>
+                                <button
+                                    onClick={handleGenerateQuote}
+                                    disabled={loadingQuote}
+                                    style={{
+                                        padding: '10px 24px',
+                                        backgroundColor: loadingQuote ? '#ccc' : 'var(--primary-color)',
+                                        color: 'white',
+                                        border: 'none',
+                                        borderRadius: '8px',
+                                        cursor: loadingQuote ? 'not-allowed' : 'pointer',
+                                        fontWeight: '600'
+                                    }}
+                                >
+                                    {loadingQuote ? 'Hazırlanıyor...' : 'Devam Et'}
+                                </button>
+                            </div>
                         </div>
                     </div>
-                </div>
-            )}
+                )
+            }
 
             {/* Quote Display */}
-            {quote && (
-                <div style={{ marginTop: '40px' }}>
-                    <QuoteDocument quote={quote} includeDrawings={includeDrawings} />
-                </div>
-            )}
-        </div>
+            {
+                quote && (
+                    <div style={{ marginTop: '40px' }}>
+                        <QuoteDocument quote={quote} includeDrawings={includeDrawings} />
+                    </div>
+                )
+            }
+        </div >
     );
 }

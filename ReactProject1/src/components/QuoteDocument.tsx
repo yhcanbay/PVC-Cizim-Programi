@@ -17,6 +17,17 @@ export function QuoteDocument({ quote, includeDrawings }: QuoteDocumentProps) {
 
     const getProductDisplayName = (value: string): string => {
         const nameMap: { [key: string]: string } = {
+            // Color-based Profiles
+            'WIN60_BEYAZ': 'WİN60 PROFİLİ (BEYAZ)',
+            'WIN60_KAHVERENGI': 'WİN60 PROFİLİ (KAHVERENGİ)',
+            'WIN60_ANTRASIT': 'WİN60 PROFİLİ (ANTRASİT)',
+            'WIN70_BEYAZ': 'WİN70 PROFİLİ (BEYAZ)',
+            'WIN70_KAHVERENGI': 'WİN70 PROFİLİ (KAHVERENGİ)',
+            'WIN70_ANTRASIT': 'WİN70 PROFİLİ (ANTRASİT)',
+            'SURME_BEYAZ': 'SÜRMELİ PROFİL (BEYAZ)',
+            'SURME_KAHVERENGI': 'SÜRMELİ PROFİL (KAHVERENGİ)',
+            'SURME_ANTRASIT': 'SÜRMELİ PROFİL (ANTRASİT)',
+            // Other products
             'DOGRAMA_PROFILI': 'DOĞRAMA PROFİLİ',
             'CIFT_ACILIM_AKSESUARI': 'ÇİFT AÇILIM AKSESUARI',
             'KAPI_PROFILI': 'KAPI PROFİLİ',

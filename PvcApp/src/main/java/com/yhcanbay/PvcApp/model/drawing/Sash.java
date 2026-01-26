@@ -2,6 +2,7 @@ package com.yhcanbay.PvcApp.model.drawing;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.yhcanbay.PvcApp.dto.DtoCalculatingResult;
 import com.yhcanbay.PvcApp.model.drawing.enums.DoorOpeningType;
 import com.yhcanbay.PvcApp.model.drawing.enums.SashType;
@@ -32,7 +33,8 @@ public class Sash implements IObject {
     @JsonProperty("pencereAcilimTipi")
     private String windowOpeningType;
 
-    @JsonProperty("kapiAcilimTipi")
+    @JsonProperty("kapiAcilimTipi") // Legacy
+    @JsonAlias("kapiTipi") // Frontend uses this
     private String doorOpeningType;
 
     @JsonProperty("icerik")
@@ -78,28 +80,53 @@ public class Sash implements IObject {
         }
 
         // Add wing profile for windows: perimeter in meters
-        // Use profile type from parent Frame context
+        // Use profile type and color from parent Frame context
         float wingPerimeter = (width * 2 + height * 2) / 1000f;
         String profileType = dtoCalculatingResult.getCurrentProfileType();
+        String profileColor = dtoCalculatingResult.getCurrentProfileColor();
 
-        if (profileType != null) {
-            switch (profileType) {
-                case "WIN60":
-                    dtoCalculatingResult.setWIN60(dtoCalculatingResult.getWIN60() + wingPerimeter);
+        if (profileType != null && profileColor != null) {
+            String coloredKey = profileType + "_" + profileColor;
+
+            switch (coloredKey) {
+                case "WIN60_BEYAZ":
+                    dtoCalculatingResult.setWIN60_BEYAZ(dtoCalculatingResult.getWIN60_BEYAZ() + wingPerimeter);
                     break;
-                case "WIN70":
-                    dtoCalculatingResult.setWIN70(dtoCalculatingResult.getWIN70() + wingPerimeter);
+                case "WIN60_KAHVERENGI":
+                    dtoCalculatingResult
+                            .setWIN60_KAHVERENGI(dtoCalculatingResult.getWIN60_KAHVERENGI() + wingPerimeter);
                     break;
-                case "SURME":
-                    dtoCalculatingResult.setSURME(dtoCalculatingResult.getSURME() + wingPerimeter);
+                case "WIN60_ANTRASIT":
+                    dtoCalculatingResult.setWIN60_ANTRASIT(dtoCalculatingResult.getWIN60_ANTRASIT() + wingPerimeter);
+                    break;
+                case "WIN70_BEYAZ":
+                    dtoCalculatingResult.setWIN70_BEYAZ(dtoCalculatingResult.getWIN70_BEYAZ() + wingPerimeter);
+                    break;
+                case "WIN70_KAHVERENGI":
+                    dtoCalculatingResult
+                            .setWIN70_KAHVERENGI(dtoCalculatingResult.getWIN70_KAHVERENGI() + wingPerimeter);
+                    break;
+                case "WIN70_ANTRASIT":
+                    dtoCalculatingResult.setWIN70_ANTRASIT(dtoCalculatingResult.getWIN70_ANTRASIT() + wingPerimeter);
+                    break;
+                case "SURME_BEYAZ":
+                    dtoCalculatingResult.setSURME_BEYAZ(dtoCalculatingResult.getSURME_BEYAZ() + wingPerimeter);
+                    break;
+                case "SURME_KAHVERENGI":
+                    dtoCalculatingResult
+                            .setSURME_KAHVERENGI(dtoCalculatingResult.getSURME_KAHVERENGI() + wingPerimeter);
+                    break;
+                case "SURME_ANTRASIT":
+                    dtoCalculatingResult.setSURME_ANTRASIT(dtoCalculatingResult.getSURME_ANTRASIT() + wingPerimeter);
                     break;
                 default:
-                    dtoCalculatingResult.setWIN60(dtoCalculatingResult.getWIN60() + wingPerimeter);
+                    // Unknown combination, default to WIN60_BEYAZ
+                    dtoCalculatingResult.setWIN60_BEYAZ(dtoCalculatingResult.getWIN60_BEYAZ() + wingPerimeter);
                     break;
             }
         } else {
-            // Fallback to WIN60
-            dtoCalculatingResult.setWIN60(dtoCalculatingResult.getWIN60() + wingPerimeter);
+            // Fallback to WIN60_BEYAZ if context is missing
+            dtoCalculatingResult.setWIN60_BEYAZ(dtoCalculatingResult.getWIN60_BEYAZ() + wingPerimeter);
         }
 
         return dtoCalculatingResult;

@@ -46,22 +46,46 @@ public class Frame implements IObject {
         // Map frontend profile series to backend types
         // Using profileSeries (profilSerisi) as requested by user
         String profileToUse = mapProfileSeries(profileSeries);
-        dtoCalculatingResult.setCurrentProfileType(profileToUse);
 
-        // Add to appropriate profile type based on profileSeries
-        switch (profileToUse) {
-            case "WIN60":
-                dtoCalculatingResult.setWIN60(dtoCalculatingResult.getWIN60() + framePerimeter);
+        // Set context for child calculations (Sash, Slat, etc.)
+        dtoCalculatingResult.setCurrentProfileType(profileToUse);
+        dtoCalculatingResult.setCurrentProfileColor(profileColor != null ? profileColor : "BEYAZ");
+
+        // Build color-based key: "WIN60_BEYAZ", "WIN70_KAHVERENGI", etc.
+        String coloredKey = profileToUse + "_" + dtoCalculatingResult.getCurrentProfileColor();
+
+        // Add frame perimeter to appropriate color-based profile field
+        switch (coloredKey) {
+            case "WIN60_BEYAZ":
+                dtoCalculatingResult.setWIN60_BEYAZ(dtoCalculatingResult.getWIN60_BEYAZ() + framePerimeter);
                 break;
-            case "WIN70":
-                dtoCalculatingResult.setWIN70(dtoCalculatingResult.getWIN70() + framePerimeter);
+            case "WIN60_KAHVERENGI":
+                dtoCalculatingResult.setWIN60_KAHVERENGI(dtoCalculatingResult.getWIN60_KAHVERENGI() + framePerimeter);
                 break;
-            case "SURME":
-                dtoCalculatingResult.setSURME(dtoCalculatingResult.getSURME() + framePerimeter);
+            case "WIN60_ANTRASIT":
+                dtoCalculatingResult.setWIN60_ANTRASIT(dtoCalculatingResult.getWIN60_ANTRASIT() + framePerimeter);
+                break;
+            case "WIN70_BEYAZ":
+                dtoCalculatingResult.setWIN70_BEYAZ(dtoCalculatingResult.getWIN70_BEYAZ() + framePerimeter);
+                break;
+            case "WIN70_KAHVERENGI":
+                dtoCalculatingResult.setWIN70_KAHVERENGI(dtoCalculatingResult.getWIN70_KAHVERENGI() + framePerimeter);
+                break;
+            case "WIN70_ANTRASIT":
+                dtoCalculatingResult.setWIN70_ANTRASIT(dtoCalculatingResult.getWIN70_ANTRASIT() + framePerimeter);
+                break;
+            case "SURME_BEYAZ":
+                dtoCalculatingResult.setSURME_BEYAZ(dtoCalculatingResult.getSURME_BEYAZ() + framePerimeter);
+                break;
+            case "SURME_KAHVERENGI":
+                dtoCalculatingResult.setSURME_KAHVERENGI(dtoCalculatingResult.getSURME_KAHVERENGI() + framePerimeter);
+                break;
+            case "SURME_ANTRASIT":
+                dtoCalculatingResult.setSURME_ANTRASIT(dtoCalculatingResult.getSURME_ANTRASIT() + framePerimeter);
                 break;
             default:
-                // Unknown profile type, default to WIN60
-                dtoCalculatingResult.setWIN60(dtoCalculatingResult.getWIN60() + framePerimeter);
+                // Unknown color/profile combination, default to WIN60_BEYAZ
+                dtoCalculatingResult.setWIN60_BEYAZ(dtoCalculatingResult.getWIN60_BEYAZ() + framePerimeter);
                 break;
         }
 

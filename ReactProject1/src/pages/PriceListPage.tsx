@@ -92,6 +92,17 @@ export function PriceListPage() {
 
     const getProductDisplayName = (value: string): string => {
         const nameMap: { [key: string]: string } = {
+            // Color-based Profiles
+            'WIN60_BEYAZ': 'Win60 Profili (Beyaz)',
+            'WIN60_KAHVERENGI': 'Win60 Profili (Kahverengi)',
+            'WIN60_ANTRASIT': 'Win60 Profili (Antrasit)',
+            'WIN70_BEYAZ': 'Win70 Profili (Beyaz)',
+            'WIN70_KAHVERENGI': 'Win70 Profili (Kahverengi)',
+            'WIN70_ANTRASIT': 'Win70 Profili (Antrasit)',
+            'SURME_BEYAZ': 'Sürmeli Profil (Beyaz)',
+            'SURME_KAHVERENGI': 'Sürmeli Profil (Kahverengi)',
+            'SURME_ANTRASIT': 'Sürmeli Profil (Antrasit)',
+            // Other products
             'DOGRAMA_PROFILI': 'Doğrama Profili',
             'CIFT_ACILIM_AKSESUARI': 'Çift Açılım Aksesuarı',
             'KAPI_PROFILI': 'Kapı Profili',

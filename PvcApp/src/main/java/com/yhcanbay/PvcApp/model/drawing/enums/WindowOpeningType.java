@@ -30,6 +30,13 @@ public enum WindowOpeningType {
         public void calculateAccessories(DtoCalculatingResult result) {
             result.setCIFT_ACILIM_AKSESUARI(result.getCIFT_ACILIM_AKSESUARI() + 1);
         }
+    },
+
+    VASISTAS {
+        @Override
+        public void calculateAccessories(DtoCalculatingResult result) {
+            result.setVASISTAS_AKSESUARI(result.getVASISTAS_AKSESUARI() + 1);
+        }
     };
 
     public abstract void calculateAccessories(DtoCalculatingResult result);

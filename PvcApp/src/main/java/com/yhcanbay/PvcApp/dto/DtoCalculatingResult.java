@@ -11,12 +11,18 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class DtoCalculatingResult {
 
-    // Profile types (replacing DOGRAMA_PROFILI)
-    private float WIN60;
+    // Profile types - Color Based (replacing single WIN60, WIN70, SURME)
+    private float WIN60_BEYAZ;
+    private float WIN60_KAHVERENGI;
+    private float WIN60_ANTRASIT;
 
-    private float WIN70;
+    private float WIN70_BEYAZ;
+    private float WIN70_KAHVERENGI;
+    private float WIN70_ANTRASIT;
 
-    private float SURME;
+    private float SURME_BEYAZ;
+    private float SURME_KAHVERENGI;
+    private float SURME_ANTRASIT;
 
     private float CIFT_ACILIM_AKSESUARI;
 
@@ -58,7 +64,8 @@ public class DtoCalculatingResult {
 
     private float NAKLIYE;
 
-    // Transient field for passing profile type context during calculation
+    // Transient fields for passing context during calculation
     // Not included in quote output
-    private transient String currentProfileType;
+    private transient String currentProfileType; // WIN60, WIN70, SURME
+    private transient String currentProfileColor; // BEYAZ, KAHVERENGI, ANTRASIT
 }

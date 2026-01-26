@@ -57,27 +57,48 @@ public class Slat implements IObject {
         }
 
         // Slat is always part of frame profile
-        // Use profile type from parent Frame context
+        // Use profile type and color from parent Frame context
         String profileType = dtoCalculatingResult.getCurrentProfileType();
+        String profileColor = dtoCalculatingResult.getCurrentProfileColor();
 
-        if (profileType != null) {
-            switch (profileType) {
-                case "WIN60":
-                    dtoCalculatingResult.setWIN60(dtoCalculatingResult.getWIN60() + amount);
+        if (profileType != null && profileColor != null) {
+            String coloredKey = profileType + "_" + profileColor;
+
+            switch (coloredKey) {
+                case "WIN60_BEYAZ":
+                    dtoCalculatingResult.setWIN60_BEYAZ(dtoCalculatingResult.getWIN60_BEYAZ() + amount);
                     break;
-                case "WIN70":
-                    dtoCalculatingResult.setWIN70(dtoCalculatingResult.getWIN70() + amount);
+                case "WIN60_KAHVERENGI":
+                    dtoCalculatingResult.setWIN60_KAHVERENGI(dtoCalculatingResult.getWIN60_KAHVERENGI() + amount);
                     break;
-                case "SURME":
-                    dtoCalculatingResult.setSURME(dtoCalculatingResult.getSURME() + amount);
+                case "WIN60_ANTRASIT":
+                    dtoCalculatingResult.setWIN60_ANTRASIT(dtoCalculatingResult.getWIN60_ANTRASIT() + amount);
+                    break;
+                case "WIN70_BEYAZ":
+                    dtoCalculatingResult.setWIN70_BEYAZ(dtoCalculatingResult.getWIN70_BEYAZ() + amount);
+                    break;
+                case "WIN70_KAHVERENGI":
+                    dtoCalculatingResult.setWIN70_KAHVERENGI(dtoCalculatingResult.getWIN70_KAHVERENGI() + amount);
+                    break;
+                case "WIN70_ANTRASIT":
+                    dtoCalculatingResult.setWIN70_ANTRASIT(dtoCalculatingResult.getWIN70_ANTRASIT() + amount);
+                    break;
+                case "SURME_BEYAZ":
+                    dtoCalculatingResult.setSURME_BEYAZ(dtoCalculatingResult.getSURME_BEYAZ() + amount);
+                    break;
+                case "SURME_KAHVERENGI":
+                    dtoCalculatingResult.setSURME_KAHVERENGI(dtoCalculatingResult.getSURME_KAHVERENGI() + amount);
+                    break;
+                case "SURME_ANTRASIT":
+                    dtoCalculatingResult.setSURME_ANTRASIT(dtoCalculatingResult.getSURME_ANTRASIT() + amount);
                     break;
                 default:
-                    dtoCalculatingResult.setWIN60(dtoCalculatingResult.getWIN60() + amount);
+                    dtoCalculatingResult.setWIN60_BEYAZ(dtoCalculatingResult.getWIN60_BEYAZ() + amount);
                     break;
             }
         } else {
-            // Fallback to WIN60
-            dtoCalculatingResult.setWIN60(dtoCalculatingResult.getWIN60() + amount);
+            // Fallback to WIN60_BEYAZ
+            dtoCalculatingResult.setWIN60_BEYAZ(dtoCalculatingResult.getWIN60_BEYAZ() + amount);
         }
 
         dtoCalculatingResult = part1.hesapla(dtoCalculatingResult);

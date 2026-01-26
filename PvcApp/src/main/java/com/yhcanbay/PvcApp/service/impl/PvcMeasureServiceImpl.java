@@ -125,9 +125,17 @@ public class PvcMeasureServiceImpl implements IPvcMeasureService {
             Frame frame = objectMapper.readValue(drawingJson, Frame.class);
 
             DtoCalculatingResult result = DtoCalculatingResult.builder()
-                    .WIN60(0f)
-                    .WIN70(0f)
-                    .SURME(0f)
+                    // Color-based profile fields
+                    .WIN60_BEYAZ(0f)
+                    .WIN60_KAHVERENGI(0f)
+                    .WIN60_ANTRASIT(0f)
+                    .WIN70_BEYAZ(0f)
+                    .WIN70_KAHVERENGI(0f)
+                    .WIN70_ANTRASIT(0f)
+                    .SURME_BEYAZ(0f)
+                    .SURME_KAHVERENGI(0f)
+                    .SURME_ANTRASIT(0f)
+                    // Other fields
                     .CIFT_ACILIM_AKSESUARI(0f)
                     .KAPI_PROFILI(0f)
                     .KILITLI_KAPI_KILIDI(0f)
@@ -148,7 +156,9 @@ public class PvcMeasureServiceImpl implements IPvcMeasureService {
                     .BUZLU_CIFT_CAM(0f)
                     .MERMER(0f)
                     .NAKLIYE(0f)
-                    .currentProfileType(null) // Initialize context field
+                    // Context fields
+                    .currentProfileType(null)
+                    .currentProfileColor(null)
                     .build();
 
             result = frame.hesapla(result);
@@ -174,9 +184,16 @@ public class PvcMeasureServiceImpl implements IPvcMeasureService {
         for (PvcMeasure measure : measures) {
             DtoCalculatingResult result = calculatePvcMeasure(measure.getMeasureId());
 
-            totalQuantities.merge("WIN60", result.getWIN60(), Float::sum);
-            totalQuantities.merge("WIN70", result.getWIN70(), Float::sum);
-            totalQuantities.merge("SURME", result.getSURME(), Float::sum);
+            // Color-based profiles
+            totalQuantities.merge("WIN60_BEYAZ", result.getWIN60_BEYAZ(), Float::sum);
+            totalQuantities.merge("WIN60_KAHVERENGI", result.getWIN60_KAHVERENGI(), Float::sum);
+            totalQuantities.merge("WIN60_ANTRASIT", result.getWIN60_ANTRASIT(), Float::sum);
+            totalQuantities.merge("WIN70_BEYAZ", result.getWIN70_BEYAZ(), Float::sum);
+            totalQuantities.merge("WIN70_KAHVERENGI", result.getWIN70_KAHVERENGI(), Float::sum);
+            totalQuantities.merge("WIN70_ANTRASIT", result.getWIN70_ANTRASIT(), Float::sum);
+            totalQuantities.merge("SURME_BEYAZ", result.getSURME_BEYAZ(), Float::sum);
+            totalQuantities.merge("SURME_KAHVERENGI", result.getSURME_KAHVERENGI(), Float::sum);
+            totalQuantities.merge("SURME_ANTRASIT", result.getSURME_ANTRASIT(), Float::sum);
             totalQuantities.merge("CIFT_ACILIM_AKSESUARI", result.getCIFT_ACILIM_AKSESUARI(), Float::sum);
             totalQuantities.merge("KAPI_PROFILI", result.getKAPI_PROFILI(), Float::sum);
             totalQuantities.merge("KILITLI_KAPI_KILIDI", result.getKILITLI_KAPI_KILIDI(), Float::sum);
@@ -209,12 +226,16 @@ public class PvcMeasureServiceImpl implements IPvcMeasureService {
                 .collect(Collectors.toMap(PriceList::getValue, p -> p));
 
         List<DtoQuoteItem> items = new ArrayList<>();
+        // No price calculation on backend anymore, subtotal is 0
         float subtotal = 0f;
 
         // Defined order for the quote items
         List<String> orderedKeys = java.util.Arrays.asList(
-                // Profiles
-                "WIN70", "WIN60", "SURME", "KAPI_PROFILI",
+                // Color-based Profiles
+                "WIN70_BEYAZ", "WIN70_KAHVERENGI", "WIN70_ANTRASIT",
+                "WIN60_BEYAZ", "WIN60_KAHVERENGI", "WIN60_ANTRASIT",
+                "SURME_BEYAZ", "SURME_KAHVERENGI", "SURME_ANTRASIT",
+                "KAPI_PROFILI",
                 // Accessories
                 "TEK_ACILIM_ISPANYOLET", "CIFT_ACILIM_AKSESUARI", "VASISTAS_AKSESUARI",
                 "KILITLI_KAPI_KILIDI", "WC_KILIDI", "BALKON_KILIDI", "IC_KAPI_KILIDI",
@@ -228,25 +249,22 @@ public class PvcMeasureServiceImpl implements IPvcMeasureService {
             Float quantity = totalQuantities.get(productKey);
             if (quantity != null && quantity > 0) {
                 PriceList price = priceMap.get(productKey);
+                String unit = (price != null) ? price.getUnit() : "adet"; // Default unit if not found
 
-                if (price != null) {
-                    Float lineTotal = quantity * price.getPrice();
-                    subtotal += lineTotal;
-
-                    items.add(DtoQuoteItem.builder()
-                            .productName(productKey)
-                            .quantity(quantity)
-                            .unit(price.getUnit())
-                            .unitPrice(price.getPrice())
-                            .totalPrice(lineTotal)
-                            .build());
-                }
+                // Backend only sends quantity and unit. Prices are handled by frontend.
+                items.add(DtoQuoteItem.builder()
+                        .productName(productKey)
+                        .quantity(quantity)
+                        .unit(unit)
+                        .unitPrice(0f)
+                        .totalPrice(0f)
+                        .build());
             }
         }
 
         float kdvRate = 20f;
-        float kdvAmount = subtotal * (kdvRate / 100f);
-        float total = subtotal + kdvAmount;
+        float kdvAmount = 0f;
+        float total = 0f;
 
         String customerName = job.getCustomer() != null
                 ? job.getCustomer().getFirstName() + " " + job.getCustomer().getLastName()
