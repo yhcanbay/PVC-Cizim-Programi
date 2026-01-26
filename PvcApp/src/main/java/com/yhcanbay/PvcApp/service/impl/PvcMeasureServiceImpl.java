@@ -192,7 +192,7 @@ public class PvcMeasureServiceImpl implements IPvcMeasureService {
             totalQuantities.merge("BUZLU_TEK_CAM", result.getBUZLU_TEK_CAM(), Float::sum);
             totalQuantities.merge("LAMBIRI", result.getLAMBIRI(), Float::sum);
             totalQuantities.merge("MONTAJ_MALZEMESI", result.getMONTAJ_MALZEMESI(), Float::sum);
-            totalQuantities.merge("SINERJI_CAM", result.getSINERJI_CAM(), Float::sum);
+            totalQuantities.merge("SINERJI", result.getSINERJI_CAM(), Float::sum);
             totalQuantities.merge("SIVA_TAMIRI", result.getSIVA_TAMIRI(), Float::sum);
             totalQuantities.merge("BUZLU_CIFT_CAM", result.getBUZLU_CIFT_CAM(), Float::sum);
             totalQuantities.merge("MERMER", result.getMERMER(), Float::sum);
@@ -211,10 +211,22 @@ public class PvcMeasureServiceImpl implements IPvcMeasureService {
         List<DtoQuoteItem> items = new ArrayList<>();
         float subtotal = 0f;
 
-        for (Map.Entry<String, Float> entry : totalQuantities.entrySet()) {
-            Float quantity = entry.getValue();
+        // Defined order for the quote items
+        List<String> orderedKeys = java.util.Arrays.asList(
+                // Profiles
+                "WIN70", "WIN60", "SURME", "KAPI_PROFILI",
+                // Accessories
+                "TEK_ACILIM_ISPANYOLET", "CIFT_ACILIM_AKSESUARI", "VASISTAS_AKSESUARI",
+                "KILITLI_KAPI_KILIDI", "WC_KILIDI", "BALKON_KILIDI", "IC_KAPI_KILIDI",
+                // Glasses
+                "ISI_CAM", "SINERJI", "CIFT_CAM", "TEK_CAM",
+                "BUZLU_ISI_CAM", "BUZLU_CIFT_CAM", "BUZLU_TEK_CAM", "SINERJI_CAM", "LAMBIRI",
+                // Services/Other
+                "MONTAJ_MALZEMESI", "NAKLIYE", "SIVA_TAMIRI", "MERMER");
+
+        for (String productKey : orderedKeys) {
+            Float quantity = totalQuantities.get(productKey);
             if (quantity != null && quantity > 0) {
-                String productKey = entry.getKey();
                 PriceList price = priceMap.get(productKey);
 
                 if (price != null) {
@@ -232,7 +244,7 @@ public class PvcMeasureServiceImpl implements IPvcMeasureService {
             }
         }
 
-        float kdvRate = 18f;
+        float kdvRate = 20f;
         float kdvAmount = subtotal * (kdvRate / 100f);
         float total = subtotal + kdvAmount;
 

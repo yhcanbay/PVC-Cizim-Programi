@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { useReactToPrint } from 'react-to-print';
 import { DtoJobQuote } from '../types';
 
@@ -11,7 +11,8 @@ export function QuoteDocument({ quote, includeDrawings }: QuoteDocumentProps) {
     const componentRef = useRef<HTMLDivElement>(null);
 
     const handlePrint = useReactToPrint({
-        content: () => componentRef.current,
+        contentRef: componentRef,
+        documentTitle: `Teklif_${quote.customerName.replace(/\s+/g, '_')}_${quote.jobName.replace(/\s+/g, '_')}`,
     });
 
     const getProductDisplayName = (value: string): string => {
@@ -57,12 +58,66 @@ export function QuoteDocument({ quote, includeDrawings }: QuoteDocumentProps) {
         });
     };
 
+    const CURRENT_KDV_RATE = 20;
+
+    const [items, setItems] = useState(quote.items);
+    const [subtotal, setSubtotal] = useState(quote.subtotal);
+    const [kdvAmount, setKdvAmount] = useState(quote.subtotal * (CURRENT_KDV_RATE / 100)); // Calculate based on new rate
+    const [total, setTotal] = useState(quote.subtotal * (1 + CURRENT_KDV_RATE / 100)); // Calculate based on new rate
+
+    // Use effect to sync if quote changes, but re-apply 20% rule
+    useEffect(() => {
+        setItems(quote.items);
+        const newSub = quote.items.reduce((acc, item) => acc + item.totalPrice, 0); // Recalculate subtotal from items to be sure
+        const newKdv = newSub * (CURRENT_KDV_RATE / 100);
+        setSubtotal(newSub);
+        setKdvAmount(newKdv);
+        setTotal(newSub + newKdv);
+    }, [quote]);
+
+    const handleUnitPriceChange = (index: number, newPriceStr: string) => {
+        const newPrice = parseFloat(newPriceStr.replace(',', '.')); // Basic parsing
+        if (isNaN(newPrice)) return;
+
+        const newItems = [...items];
+        const item = { ...newItems[index] };
+        item.unitPrice = newPrice;
+        item.totalPrice = item.quantity * newPrice;
+        newItems[index] = item;
+
+        // Recalculate totals
+        const newSubtotal = newItems.reduce((sum, i) => sum + i.totalPrice, 0);
+        const newKdvAmount = newSubtotal * (CURRENT_KDV_RATE / 100);
+        const newTotal = newSubtotal + newKdvAmount;
+
+        setItems(newItems);
+        setSubtotal(newSubtotal);
+        setKdvAmount(newKdvAmount);
+        setTotal(newTotal);
+    };
+
+    const handleTotalChange = (newTotalStr: string) => {
+        const newTotal = parseFloat(newTotalStr.replace(',', '.'));
+        if (isNaN(newTotal)) return;
+
+        // Reverse calculate subtotal and tax from the manual total
+        // Total = Subtotal * (1 + rate/100)
+        // Subtotal = Total / (1 + rate/100)
+        const rateFactor = 1 + (CURRENT_KDV_RATE / 100);
+        const newSubtotal = newTotal / rateFactor;
+        const newKdvAmount = newTotal - newSubtotal;
+
+        setTotal(newTotal);
+        setSubtotal(newSubtotal);
+        setKdvAmount(newKdvAmount);
+    };
+
     return (
         <div>
             {/* Print Buton */}
             <div style={{ marginBottom: '20px', textAlign: 'right' }}>
                 <button
-                    onClick={handlePrint}
+                    onClick={() => handlePrint()}
                     style={{
                         padding: '12px 24px',
                         backgroundColor: 'var(--primary-color)',
@@ -117,12 +172,30 @@ export function QuoteDocument({ quote, includeDrawings }: QuoteDocumentProps) {
                         </tr>
                     </thead>
                     <tbody>
-                        {quote.items.map((item, index) => (
+                        {items.map((item, index) => (
                             <tr key={index} style={{ borderBottom: '1px solid #e5e7eb' }}>
                                 <td style={{ padding: '10px 8px' }}>{getProductDisplayName(item.productName)}</td>
                                 <td style={{ padding: '10px 8px', textAlign: 'right' }}>{formatCurrency(item.quantity)}</td>
                                 <td style={{ padding: '10px 8px', textAlign: 'center' }}>{item.unit}</td>
-                                <td style={{ padding: '10px 8px', textAlign: 'right' }}>{formatCurrency(item.unitPrice)} ₺</td>
+                                <td style={{ padding: '10px 8px', textAlign: 'right' }}>
+                                    <input
+                                        type="number"
+                                        step="0.01"
+                                        defaultValue={item.unitPrice}
+                                        onBlur={(e) => handleUnitPriceChange(index, e.target.value)}
+                                        style={{
+                                            width: '80px',
+                                            padding: '4px',
+                                            textAlign: 'right',
+                                            border: '1px solid transparent',
+                                            background: 'transparent',
+                                            fontSize: 'inherit',
+                                            fontFamily: 'inherit'
+                                        }}
+                                        className="editable-input"
+                                    />
+                                    <span style={{ marginLeft: '4px' }}>₺</span>
+                                </td>
                                 <td style={{ padding: '10px 8px', textAlign: 'right', fontWeight: '600' }}>{formatCurrency(item.totalPrice)} ₺</td>
                             </tr>
                         ))}
@@ -133,15 +206,35 @@ export function QuoteDocument({ quote, includeDrawings }: QuoteDocumentProps) {
                 <div style={{ marginTop: '30px', marginLeft: 'auto', width: '300px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #e5e7eb' }}>
                         <span>TOPLAM :</span>
-                        <span style={{ fontWeight: '600' }}>{formatCurrency(quote.subtotal)} ₺</span>
+                        <span style={{ fontWeight: '600' }}>{formatCurrency(subtotal)} ₺</span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #e5e7eb' }}>
-                        <span>KDV % {quote.kdvRate} :</span>
-                        <span style={{ fontWeight: '600' }}>{formatCurrency(quote.kdvAmount)} ₺</span>
+                        <span>KDV % {CURRENT_KDV_RATE} :</span>
+                        <span style={{ fontWeight: '600' }}>{formatCurrency(kdvAmount)} ₺</span>
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0', borderTop: '2px solid #000', marginTop: '5px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0', borderTop: '2px solid #000', marginTop: '5px', alignItems: 'center' }}>
                         <span style={{ fontWeight: 'bold', fontSize: '16px' }}>TUTARI :</span>
-                        <span style={{ fontWeight: 'bold', fontSize: '18px' }}>{formatCurrency(quote.total)} ₺</span>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
+                            <input
+                                type="number"
+                                step="0.01"
+                                key={total} // Force re-render on external update
+                                defaultValue={total.toFixed(2)}
+                                onBlur={(e) => handleTotalChange(e.target.value)}
+                                style={{
+                                    width: '100px',
+                                    padding: '4px',
+                                    textAlign: 'right',
+                                    border: '1px solid transparent',
+                                    background: 'transparent',
+                                    fontSize: '18px',
+                                    fontWeight: 'bold',
+                                    fontFamily: 'inherit'
+                                }}
+                                className="editable-input"
+                            />
+                            <span style={{ fontWeight: 'bold', fontSize: '18px', marginLeft: '4px' }}>₺</span>
+                        </div>
                     </div>
                 </div>
 

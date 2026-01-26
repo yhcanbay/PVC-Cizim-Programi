@@ -42,10 +42,12 @@ public class Filling implements IObject {
                             dtoCalculatingResult.getCIFT_CAM() + glassArea);
                     break;
                 case "ISI_CAM":
+                case "ISICAM":
                     dtoCalculatingResult.setISI_CAM(
                             dtoCalculatingResult.getISI_CAM() + glassArea);
                     break;
                 case "BUZLU_ISI_CAM":
+                case "BUZLU_ISICAM":
                     dtoCalculatingResult.setBUZLU_ISI_CAM(
                             dtoCalculatingResult.getBUZLU_ISI_CAM() + glassArea);
                     break;
@@ -56,6 +58,15 @@ public class Filling implements IObject {
                 case "BUZLU_CIFT_CAM":
                     dtoCalculatingResult.setBUZLU_CIFT_CAM(
                             dtoCalculatingResult.getBUZLU_CIFT_CAM() + glassArea);
+                    break;
+                case "SINERJI_ISICAM":
+                case "SINERJI":
+                    dtoCalculatingResult.setSINERJI_CAM(
+                            dtoCalculatingResult.getSINERJI_CAM() + glassArea);
+                    break;
+                case "LAMBIRI":
+                    dtoCalculatingResult.setLAMBIRI(
+                            dtoCalculatingResult.getLAMBIRI() + glassArea);
                     break;
                 default:
                     // Unknown glass type, ignore
