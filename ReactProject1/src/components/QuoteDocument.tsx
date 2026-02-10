@@ -2,8 +2,7 @@ import { useRef, useState, useEffect } from 'react';
 import { useReactToPrint } from 'react-to-print';
 import { DtoJobQuote, DtoPvcMeasure, Kasa } from '../types';
 import { MeasureService } from '../services/api';
-import { Stage, Layer } from 'react-konva';
-import { WindowRenderer } from './WindowRenderer';
+import { DrawingThumbnail } from './DrawingThumbnail';
 
 interface QuoteDocumentProps {
     quote: DtoJobQuote;
@@ -278,8 +277,8 @@ export function QuoteDocument({ quote, includeDrawings }: QuoteDocumentProps) {
 
                         <div style={{
                             display: 'grid',
-                            gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
-                            gap: '30px',
+                            gridTemplateColumns: 'repeat(3, 1fr)',
+                            gap: '20px',
                             marginTop: '20px'
                         }}>
                             {measures.map((measure, index) => {
@@ -289,10 +288,9 @@ export function QuoteDocument({ quote, includeDrawings }: QuoteDocumentProps) {
 
                                 if (!drawingObj) return null;
 
-                                // Maksimum boyut 250px
                                 const aspectRatio = measure.en / measure.boy;
-                                // Canvas boyutunu hesapla - Max width/height limit
-                                const maxSize = 350; // Thumbnail boyutu artırıldı
+                                const maxSize = 200;
+
                                 let canvasWidth = maxSize;
                                 let canvasHeight = maxSize;
 
@@ -302,67 +300,16 @@ export function QuoteDocument({ quote, includeDrawings }: QuoteDocumentProps) {
                                     canvasWidth = maxSize * aspectRatio;
                                 }
 
-                                // Scale hesapla - %75 zoom efekti (daha büyük görünüm)
-                                const ZOOM_FACTOR = 0.75;
-                                const scale = (canvasWidth / measure.en) * ZOOM_FACTOR;
-
-                                // Icon scale calculation: Inverse of scale to keep icons at 1x visible size (e.g. 20-25px)
-                                // We clamp it at minimum 1 to prevent tiny icons if scale is > 1 (unlikely here but safe)
-                                const iconScale = Math.max(1, 1 / scale);
-
-                                // Ortalamak için offset hesapla
-                                // (1 - ZOOM_FACTOR) / 2 = Kenar boşluk oranı (screen space)
-                                // Bunu local space'e çevirmek için scale'e bölmeliyiz:
-                                // VEYA daha basit: (measure.en * (1 - ZOOM_FACTOR) / 2) değil, çünkü Stage scale ediliyor.
-                                // Doğru formül: measure.en * ((1/ZOOM_FACTOR) - 1) / 2
-                                const offsetFactor = (1 - ZOOM_FACTOR) / (2 * ZOOM_FACTOR);
-                                const offsetX = measure.en * offsetFactor;
-                                const offsetY = measure.boy * offsetFactor;
-
                                 return (
-                                    <div key={measure.measureId} style={{
-                                        border: '1px solid #ddd',
-                                        padding: '15px',
-                                        borderRadius: '8px',
-                                        backgroundColor: '#f9f9f9'
-                                    }}>
-                                        <div style={{
-                                            marginBottom: '10px',
-                                            fontSize: '14px',
-                                            fontWeight: 'bold'
-                                        }}>
-                                            Ölçü #{index + 1}
-                                        </div>
-
-                                        <Stage width={canvasWidth} height={canvasHeight} scaleX={scale} scaleY={scale}>
-                                            <Layer>
-                                                <WindowRenderer
-                                                    parca={drawingObj}
-                                                    position={{
-                                                        x: offsetX,
-                                                        y: offsetY,
-                                                        width: measure.en,
-                                                        height: measure.boy
-                                                    }}
-                                                    profileColor={drawingObj.profilRengi}
-                                                    profileThickness={60}
-                                                    mullionThickness={60}
-                                                    sashThickness={80}
-                                                    iconScale={iconScale}
-                                                />
-                                            </Layer>
-                                        </Stage>
-
-                                        <div style={{
-                                            marginTop: '10px',
-                                            fontSize: '12px',
-                                            color: '#666'
-                                        }}>
-                                            {measure.en} x {measure.boy} mm
-                                            <br />
-                                            Miktar: {measure.miktar}
-                                        </div>
-                                    </div>
+                                    <DrawingThumbnail
+                                        key={measure.measureId}
+                                        drawingObj={drawingObj}
+                                        width={canvasWidth}
+                                        height={canvasHeight}
+                                        measureNumber={index + 1}
+                                        measureWidth={measure.en}
+                                        measureHeight={measure.boy}
+                                    />
                                 );
                             })}
                         </div>

@@ -21,6 +21,8 @@ interface WindowRendererProps {
     iconScale?: number;
     // Sash profile thickness in units (default same as profileThickness or 20)
     sashThickness?: number;
+    // Hide text labels (for PDF/thumbnail rendering)
+    hideLabels?: boolean;
 }
 
 
@@ -82,7 +84,7 @@ const createHollowRectPath = (x: number, y: number, width: number, height: numbe
  */
 export const WindowRenderer: React.FC<WindowRendererProps> = ({
     parca, position, onFillClick, profileColor,
-    profileThickness = 20, mullionThickness = 20, iconScale = 1, sashThickness = 20
+    profileThickness = 20, mullionThickness = 20, iconScale = 1, sashThickness = 20, hideLabels = false
 }) => {
     // scale is unused in implementation as we use Stage scaling,
     // but kept in interface/props for potential future use or consistency
@@ -106,13 +108,13 @@ export const WindowRenderer: React.FC<WindowRendererProps> = ({
     // Render based on component type (Composite Pattern)
     switch (parca.tip) {
         case 'KASA':
-            return renderKasa(parca as Kasa, position, styles, effectiveColor, profileThickness, mullionThickness, onFillClick, iconScale, sashThickness);
+            return renderKasa(parca as Kasa, position, styles, effectiveColor, profileThickness, mullionThickness, onFillClick, iconScale, sashThickness, hideLabels);
 
         case 'KAYIT':
-            return renderKayit(parca as Kayit, position, styles, effectiveColor, profileThickness, mullionThickness, onFillClick, iconScale, sashThickness);
+            return renderKayit(parca as Kayit, position, styles, effectiveColor, profileThickness, mullionThickness, onFillClick, iconScale, sashThickness, hideLabels);
 
         case 'KANAT':
-            return renderKanat(parca as Kanat, position, styles, effectiveColor, profileThickness, mullionThickness, iconScale, sashThickness, onFillClick);
+            return renderKanat(parca as Kanat, position, styles, effectiveColor, profileThickness, mullionThickness, iconScale, sashThickness, onFillClick, hideLabels);
 
         case 'DOLGU':
             return renderDolgu(parca as Dolgu, position, styles, onFillClick);
@@ -125,7 +127,7 @@ export const WindowRenderer: React.FC<WindowRendererProps> = ({
 /**
  * Render Frame (Kasa) with profile borders
  */
-function renderKasa(kasa: Kasa, position: Position, styles: any, color: ProfilRengi, profileThickness: number, mullionThickness: number, onFillClick?: (id: string, x: number, y: number) => void, iconScale: number = 1, sashThickness: number = 20) {
+function renderKasa(kasa: Kasa, position: Position, styles: any, color: ProfilRengi, profileThickness: number, mullionThickness: number, onFillClick?: (id: string, x: number, y: number) => void, iconScale: number = 1, sashThickness: number = 20, hideLabels: boolean = false) {
     const { x, y, width, height } = position;
 
     return (
@@ -141,45 +143,47 @@ function renderKasa(kasa: Kasa, position: Position, styles: any, color: ProfilRe
 
 
             {/* Profile series and type label - tek satırda */}
-            <Text
-                x={x + 5}
-                y={y + 5}
-                text={(() => {
-                    let seriesText = '';
-                    switch (kasa.profilSerisi) {
-                        case 'WINAS_60':
-                            seriesText = 'Winas 60mm';
-                            break;
-                        case 'WINAS_70':
-                            seriesText = 'Winas 70mm';
-                            break;
-                        case 'SURME_SERISI':
-                            seriesText = 'Sürme Serisi';
-                            break;
-                        default:
-                            seriesText = 'Winas 70mm';
-                    }
+            {!hideLabels && (
+                <Text
+                    x={x + 5}
+                    y={y + 5}
+                    text={(() => {
+                        let seriesText = '';
+                        switch (kasa.profilSerisi) {
+                            case 'WINAS_60':
+                                seriesText = 'Winas 60mm';
+                                break;
+                            case 'WINAS_70':
+                                seriesText = 'Winas 70mm';
+                                break;
+                            case 'SURME_SERISI':
+                                seriesText = 'Sürme Serisi';
+                                break;
+                            default:
+                                seriesText = 'Winas 70mm';
+                        }
 
-                    let typeText = '';
-                    switch (kasa.profilTipi) {
-                        case 'L_KASA':
-                            typeText = 'L Kasa';
-                            break;
-                        case 'ORTA_KASA':
-                            typeText = 'Orta Kasa';
-                            break;
-                        case 'PERVAZLI_KASA':
-                            typeText = 'Pervazlı Kasa';
-                            break;
-                        default:
-                            typeText = 'L Kasa';
-                    }
+                        let typeText = '';
+                        switch (kasa.profilTipi) {
+                            case 'L_KASA':
+                                typeText = 'L Kasa';
+                                break;
+                            case 'ORTA_KASA':
+                                typeText = 'Orta Kasa';
+                                break;
+                            case 'PERVAZLI_KASA':
+                                typeText = 'Pervazlı Kasa';
+                                break;
+                            default:
+                                typeText = 'L Kasa';
+                        }
 
-                    return `${seriesText} / ${typeText}`;
-                })()}
-                fontSize={12}
-                fill={styles.TEXT_FILL}
-            />
+                        return `${seriesText} / ${typeText}`;
+                    })()}
+                    fontSize={12}
+                    fill={styles.TEXT_FILL}
+                />
+            )}
 
             {/* Render inner content */}
             <WindowRenderer
@@ -197,6 +201,7 @@ function renderKasa(kasa: Kasa, position: Position, styles: any, color: ProfilRe
 
                 iconScale={iconScale}
                 sashThickness={sashThickness}
+                hideLabels={hideLabels}
             />
         </Group>
     );
@@ -205,7 +210,7 @@ function renderKasa(kasa: Kasa, position: Position, styles: any, color: ProfilRe
 /**
  * Render Split (Kayıt) - divides area into two parts
  */
-function renderKayit(kayit: Kayit, position: Position, styles: any, color: ProfilRengi, profileThickness: number, mullionThickness: number, onFillClick?: (id: string, x: number, y: number) => void, iconScale: number = 1, sashThickness: number = 20) {
+function renderKayit(kayit: Kayit, position: Position, styles: any, color: ProfilRengi, profileThickness: number, mullionThickness: number, onFillClick?: (id: string, x: number, y: number) => void, iconScale: number = 1, sashThickness: number = 20, hideLabels: boolean = false) {
     const { x, y, width, height } = position;
     const { yon, oran, parca1, parca2, splitOffset } = kayit;
 
@@ -253,6 +258,7 @@ function renderKayit(kayit: Kayit, position: Position, styles: any, color: Profi
                     mullionThickness={mullionThickness}
                     iconScale={iconScale}
                     sashThickness={sashThickness}
+                    hideLabels={hideLabels}
                 />
 
                 {/* Bottom part */}
@@ -270,6 +276,7 @@ function renderKayit(kayit: Kayit, position: Position, styles: any, color: Profi
                     mullionThickness={mullionThickness}
                     iconScale={iconScale}
                     sashThickness={sashThickness}
+                    hideLabels={hideLabels}
                 />
             </Group>
         );
@@ -305,6 +312,7 @@ function renderKayit(kayit: Kayit, position: Position, styles: any, color: Profi
                     mullionThickness={mullionThickness}
                     iconScale={iconScale}
                     sashThickness={sashThickness}
+                    hideLabels={hideLabels}
                 />
 
                 {/* Right part */}
@@ -322,6 +330,7 @@ function renderKayit(kayit: Kayit, position: Position, styles: any, color: Profi
                     mullionThickness={mullionThickness}
                     iconScale={iconScale}
                     sashThickness={sashThickness}
+                    hideLabels={hideLabels}
                 />
             </Group>
         );
@@ -331,7 +340,7 @@ function renderKayit(kayit: Kayit, position: Position, styles: any, color: Profi
 /**
  * Render Sash (Kanat) with opening direction indicator
  */
-function renderKanat(kanat: Kanat, position: Position, styles: any, color: ProfilRengi, profileThickness: number, mullionThickness: number, iconScale: number = 1, sashThickness: number = 20, onFillClick?: (id: string, x: number, y: number) => void) {
+function renderKanat(kanat: Kanat, position: Position, styles: any, color: ProfilRengi, profileThickness: number, mullionThickness: number, iconScale: number = 1, sashThickness: number = 20, onFillClick?: (id: string, x: number, y: number) => void, hideLabels: boolean = false) {
     const { x, y, width, height } = position;
     const { kanatTipi, pencereAcilimTipi, kapiTipi, icerik } = kanat;
 
@@ -395,6 +404,7 @@ function renderKanat(kanat: Kanat, position: Position, styles: any, color: Profi
                 mullionThickness={mullionThickness}
                 iconScale={iconScale}
                 sashThickness={sashThickness}
+                hideLabels={hideLabels}
             />
 
             {/* Opening direction indicator - drawn last to be on top */}
