@@ -1,5 +1,6 @@
 ﻿import { useState, useEffect } from 'react';
 import { Stage, Layer } from 'react-konva';
+import { useTheme } from '../context/ThemeContext';
 import { useNavigate, useParams } from 'react-router-dom';
 import { WindowRenderer } from '../components/WindowRenderer';
 import { LeftSidebar } from '../components/LeftSidebar';
@@ -261,6 +262,16 @@ export function DrawingPage() {
             fetchJobDetails();
         }
     }, [jobId]);
+
+    // Force Light Mode for Drawing Page
+    const { forceLightMode, restoreTheme } = useTheme();
+
+    useEffect(() => {
+        forceLightMode();
+        return () => {
+            restoreTheme();
+        };
+    }, []);
 
     // Check if dimensions are stored
     const storedDimensions = getStoredDimensions();
@@ -809,115 +820,115 @@ export function DrawingPage() {
 
                 {/* Canvas Container */}
                 <div style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center', overflow: 'auto', padding: '20px', position: 'relative' }}>
-                <div style={{
-                    backgroundColor: 'white',
-                    boxShadow: '0 4px 15px rgba(0,0,0,0.1)',
-                    borderRadius: '4px',
-                    padding: '10px', // Padding around stage
-                    transform: 'scale(1)', // Just to create a stacking context
-                    transformOrigin: 'center'
-                }}>
-                    <Stage
-                        width={stageDimensions.width * zoomLevel}
-                        height={stageDimensions.height * zoomLevel}
-                        scale={{ x: zoomLevel, y: zoomLevel }}
-                        onClick={handleStageClick}
-                        onTap={handleStageClick}
-                    >
-                        <DimensionArrows
-                            key={windowData ? JSON.stringify(windowData) : 'no-data'}
-                            windowWidth={windowDimensions.width}
-                            windowHeight={windowDimensions.height}
-                            canvasWidth={canvasDimensions.width}
-                            canvasHeight={canvasDimensions.height}
-                            offsetX={stageDimensions.offsetX}
-                            offsetY={stageDimensions.offsetY}
-                            windowData={windowData}
-                        />
-
-                        <Layer>
-                            <WindowRenderer
-                                parca={windowData}
-                                position={{
-                                    x: stageDimensions.offsetX,
-                                    y: stageDimensions.offsetY,
-                                    width: canvasDimensions.width,
-                                    height: canvasDimensions.height
-                                }}
-                                onFillClick={handleFillClick}
-                                profileColor={windowData.profilRengi}
+                    <div style={{
+                        backgroundColor: 'white',
+                        boxShadow: '0 4px 15px rgba(0,0,0,0.1)',
+                        borderRadius: '4px',
+                        padding: '10px', // Padding around stage
+                        transform: 'scale(1)', // Just to create a stacking context
+                        transformOrigin: 'center'
+                    }}>
+                        <Stage
+                            width={stageDimensions.width * zoomLevel}
+                            height={stageDimensions.height * zoomLevel}
+                            scale={{ x: zoomLevel, y: zoomLevel }}
+                            onClick={handleStageClick}
+                            onTap={handleStageClick}
+                        >
+                            <DimensionArrows
+                                key={windowData ? JSON.stringify(windowData) : 'no-data'}
+                                windowWidth={windowDimensions.width}
+                                windowHeight={windowDimensions.height}
+                                canvasWidth={canvasDimensions.width}
+                                canvasHeight={canvasDimensions.height}
+                                offsetX={stageDimensions.offsetX}
+                                offsetY={stageDimensions.offsetY}
+                                windowData={windowData}
                             />
-                            {selectedArea && (
-                                // Highlight rect logic could be improved here but simple visual feedback from selecting is often enough if panel changes
-                                // Or implement a simple overlay rect
+
+                            <Layer>
                                 <WindowRenderer
-                                    parca={{ ...windowData, tip: 'DOLGU', dolguTipi: 'BOS', id: 'highlight' } as any}
+                                    parca={windowData}
                                     position={{
-                                        x: stageDimensions.offsetX, // Need logic to map selectedArea to Stage coords
-                                        // Since we use recursive renderer, getting absolute Screen Pos is hard without context.
-                                        // For now, let's skip the Highlight Overlay or keep existing logic if any
+                                        x: stageDimensions.offsetX,
                                         y: stageDimensions.offsetY,
-                                        width: 0,
-                                        height: 0
+                                        width: canvasDimensions.width,
+                                        height: canvasDimensions.height
                                     }}
-                                    // Actually the renderer handles rendering recursively.
-                                    // To highlight, we might need a separate mechanism or just rely on the Panel showing "Selected Area" info.
-                                    onFillClick={() => { }}
+                                    onFillClick={handleFillClick}
                                     profileColor={windowData.profilRengi}
                                 />
-                            )}
-                        </Layer>
-                    </Stage>
+                                {selectedArea && (
+                                    // Highlight rect logic could be improved here but simple visual feedback from selecting is often enough if panel changes
+                                    // Or implement a simple overlay rect
+                                    <WindowRenderer
+                                        parca={{ ...windowData, tip: 'DOLGU', dolguTipi: 'BOS', id: 'highlight' } as any}
+                                        position={{
+                                            x: stageDimensions.offsetX, // Need logic to map selectedArea to Stage coords
+                                            // Since we use recursive renderer, getting absolute Screen Pos is hard without context.
+                                            // For now, let's skip the Highlight Overlay or keep existing logic if any
+                                            y: stageDimensions.offsetY,
+                                            width: 0,
+                                            height: 0
+                                        }}
+                                        // Actually the renderer handles rendering recursively.
+                                        // To highlight, we might need a separate mechanism or just rely on the Panel showing "Selected Area" info.
+                                        onFillClick={() => { }}
+                                        profileColor={windowData.profilRengi}
+                                    />
+                                )}
+                            </Layer>
+                        </Stage>
+                    </div>
+                </div>
+
+                {/* Zoom Controls (Fixed Position) */}
+                <div style={{
+                    position: 'absolute',
+                    bottom: '20px',
+                    right: '20px',
+                    display: 'flex',
+                    gap: '5px',
+                    backgroundColor: 'white',
+                    padding: '8px',
+                    borderRadius: '8px',
+                    boxShadow: '0 2px 10px rgba(0,0,0,0.1)',
+                    zIndex: 100,
+                    alignItems: 'center'
+                }}>
+                    <button
+                        onClick={() => setZoomLevel(Math.max(0.1, zoomLevel - 0.1))}
+                        style={{ width: '30px', height: '30px', cursor: 'pointer', border: '1px solid #ddd', borderRadius: '4px', backgroundColor: '#f8f9fa', fontSize: '16px' }}
+                    >-</button>
+                    <span style={{ minWidth: '50px', textAlign: 'center', fontWeight: 'bold', color: '#333' }}>{Math.round(zoomLevel * 100)}%</span>
+                    <button
+                        onClick={() => setZoomLevel(zoomLevel + 0.1)}
+                        style={{ width: '30px', height: '30px', cursor: 'pointer', border: '1px solid #ddd', borderRadius: '4px', backgroundColor: '#f8f9fa', fontSize: '16px' }}
+                    >+</button>
+                    <button
+                        onClick={() => setZoomLevel(1)}
+                        style={{ marginLeft: '5px', padding: '0 10px', height: '30px', cursor: 'pointer', border: '1px solid #ddd', borderRadius: '4px', backgroundColor: '#e9ecef', fontSize: '12px' }}
+                    >Reset</button>
                 </div>
             </div>
 
-            {/* Zoom Controls (Fixed Position) */}
-            <div style={{
-                position: 'absolute',
-                bottom: '20px',
-                right: '20px',
-                display: 'flex',
-                gap: '5px',
-                backgroundColor: 'white',
-                padding: '8px',
-                borderRadius: '8px',
-                boxShadow: '0 2px 10px rgba(0,0,0,0.1)',
-                zIndex: 100,
-                alignItems: 'center'
-            }}>
-                <button
-                    onClick={() => setZoomLevel(Math.max(0.1, zoomLevel - 0.1))}
-                    style={{ width: '30px', height: '30px', cursor: 'pointer', border: '1px solid #ddd', borderRadius: '4px', backgroundColor: '#f8f9fa', fontSize: '16px' }}
-                >-</button>
-                <span style={{ minWidth: '50px', textAlign: 'center', fontWeight: 'bold', color: '#333' }}>{Math.round(zoomLevel * 100)}%</span>
-                <button
-                    onClick={() => setZoomLevel(zoomLevel + 0.1)}
-                    style={{ width: '30px', height: '30px', cursor: 'pointer', border: '1px solid #ddd', borderRadius: '4px', backgroundColor: '#f8f9fa', fontSize: '16px' }}
-                >+</button>
-                <button
-                    onClick={() => setZoomLevel(1)}
-                    style={{ marginLeft: '5px', padding: '0 10px', height: '30px', cursor: 'pointer', border: '1px solid #ddd', borderRadius: '4px', backgroundColor: '#e9ecef', fontSize: '12px' }}
-                >Reset</button>
-            </div>
-        </div>
-
-            {/* Right Control Panel */ }
-    <RightSidePanel
-        selectedArea={selectedArea}
-        selectedComponentType={getSelectedComponentType()}
-        splitState={splitModal}
-        kanatState={kanatModal}
-        dolguState={dolguModal}
-        onActionSelect={handleActionSelect}
-        onSplitSubmit={splitModal.direction === 'YATAY' ? handleYatayBolSubmit : handleDikeyBolSubmit}
-        onKanatSubmit={handleKanatSubmit}
-        onDolguSubmit={handleDolguSubmit}
-        onCancel={() => {
-            setSplitModal({ ...splitModal, visible: false });
-            setKanatModal({ ...kanatModal, visible: false, targetId: null, kanatTipi: 'PENCERE' });
-            setDolguModal({ ...dolguModal, visible: false, targetId: null });
-        }}
-    />
+            {/* Right Control Panel */}
+            <RightSidePanel
+                selectedArea={selectedArea}
+                selectedComponentType={getSelectedComponentType()}
+                splitState={splitModal}
+                kanatState={kanatModal}
+                dolguState={dolguModal}
+                onActionSelect={handleActionSelect}
+                onSplitSubmit={splitModal.direction === 'YATAY' ? handleYatayBolSubmit : handleDikeyBolSubmit}
+                onKanatSubmit={handleKanatSubmit}
+                onDolguSubmit={handleDolguSubmit}
+                onCancel={() => {
+                    setSplitModal({ ...splitModal, visible: false });
+                    setKanatModal({ ...kanatModal, visible: false, targetId: null, kanatTipi: 'PENCERE' });
+                    setDolguModal({ ...dolguModal, visible: false, targetId: null });
+                }}
+            />
         </div >
     );
 }

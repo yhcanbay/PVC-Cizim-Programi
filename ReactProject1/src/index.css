@@ -24,11 +24,35 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  /* Dark Mode Palette */
+  --bg-color-dark: #111827;
+  --card-bg-dark: #1f2937;
+  --text-main-dark: #f9fafb;
+  --text-secondary-dark: #9ca3af;
+  --border-color-dark: #374151;
 }
+
+body.dark-mode {
+  --primary-color: #3b82f6;
+  /* Slightly lighter blue for dark mode */
+  --primary-hover: #60a5fa;
+  --bg-color: var(--bg-color-dark);
+  --card-bg: var(--card-bg-dark);
+  --text-main: var(--text-main-dark);
+  --text-secondary: var(--text-secondary-dark);
+  --border-color: var(--border-color-dark);
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
+
+  background-color: var(--bg-color);
+  color: var(--text-main);
+}
+
 
 body {
   margin: 0;
-  display: block; /* Changed from flex/place-items:center to block for normal flow */
+  display: block;
+  /* Changed from flex/place-items:center to block for normal flow */
   min-width: 320px;
   min-height: 100vh;
   background-color: var(--bg-color);

@@ -148,7 +148,7 @@ export function PriceListPage() {
                     transition: 'all 0.2s'
                 }}
                 onMouseEnter={(e) => {
-                    if (!isActive) e.currentTarget.style.backgroundColor = '#f3f4f6';
+                    if (!isActive) e.currentTarget.style.backgroundColor = 'var(--bg-color)';
                 }}
                 onMouseLeave={(e) => {
                     if (!isActive) e.currentTarget.style.backgroundColor = 'transparent';
@@ -234,7 +234,7 @@ export function PriceListPage() {
                 <div style={{ backgroundColor: 'var(--card-bg)', borderRadius: '12px', boxShadow: 'var(--shadow-sm)', overflow: 'hidden', border: '1px solid var(--border-color)' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                         <thead>
-                            <tr style={{ backgroundColor: '#f3f4f6' }}>
+                            <tr style={{ backgroundColor: 'var(--bg-color)' }}>
                                 <th style={{ padding: '16px 24px', textAlign: 'left', borderBottom: '2px solid var(--border-color)' }}>
                                     <SortButton column="name" label="Ürün Adı" />
                                 </th>
@@ -254,7 +254,7 @@ export function PriceListPage() {
                                     <tr
                                         key={item.value}
                                         style={{
-                                            backgroundColor: isEditing ? '#fef3c7' : isEven ? 'white' : '#f9fafb',
+                                            backgroundColor: isEditing ? 'rgba(253, 230, 138, 0.2)' : isEven ? 'var(--card-bg)' : 'var(--bg-color)',
                                             transition: 'background-color 0.2s'
                                         }}
                                     >
@@ -262,7 +262,7 @@ export function PriceListPage() {
                                             {getProductDisplayName(item.value)}
                                         </td>
                                         <td style={{ padding: '16px 24px', borderBottom: '1px solid var(--border-color)', color: 'var(--text-secondary)' }}>
-                                            <span style={{ padding: '4px 8px', backgroundColor: '#e0e7ff', color: 'var(--primary-color)', borderRadius: '4px', fontSize: '14px', fontWeight: '500' }}>
+                                            <span style={{ padding: '4px 8px', backgroundColor: 'rgba(59, 130, 246, 0.1)', color: 'var(--primary-color)', borderRadius: '4px', fontSize: '14px', fontWeight: '500' }}>
                                                 {item.unit || 'adet'}
                                             </span>
                                         </td>
@@ -281,7 +281,9 @@ export function PriceListPage() {
                                                         fontSize: '16px',
                                                         textAlign: 'right',
                                                         outline: 'none',
-                                                        fontWeight: '600'
+                                                        fontWeight: '600',
+                                                        backgroundColor: 'var(--bg-color)',
+                                                        color: 'var(--text-main)'
                                                     }}
                                                     autoFocus
                                                 />

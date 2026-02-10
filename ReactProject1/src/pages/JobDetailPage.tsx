@@ -269,7 +269,7 @@ export function JobDetailPage() {
                         <div style={{
                             padding: '60px',
                             textAlign: 'center',
-                            backgroundColor: 'white',
+                            backgroundColor: 'var(--card-bg)',
                             borderRadius: '16px',
                             color: 'var(--text-secondary)',
                             border: '2px dashed var(--border-color)',
@@ -301,7 +301,7 @@ export function JobDetailPage() {
                                         e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
                                     }}
                                 >
-                                    <div style={{ padding: '20px', borderBottom: '1px solid var(--border-color)', backgroundColor: '#f9fafb', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <div style={{ padding: '20px', borderBottom: '1px solid var(--border-color)', backgroundColor: 'var(--bg-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                         <span style={{ fontWeight: '600', color: 'var(--text-main)' }}>Ölçü #{measure.measureId}</span>
                                         <button
                                             onClick={() => handleDeleteMeasure(measure.measureId)}
@@ -389,7 +389,7 @@ export function JobDetailPage() {
                         zIndex: 1000
                     }}>
                         <div style={{
-                            backgroundColor: 'white',
+                            backgroundColor: 'var(--card-bg)',
                             padding: '30px',
                             borderRadius: '16px',
                             boxShadow: 'var(--shadow-lg)',

@@ -220,12 +220,12 @@ export function CustomerListPage() {
             )}
 
             {activeTab === 'CUSTOMER' && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '24px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '16px' }}>
                     {customers.map(customer => (
                         <div key={customer.customerId} style={{
                             backgroundColor: 'var(--card-bg)',
                             borderRadius: '12px',
-                            padding: '24px',
+                            padding: '16px',
                             boxShadow: 'var(--shadow-sm)',
                             border: '1px solid var(--border-color)',
                             transition: 'transform 0.2s, box-shadow 0.2s',
@@ -241,14 +241,8 @@ export function CustomerListPage() {
                                 e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
                             }}
                         >
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '16px' }}>
-                                <div style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: '#e0e7ff', color: 'var(--primary-color)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px', fontWeight: 'bold' }}>
-                                    {customer.firstName.charAt(0)}
-                                </div>
-                                <span style={{ fontSize: '12px', padding: '4px 8px', borderRadius: '4px', backgroundColor: '#f3f4f6', color: 'var(--text-secondary)' }}>#{customer.customerId}</span>
-                            </div>
-                            <h3 style={{ margin: '0 0 8px 0', color: 'var(--text-main)', fontSize: '18px' }}>{customer.firstName} {customer.lastName}</h3>
-                            <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <h3 style={{ margin: '0 0 4px 0', color: 'var(--text-main)', fontSize: '16px' }}>{customer.firstName} {customer.lastName}</h3>
+                            <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                                 📞 {customer.phoneNumber}
                             </p>
                         </div>
@@ -257,12 +251,12 @@ export function CustomerListPage() {
             )}
 
             {activeTab === 'JOB' && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '24px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '16px' }}>
                     {jobs.map(job => (
                         <div key={job.jobId} style={{
                             backgroundColor: 'var(--card-bg)',
                             borderRadius: '12px',
-                            padding: '24px',
+                            padding: '16px',
                             boxShadow: 'var(--shadow-sm)',
                             border: '1px solid var(--border-color)',
                             transition: 'transform 0.2s, box-shadow 0.2s',
@@ -278,24 +272,20 @@ export function CustomerListPage() {
                                 e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
                             }}
                         >
-                            <div style={{ marginBottom: '16px' }}>
-                                <h3 style={{ margin: '0 0 8px 0', color: 'var(--text-main)', fontSize: '18px' }}>{job.jobName}</h3>
-                                <p style={{ color: 'var(--text-secondary)', marginBottom: '12px', fontSize: '14px' }}>📍 {job.jobAddress}</p>
+                            <div>
+                                <h3 style={{ margin: '0 0 4px 0', color: 'var(--text-main)', fontSize: '16px' }}>{job.jobName}</h3>
+                                <p style={{ color: 'var(--text-secondary)', marginBottom: '8px', fontSize: '13px' }}>📍 {job.jobAddress}</p>
                                 <span style={{
                                     display: 'inline-block',
-                                    padding: '4px 10px',
+                                    padding: '4px 8px',
                                     borderRadius: '20px',
-                                    fontSize: '12px',
+                                    fontSize: '11px',
                                     backgroundColor: '#e0e7ff',
                                     color: 'var(--primary-color)',
                                     fontWeight: '500'
                                 }}>
                                     {job.status || 'DURUM BELİRTİLMEMİŞ'}
                                 </span>
-                            </div>
-                            <div style={{ height: '1px', backgroundColor: 'var(--border-color)', margin: '0 -24px 16px -24px' }}></div>
-                            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                                <span style={{ color: 'var(--primary-color)', fontSize: '14px', fontWeight: '500' }}>Detayları Gör &rarr;</span>
                             </div>
                         </div>
                     ))}
