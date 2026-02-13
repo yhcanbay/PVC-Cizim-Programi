@@ -18,4 +18,5 @@ import lombok.experimental.SuperBuilder;
 public class DtoMeasure {
     private Long measureId;
     private Long jobId;
+    private int quantity;
 }

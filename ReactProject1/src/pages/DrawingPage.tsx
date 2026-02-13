@@ -324,7 +324,7 @@ export function DrawingPage() {
                 en: windowDimensions.width,
                 boy: windowDimensions.height,
                 drawingData: JSON.stringify(windowData),
-                miktar: 1 // Default quantity
+                quantity: 1 // Default quantity
             };
 
             if (measureId) {

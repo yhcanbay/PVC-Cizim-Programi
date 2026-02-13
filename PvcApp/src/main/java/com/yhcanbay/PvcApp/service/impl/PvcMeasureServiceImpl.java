@@ -184,41 +184,59 @@ public class PvcMeasureServiceImpl implements IPvcMeasureService {
         for (PvcMeasure measure : measures) {
             DtoCalculatingResult result = calculatePvcMeasure(measure.getMeasureId());
 
-            // Color-based profiles
-            totalQuantities.merge("WIN60_BEYAZ", result.getWIN60_BEYAZ(), Float::sum);
-            totalQuantities.merge("WIN60_KAHVERENGI", result.getWIN60_KAHVERENGI(), Float::sum);
-            totalQuantities.merge("WIN60_ANTRASIT", result.getWIN60_ANTRASIT(), Float::sum);
-            totalQuantities.merge("WIN70_BEYAZ", result.getWIN70_BEYAZ(), Float::sum);
-            totalQuantities.merge("WIN70_KAHVERENGI", result.getWIN70_KAHVERENGI(), Float::sum);
-            totalQuantities.merge("WIN70_ANTRASIT", result.getWIN70_ANTRASIT(), Float::sum);
-            totalQuantities.merge("SURME_BEYAZ", result.getSURME_BEYAZ(), Float::sum);
-            totalQuantities.merge("SURME_KAHVERENGI", result.getSURME_KAHVERENGI(), Float::sum);
-            totalQuantities.merge("SURME_ANTRASIT", result.getSURME_ANTRASIT(), Float::sum);
-            totalQuantities.merge("CIFT_ACILIM_AKSESUARI", result.getCIFT_ACILIM_AKSESUARI(), Float::sum);
-            totalQuantities.merge("KAPI_PROFILI", result.getKAPI_PROFILI(), Float::sum);
-            totalQuantities.merge("KILITLI_KAPI_KILIDI", result.getKILITLI_KAPI_KILIDI(), Float::sum);
-            totalQuantities.merge("BALKON_KILIDI", result.getBALKON_KILIDI(), Float::sum);
-            totalQuantities.merge("WC_KILIDI", result.getWC_KILIDI(), Float::sum);
-            totalQuantities.merge("IC_KAPI_KILIDI", result.getIC_KAPI_KILIDI(), Float::sum);
-            totalQuantities.merge("VASISTAS_AKSESUARI", result.getVASISTAS_AKSESUARI(), Float::sum);
-            totalQuantities.merge("TEK_CAM", result.getTEK_CAM(), Float::sum);
-            totalQuantities.merge("CIFT_CAM", result.getCIFT_CAM(), Float::sum);
-            totalQuantities.merge("TEK_ACILIM_ISPANYOLET", result.getTEK_ACILIM_ISPANYOLET(), Float::sum);
-            totalQuantities.merge("ISI_CAM", result.getISI_CAM(), Float::sum);
-            totalQuantities.merge("BUZLU_ISI_CAM", result.getBUZLU_ISI_CAM(), Float::sum);
-            totalQuantities.merge("BUZLU_TEK_CAM", result.getBUZLU_TEK_CAM(), Float::sum);
-            totalQuantities.merge("LAMBIRI", result.getLAMBIRI(), Float::sum);
-            totalQuantities.merge("MONTAJ_MALZEMESI", result.getMONTAJ_MALZEMESI(), Float::sum);
-            totalQuantities.merge("SINERJI", result.getSINERJI_CAM(), Float::sum);
-            totalQuantities.merge("SIVA_TAMIRI", result.getSIVA_TAMIRI(), Float::sum);
-            totalQuantities.merge("BUZLU_CIFT_CAM", result.getBUZLU_CIFT_CAM(), Float::sum);
-            totalQuantities.merge("MERMER", result.getMERMER(), Float::sum);
-            totalQuantities.merge("NAKLIYE", result.getNAKLIYE(), Float::sum);
+            // Get the quantity multiplier for this measure
+            int quantity = measure.getQuantity();
+
+            // Color-based profiles - multiply by quantity
+            totalQuantities.merge("WIN60_BEYAZ", result.getWIN60_BEYAZ() * quantity, Float::sum);
+            totalQuantities.merge("WIN60_KAHVERENGI", result.getWIN60_KAHVERENGI() * quantity, Float::sum);
+            totalQuantities.merge("WIN60_ANTRASIT", result.getWIN60_ANTRASIT() * quantity, Float::sum);
+            totalQuantities.merge("WIN70_BEYAZ", result.getWIN70_BEYAZ() * quantity, Float::sum);
+            totalQuantities.merge("WIN70_KAHVERENGI", result.getWIN70_KAHVERENGI() * quantity, Float::sum);
+            totalQuantities.merge("WIN70_ANTRASIT", result.getWIN70_ANTRASIT() * quantity, Float::sum);
+            totalQuantities.merge("SURME_BEYAZ", result.getSURME_BEYAZ() * quantity, Float::sum);
+            totalQuantities.merge("SURME_KAHVERENGI", result.getSURME_KAHVERENGI() * quantity, Float::sum);
+            totalQuantities.merge("SURME_ANTRASIT", result.getSURME_ANTRASIT() * quantity, Float::sum);
+            totalQuantities.merge("CIFT_ACILIM_AKSESUARI", result.getCIFT_ACILIM_AKSESUARI() * quantity, Float::sum);
+            totalQuantities.merge("KAPI_PROFILI", result.getKAPI_PROFILI() * quantity, Float::sum);
+            totalQuantities.merge("KILITLI_KAPI_KILIDI", result.getKILITLI_KAPI_KILIDI() * quantity, Float::sum);
+            totalQuantities.merge("BALKON_KILIDI", result.getBALKON_KILIDI() * quantity, Float::sum);
+            totalQuantities.merge("WC_KILIDI", result.getWC_KILIDI() * quantity, Float::sum);
+            totalQuantities.merge("IC_KAPI_KILIDI", result.getIC_KAPI_KILIDI() * quantity, Float::sum);
+            totalQuantities.merge("VASISTAS_AKSESUARI", result.getVASISTAS_AKSESUARI() * quantity, Float::sum);
+            totalQuantities.merge("TEK_CAM", result.getTEK_CAM() * quantity, Float::sum);
+            totalQuantities.merge("CIFT_CAM", result.getCIFT_CAM() * quantity, Float::sum);
+            totalQuantities.merge("TEK_ACILIM_ISPANYOLET", result.getTEK_ACILIM_ISPANYOLET() * quantity, Float::sum);
+            totalQuantities.merge("ISI_CAM", result.getISI_CAM() * quantity, Float::sum);
+            totalQuantities.merge("BUZLU_ISI_CAM", result.getBUZLU_ISI_CAM() * quantity, Float::sum);
+            totalQuantities.merge("BUZLU_TEK_CAM", result.getBUZLU_TEK_CAM() * quantity, Float::sum);
+            totalQuantities.merge("LAMBIRI", result.getLAMBIRI() * quantity, Float::sum);
+            totalQuantities.merge("MONTAJ_MALZEMESI", result.getMONTAJ_MALZEMESI() * quantity, Float::sum);
+            totalQuantities.merge("SINERJI", result.getSINERJI_CAM() * quantity, Float::sum);
+            totalQuantities.merge("SIVA_TAMIRI", result.getSIVA_TAMIRI() * quantity, Float::sum);
+            totalQuantities.merge("BUZLU_CIFT_CAM", result.getBUZLU_CIFT_CAM() * quantity, Float::sum);
+            totalQuantities.merge("MERMER", result.getMERMER() * quantity, Float::sum);
+            totalQuantities.merge("NAKLIYE", result.getNAKLIYE() * quantity, Float::sum);
         }
 
-        // Automatically add MONTAJ_MALZEMESI and NAKLIYE with quantity 1
-        // These are fixed-price items from PriceList
-        totalQuantities.put("MONTAJ_MALZEMESI", 1f);
+        // Calculate total profile length (kasa, kanat, kayit profiles)
+        float totalProfileLength = 0f;
+        totalProfileLength += totalQuantities.getOrDefault("WIN60_BEYAZ", 0f);
+        totalProfileLength += totalQuantities.getOrDefault("WIN60_KAHVERENGI", 0f);
+        totalProfileLength += totalQuantities.getOrDefault("WIN60_ANTRASIT", 0f);
+        totalProfileLength += totalQuantities.getOrDefault("WIN70_BEYAZ", 0f);
+        totalProfileLength += totalQuantities.getOrDefault("WIN70_KAHVERENGI", 0f);
+        totalProfileLength += totalQuantities.getOrDefault("WIN70_ANTRASIT", 0f);
+        totalProfileLength += totalQuantities.getOrDefault("SURME_BEYAZ", 0f);
+        totalProfileLength += totalQuantities.getOrDefault("SURME_KAHVERENGI", 0f);
+        totalProfileLength += totalQuantities.getOrDefault("SURME_ANTRASIT", 0f);
+        totalProfileLength += totalQuantities.getOrDefault("KAPI_PROFILI", 0f);
+
+        // Montaj malzemesi is 1/10th of total profile length, rounded to whole number
+        float montajMalzemesiQuantity = Math.round(totalProfileLength / 10f);
+        totalQuantities.put("MONTAJ_MALZEMESI", montajMalzemesiQuantity);
+
+        // Nakliye remains fixed at 1
         totalQuantities.put("NAKLIYE", 1f);
 
         List<PriceList> priceList = priceListRepository.findAll();

@@ -44,7 +44,7 @@ export function CustomerDetailPage() {
                 jobId: 0,
                 jobName: newJobName,
                 jobAddress: newJobAddress,
-                status: 'ÖLÇÜM BEKLENİYOR',
+                stateName: 'ÖLÇÜM BEKLENİYOR',
                 customerId: customer.customerId
             };
             await JobService.save(newJob);
@@ -80,7 +80,7 @@ export function CustomerDetailPage() {
                     transition: 'all 0.2s',
                     boxShadow: 'var(--shadow-sm)'
                 }}
-                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f9fafb'}
+                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--hover-bg)'}
                 onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'var(--card-bg)'}
             >
                 &larr; Listeye Dön
@@ -196,7 +196,7 @@ export function CustomerDetailPage() {
                                                 fontSize: '11px',
                                                 fontWeight: '600'
                                             }}>
-                                                {job.status || 'DURUMSUZ'}
+                                                {job.stateName || 'DURUMSUZ'}
                                             </span>
                                         </div>
                                         <div style={{ color: 'var(--text-secondary)', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '6px' }}>

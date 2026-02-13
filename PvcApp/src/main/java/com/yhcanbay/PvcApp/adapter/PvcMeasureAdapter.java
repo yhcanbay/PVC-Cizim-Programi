@@ -33,10 +33,10 @@ public class PvcMeasureAdapter implements IBasicAdapter<PvcMeasure, DtoPvcMeasur
         return DtoPvcMeasure.builder()
                 .measureId(entity.getMeasureId())
                 .jobId(jobId)
+                .quantity(entity.getQuantity())
                 .en(entity.getEn())
                 .boy(entity.getBoy())
                 .drawingData(entity.getDrawingData())
-                .miktar(entity.getMiktar())
                 .build();
     }
 
@@ -49,7 +49,7 @@ public class PvcMeasureAdapter implements IBasicAdapter<PvcMeasure, DtoPvcMeasur
         entity.setEn(dto.getEn());
         entity.setBoy(dto.getBoy());
         entity.setDrawingData(dto.getDrawingData());
-        entity.setMiktar(dto.getMiktar());
+        entity.setQuantity(dto.getQuantity());
         return entity;
     }
 
@@ -61,6 +61,6 @@ public class PvcMeasureAdapter implements IBasicAdapter<PvcMeasure, DtoPvcMeasur
         entity.setEn(dto.getEn());
         entity.setBoy(dto.getBoy());
         entity.setDrawingData(dto.getDrawingData());
-        entity.setMiktar(dto.getMiktar());
+        entity.setQuantity(dto.getQuantity());
     }
 }

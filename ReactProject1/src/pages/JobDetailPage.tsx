@@ -19,6 +19,8 @@ export function JobDetailPage() {
     const [quote, setQuote] = useState<DtoJobQuote | null>(null);
     const [loadingQuote, setLoadingQuote] = useState(false);
     const [priceList, setPriceList] = useState<any[]>([]);
+    const [measureQuantities, setMeasureQuantities] = useState<Record<number, number>>({});
+    const [hasQuantityChanges, setHasQuantityChanges] = useState(false);
 
     useEffect(() => {
         if (id) {
@@ -44,6 +46,16 @@ export function JobDetailPage() {
         }
     };
 
+    // Initialize quantities from measures
+    useEffect(() => {
+        const initial: Record<number, number> = {};
+        measures.forEach((m: any) => {
+            initial[m.measureId] = m.quantity || 1;
+        });
+        setMeasureQuantities(initial);
+        setHasQuantityChanges(false);
+    }, [measures]);
+
     const handleDeleteMeasure = async (measureId: number) => {
         if (window.confirm("Bu ölçüyü silmek istediğinize emin misiniz?")) {
             try {
@@ -53,6 +65,43 @@ export function JobDetailPage() {
                 console.error("Error deleting measure:", error);
                 alert("Ölçü silinirken hata oluştu.");
             }
+        }
+    };
+
+    const handleQuantityChange = (measureId: number, delta: number) => {
+        setMeasureQuantities(prev => {
+            const newVal = Math.max(1, (prev[measureId] || 1) + delta);
+            return { ...prev, [measureId]: newVal };
+        });
+        setHasQuantityChanges(true);
+    };
+
+    const handleSaveQuantities = async () => {
+        try {
+            for (const [measureIdStr, quantity] of Object.entries(measureQuantities)) {
+                const measureId = Number(measureIdStr);
+                const measure = measures.find((m: any) => m.measureId === measureId);
+                if (measure && measure.quantity !== quantity) {
+                    await MeasureService.update(measureId, { ...measure, quantity });
+                }
+            }
+            if (job) loadData(job.jobId);
+            alert("Adet değişiklikleri kaydedildi!");
+        } catch (error) {
+            console.error("Error saving quantities:", error);
+            alert("Adet kaydedilirken hata oluştu.");
+        }
+    };
+
+    const handleToggleState = async () => {
+        if (!job) return;
+        try {
+            const newState = job.stateName === 'ONAYLANDI' ? 'TEKLIF_VERILDI' : 'ONAYLANDI';
+            await JobService.update(job.jobId, { ...job, stateName: newState });
+            if (job) loadData(job.jobId);
+        } catch (error) {
+            console.error("Error toggling state:", error);
+            alert("Durum değiştirilirken hata oluştu.");
         }
     };
 
@@ -165,7 +214,7 @@ export function JobDetailPage() {
                     transition: 'all 0.2s',
                     boxShadow: 'var(--shadow-sm)'
                 }}
-                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f9fafb'}
+                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--hover-bg)'}
                 onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'var(--card-bg)'}
             >
                 &larr; Müşteri Detayına Dön
@@ -195,19 +244,46 @@ export function JobDetailPage() {
                             <div style={{ fontSize: '16px', color: 'var(--text-main)', lineHeight: '1.4' }}>{job.jobAddress}</div>
                         </div>
                         <div>
-                            <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '12px', fontWeight: '600', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>DURUM</label>
-                            <span style={{
-                                padding: '6px 12px',
-                                borderRadius: '20px',
-                                backgroundColor: '#f0fdf4',
-                                color: 'var(--success-color)',
-                                fontSize: '14px',
-                                fontWeight: '600',
-                                display: 'inline-block',
-                                border: '1px solid #dcfce7'
-                            }}>
-                                {job.status || 'BELİRSİZ'}
-                            </span>
+                            <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '12px', fontWeight: '600', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>DURUM</label>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                <span style={{
+                                    padding: '6px 12px',
+                                    borderRadius: '20px',
+                                    backgroundColor: job.stateName === 'ONAYLANDI' ? '#f0fdf4' : '#eff6ff',
+                                    color: job.stateName === 'ONAYLANDI' ? 'var(--success-color)' : 'var(--primary-color)',
+                                    fontSize: '14px',
+                                    fontWeight: '600',
+                                    display: 'inline-block',
+                                    border: job.stateName === 'ONAYLANDI' ? '1px solid #dcfce7' : '1px solid #dbeafe'
+                                }}>
+                                    {job.stateName || 'BELİRSİZ'}
+                                </span>
+                                <button
+                                    onClick={handleToggleState}
+                                    style={{
+                                        width: '48px',
+                                        height: '24px',
+                                        borderRadius: '12px',
+                                        border: 'none',
+                                        cursor: 'pointer',
+                                        position: 'relative',
+                                        backgroundColor: job.stateName === 'ONAYLANDI' ? 'var(--success-color)' : '#cbd5e1',
+                                        transition: 'background-color 0.2s'
+                                    }}
+                                >
+                                    <div style={{
+                                        width: '18px',
+                                        height: '18px',
+                                        borderRadius: '50%',
+                                        backgroundColor: 'white',
+                                        position: 'absolute',
+                                        top: '3px',
+                                        left: job.stateName === 'ONAYLANDI' ? '27px' : '3px',
+                                        transition: 'left 0.2s',
+                                        boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
+                                    }}></div>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -238,6 +314,29 @@ export function JobDetailPage() {
                             >
                                 <span>💰</span> Fiyat Hazırla
                             </button>
+                            {hasQuantityChanges && (
+                                <button
+                                    onClick={handleSaveQuantities}
+                                    style={{
+                                        padding: '12px 24px',
+                                        backgroundColor: '#f59e0b',
+                                        color: 'white',
+                                        border: 'none',
+                                        borderRadius: '8px',
+                                        cursor: 'pointer',
+                                        fontWeight: '600',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '8px',
+                                        boxShadow: 'var(--shadow-sm)',
+                                        transition: 'background-color 0.2s'
+                                    }}
+                                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#d97706'}
+                                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#f59e0b'}
+                                >
+                                    <span>💾</span> Adet Değişikliklerini Kaydet
+                                </button>
+                            )}
                             <button
                                 onClick={() => {
                                     sessionStorage.removeItem('windowDimensions');
@@ -329,9 +428,63 @@ export function JobDetailPage() {
                                                 {measure.en ? `${measure.en} x ${measure.boy} mm` : 'Standart'}
                                             </span>
                                         </div>
-                                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                            <span style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Miktar:</span>
-                                            <span style={{ fontWeight: '600', color: 'var(--text-main)' }}>{measure.miktar || 1} Adet</span>
+                                        <div style={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '10px',
+                                            marginTop: '15px',
+                                            padding: '10px',
+                                            backgroundColor: 'var(--hover-bg)',
+                                            borderRadius: '6px',
+                                            justifyContent: 'center'
+                                        }}>
+                                            <button
+                                                onClick={() => handleQuantityChange(measure.measureId, -1)}
+                                                style={{
+                                                    width: '32px',
+                                                    height: '32px',
+                                                    backgroundColor: 'var(--danger-color)',
+                                                    color: 'white',
+                                                    border: 'none',
+                                                    borderRadius: '6px',
+                                                    cursor: 'pointer',
+                                                    fontSize: '18px',
+                                                    fontWeight: 'bold',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                    transition: 'background-color 0.2s'
+                                                }}
+                                                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#dc2626'}
+                                                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'var(--danger-color)'}
+                                            >
+                                                −
+                                            </button>
+                                            <span style={{ fontWeight: '600', color: 'var(--text-main)', minWidth: '80px', textAlign: 'center' }}>
+                                                {measureQuantities[measure.measureId] || measure.quantity || 1} Adet
+                                            </span>
+                                            <button
+                                                onClick={() => handleQuantityChange(measure.measureId, 1)}
+                                                style={{
+                                                    width: '32px',
+                                                    height: '32px',
+                                                    backgroundColor: 'var(--success-color)',
+                                                    color: 'white',
+                                                    border: 'none',
+                                                    borderRadius: '6px',
+                                                    cursor: 'pointer',
+                                                    fontSize: '18px',
+                                                    fontWeight: 'bold',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                    transition: 'background-color 0.2s'
+                                                }}
+                                                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#059669'}
+                                                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'var(--success-color)'}
+                                            >
+                                                +
+                                            </button>
                                         </div>
 
                                         {/* Eğer çizim datası varsa burada bir önizleme gösterilebilir, şimdilik placeholder */}
@@ -421,11 +574,13 @@ export function JobDetailPage() {
                                             style={{
                                                 padding: '8px',
                                                 borderRadius: '6px',
-                                                border: '1px solid #ccc',
+                                                border: '1px solid var(--border-color)',
+                                                backgroundColor: 'var(--card-bg)',
+                                                color: 'var(--text-main)',
                                                 width: '100px'
                                             }}
                                         />
-                                        <span style={{ marginLeft: '8px', color: '#666' }}>m²</span>
+                                        <span style={{ marginLeft: '8px', color: 'var(--text-secondary)' }}>m²</span>
                                     </div>
                                 )}
                             </div>
@@ -450,11 +605,13 @@ export function JobDetailPage() {
                                             style={{
                                                 padding: '8px',
                                                 borderRadius: '6px',
-                                                border: '1px solid #ccc',
+                                                border: '1px solid var(--border-color)',
+                                                backgroundColor: 'var(--card-bg)',
+                                                color: 'var(--text-main)',
                                                 width: '100px'
                                             }}
                                         />
-                                        <span style={{ marginLeft: '8px', color: '#666' }}>m²</span>
+                                        <span style={{ marginLeft: '8px', color: 'var(--text-secondary)' }}>m²</span>
                                     </div>
                                 )}
                             </div>

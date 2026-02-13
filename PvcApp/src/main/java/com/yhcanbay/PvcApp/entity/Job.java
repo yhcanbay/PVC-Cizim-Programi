@@ -35,9 +35,11 @@ public class Job {
     @OneToMany(mappedBy = "job", cascade = CascadeType.ALL)
     private List<Measure> measures;
 
+    @ManyToOne
+    @JoinColumn(name = "state_name")
+    private State state;
+
     private String jobName;
 
     private String jobAddress;
-
-    private String status;
 }

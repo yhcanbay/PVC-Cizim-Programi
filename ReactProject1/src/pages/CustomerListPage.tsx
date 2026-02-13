@@ -284,7 +284,7 @@ export function CustomerListPage() {
                                     color: 'var(--primary-color)',
                                     fontWeight: '500'
                                 }}>
-                                    {job.status || 'DURUM BELİRTİLMEMİŞ'}
+                                    {job.stateName || 'DURUM BELİRTİLMEMİŞ'}
                                 </span>
                             </div>
                         </div>

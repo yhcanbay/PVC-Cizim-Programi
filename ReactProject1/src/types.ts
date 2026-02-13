@@ -99,20 +99,20 @@ export interface DtoJob {
     jobId: number;
     jobName: string;
     jobAddress: string;
-    status?: string;
+    stateName?: string;
     customerId?: number;
 }
 
 export interface DtoMeasure {
     measureId: number;
     jobId?: number;
+    quantity: number;
 }
 
 export interface DtoPvcMeasure extends DtoMeasure {
     en: number;
     boy: number;
     drawingData?: string;
-    miktar: number;
 }
 
 export interface DtoPriceList {

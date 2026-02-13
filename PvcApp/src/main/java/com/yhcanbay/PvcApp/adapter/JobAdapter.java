@@ -33,7 +33,7 @@ public class JobAdapter implements IBasicAdapter<Job, DtoJob> {
                 .jobId(entity.getJobId())
                 .jobName(entity.getJobName())
                 .jobAddress(entity.getJobAddress())
-                .status(entity.getStatus())
+                .stateName(entity.getState() != null ? entity.getState().getStateName() : null)
                 .customerId(entity.getCustomer() != null ? entity.getCustomer().getCustomerId() : null)
                 .build();
     }
@@ -46,7 +46,6 @@ public class JobAdapter implements IBasicAdapter<Job, DtoJob> {
         return Job.builder()
                 .jobName(dto.getJobName())
                 .jobAddress(dto.getJobAddress())
-                .status(dto.getStatus())
                 .build();
     }
 
@@ -57,6 +56,5 @@ public class JobAdapter implements IBasicAdapter<Job, DtoJob> {
         }
         Optional.ofNullable(dto.getJobName()).ifPresent(entity::setJobName);
         Optional.ofNullable(dto.getJobAddress()).ifPresent(entity::setJobAddress);
-        Optional.ofNullable(dto.getStatus()).ifPresent(entity::setStatus);
     }
 }

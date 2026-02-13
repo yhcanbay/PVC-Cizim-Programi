@@ -13,6 +13,6 @@ public class DtoJob {
     private Long jobId;
     private String jobName;
     private String jobAddress;
-    private String status;
+    private String stateName;
     private Long customerId;
 }

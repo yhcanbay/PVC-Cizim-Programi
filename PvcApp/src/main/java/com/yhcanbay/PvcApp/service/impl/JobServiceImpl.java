@@ -12,6 +12,7 @@ import com.yhcanbay.PvcApp.dto.DtoJob;
 import com.yhcanbay.PvcApp.entity.Job;
 import com.yhcanbay.PvcApp.repository.CustomerRepository;
 import com.yhcanbay.PvcApp.repository.JobRepository;
+import com.yhcanbay.PvcApp.repository.StateRepository;
 import com.yhcanbay.PvcApp.service.IJobService;
 
 @Service
@@ -22,6 +23,9 @@ public class JobServiceImpl implements IJobService {
 
     @Autowired
     private CustomerRepository customerRepository;
+
+    @Autowired
+    private StateRepository stateRepository;
 
     private final JobAdapter adapter = JobAdapter.getInstance();
 
@@ -35,6 +39,11 @@ public class JobServiceImpl implements IJobService {
         if (dto.getCustomerId() != null) {
             customerRepository.findById(dto.getCustomerId())
                     .ifPresent(entity::setCustomer);
+        }
+
+        if (dto.getStateName() != null) {
+            stateRepository.findById(dto.getStateName())
+                    .ifPresent(entity::setState);
         }
 
         Job savedEntity = jobRepository.save(entity);
@@ -55,6 +64,12 @@ public class JobServiceImpl implements IJobService {
         if (optional.isPresent()) {
             Job entity = optional.get();
             adapter.updateEntity(dto, entity);
+
+            if (dto.getStateName() != null) {
+                stateRepository.findById(dto.getStateName())
+                        .ifPresent(entity::setState);
+            }
+
             Job updatedEntity = jobRepository.save(entity);
             return adapter.toDto(updatedEntity);
         }

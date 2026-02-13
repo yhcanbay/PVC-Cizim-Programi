@@ -15,5 +15,4 @@ public class DtoPvcMeasure extends DtoMeasure {
     private int en;
     private int boy;
     private String drawingData;
-    private int miktar;
 }

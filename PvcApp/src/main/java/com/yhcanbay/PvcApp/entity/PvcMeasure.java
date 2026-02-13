@@ -21,6 +21,4 @@ public class PvcMeasure extends Measure {
 
     @jakarta.persistence.Column(columnDefinition = "TEXT")
     private String drawingData;
-
-    private int miktar;
 }

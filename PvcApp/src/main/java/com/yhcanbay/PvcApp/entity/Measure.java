@@ -1,5 +1,6 @@
 package com.yhcanbay.PvcApp.entity;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -30,4 +31,7 @@ public class Measure {
     @ManyToOne
     @JoinColumn(name = "job_id")
     private Job job;
+
+    @Column(name = "quantity")
+    private int quantity;
 }

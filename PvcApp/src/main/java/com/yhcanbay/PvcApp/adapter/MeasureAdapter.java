@@ -40,16 +40,17 @@ public class MeasureAdapter implements IBasicAdapter<Measure, DtoMeasure> {
             return DtoPvcMeasure.builder()
                     .measureId(pvcEntity.getMeasureId())
                     .jobId(jobId)
+                    .quantity(pvcEntity.getQuantity())
                     .en(pvcEntity.getEn())
                     .boy(pvcEntity.getBoy())
                     .drawingData(pvcEntity.getDrawingData())
-                    .miktar(pvcEntity.getMiktar())
                     .build();
         }
 
         return DtoMeasure.builder()
                 .measureId(entity.getMeasureId())
                 .jobId(jobId)
+                .quantity(entity.getQuantity())
                 .build();
     }
 
@@ -65,7 +66,7 @@ public class MeasureAdapter implements IBasicAdapter<Measure, DtoMeasure> {
             entity.setEn(pvcDto.getEn());
             entity.setBoy(pvcDto.getBoy());
             entity.setDrawingData(pvcDto.getDrawingData());
-            entity.setMiktar(pvcDto.getMiktar());
+            entity.setQuantity(pvcDto.getQuantity());
             return entity;
         }
 
@@ -85,7 +86,7 @@ public class MeasureAdapter implements IBasicAdapter<Measure, DtoMeasure> {
             pvcEntity.setEn(pvcDto.getEn());
             pvcEntity.setBoy(pvcDto.getBoy());
             Optional.ofNullable(pvcDto.getDrawingData()).ifPresent(pvcEntity::setDrawingData);
-            pvcEntity.setMiktar(pvcDto.getMiktar());
+            pvcEntity.setQuantity(pvcDto.getQuantity());
         }
     }
 }
