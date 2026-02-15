@@ -33,14 +33,14 @@ public class WebConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http.csrf(csrf -> csrf.disable())
-            .authorizeHttpRequests(request -> request.requestMatchers(AUTHENTICATE,REFRESH,REGISTER)
-                .permitAll()
-                .anyRequest()
-                .authenticated())
-            .exceptionHandling(excp -> excp.authenticationEntryPoint(authEntryPoint))
-            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authenticationProvider(authenticationProvider)
-            .addFilterBefore(authenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                .authorizeHttpRequests(request -> request.requestMatchers(AUTHENTICATE, REFRESH, REGISTER)
+                        .permitAll()
+                        .anyRequest()
+                        .authenticated())
+                .exceptionHandling(excp -> excp.authenticationEntryPoint(authEntryPoint))
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authenticationProvider(authenticationProvider)
+                .addFilterBefore(authenticationFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 }

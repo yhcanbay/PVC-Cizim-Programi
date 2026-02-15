@@ -7,6 +7,8 @@ import { PriceListPage } from './pages/PriceListPage';
 
 import { ThemeProvider } from './context/ThemeContext';
 import { ThemeToggle } from './components/ThemeToggle';
+import { LoginPage } from './pages/LoginPage';
+import { ProtectedRoute } from './components/ProtectedRoute';
 
 function App() {
     return (
@@ -15,11 +17,12 @@ function App() {
                 <div style={{ minHeight: '100vh', backgroundColor: 'var(--bg-color)', color: 'var(--text-main)', transition: 'background-color 0.3s, color 0.3s' }}>
                     <ThemeToggle />
                     <Routes>
-                        <Route path="/" element={<CustomerListPage />} />
-                        <Route path="/customer/:id" element={<CustomerDetailPage />} />
-                        <Route path="/job/:id" element={<JobDetailPage />} />
-                        <Route path="/drawing/:jobId/:measureId?" element={<DrawingPage />} />
-                        <Route path="/price-list" element={<PriceListPage />} />
+                        <Route path="/login" element={<LoginPage />} />
+                        <Route path="/" element={<ProtectedRoute><CustomerListPage /></ProtectedRoute>} />
+                        <Route path="/customer/:id" element={<ProtectedRoute><CustomerDetailPage /></ProtectedRoute>} />
+                        <Route path="/job/:id" element={<ProtectedRoute><JobDetailPage /></ProtectedRoute>} />
+                        <Route path="/drawing/:jobId/:measureId?" element={<ProtectedRoute><DrawingPage /></ProtectedRoute>} />
+                        <Route path="/price-list" element={<ProtectedRoute><PriceListPage /></ProtectedRoute>} />
                     </Routes>
                 </div>
             </Router>

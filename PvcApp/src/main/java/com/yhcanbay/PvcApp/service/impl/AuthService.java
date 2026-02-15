@@ -29,8 +29,7 @@ public class AuthService implements IAuthService {
     @Value("${jwt.refresh.expiration}")
     private long REFRESH_EXPIRATION_TIME;
 
-    @Autowired
-    private CompanyUserAdapter adapter;
+    private CompanyUserAdapter adapter = CompanyUserAdapter.getInstance();
 
     @Autowired
     private CompanyUserRepository companyUserRepository;

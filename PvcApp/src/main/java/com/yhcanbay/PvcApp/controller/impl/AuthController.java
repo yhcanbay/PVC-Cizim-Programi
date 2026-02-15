@@ -1,6 +1,8 @@
 package com.yhcanbay.PvcApp.controller.impl;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.yhcanbay.PvcApp.controller.IAuthController;
@@ -19,17 +21,20 @@ public class AuthController implements IAuthController {
     private IAuthService authService;
 
     @Override
-    public DtoCompanyUser register(@Valid AuthRequest request) {
+    @PostMapping("/register")
+    public DtoCompanyUser register(@Valid @RequestBody AuthRequest request) {
         return authService.register(request);
     }
 
     @Override
-    public AuthResponse authenticate(@Valid AuthRequest request) {
+    @PostMapping("/authenticate")
+    public AuthResponse authenticate(@Valid @RequestBody AuthRequest request) {
         return authService.authenticate(request);
     }
 
     @Override
-    public AuthResponse refresh(RefreshTokenRequest request) {
+    @PostMapping("/refresh")
+    public AuthResponse refresh(@RequestBody RefreshTokenRequest request) {
         return authService.refresh(request);
     }
 

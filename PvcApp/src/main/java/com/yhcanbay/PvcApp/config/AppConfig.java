@@ -24,18 +24,18 @@ public class AppConfig {
     private CompanyUserRepository companyUserRepository;
 
     @Bean
-    UserDetailsService userDetailsService(){
+    UserDetailsService userDetailsService() {
         return new UserDetailsService() {
 
             @Override
             public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
                 Optional<CompanyUser> optional = companyUserRepository.findByUsername(username);
-                if(optional.isPresent()){
+                if (optional.isPresent()) {
                     return optional.get();
                 }
                 return null;
             }
-            
+
         };
     }
 
@@ -43,17 +43,17 @@ public class AppConfig {
     AuthenticationProvider authenticationProvider() {
         DaoAuthenticationProvider authenticationProvider = new DaoAuthenticationProvider(userDetailsService());
         authenticationProvider.setPasswordEncoder(passwordEncoder());
-        
+
         return authenticationProvider;
     }
 
     @Bean
-    BCryptPasswordEncoder passwordEncoder(){
+    BCryptPasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
     @Bean
-    AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception{
+    AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
         return configuration.getAuthenticationManager();
     }
 }

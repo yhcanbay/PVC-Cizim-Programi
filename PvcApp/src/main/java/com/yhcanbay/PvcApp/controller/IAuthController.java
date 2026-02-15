@@ -12,12 +12,9 @@ import jakarta.validation.Valid;
 
 public interface IAuthController {
 
-    @PostMapping("/register")
     public DtoCompanyUser register(@Valid @RequestBody AuthRequest request);
 
-    @PostMapping("/authenticate")
     public AuthResponse authenticate(@Valid @RequestBody AuthRequest request);
 
-    @PostMapping("/refresh")
     public AuthResponse refresh(@RequestBody RefreshTokenRequest request);
 }
