@@ -26,35 +26,36 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private UserDetailsService userDetailsService;
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) 
-        throws ServletException, IOException{
-        
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+            throws ServletException, IOException {
+
         String header;
         String token;
         String username;
 
         header = request.getHeader("Authorization");
-        
-        if(header == null){
+
+        if (header == null || !header.startsWith("Bearer ")) {
             filterChain.doFilter(request, response);
             return;
         }
 
         token = header.substring(7);
 
-        try{
+        try {
             username = jwtService.getUsernameByToken(token);
-            if(username!=null && SecurityContextHolder.getContext().getAuthentication()==null){
+            if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-                if(userDetails!=null && jwtService.isTokenExpired(token)){
-                    UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(username, null, userDetails.getAuthorities());
+                if (userDetails != null && jwtService.isTokenExpired(token)) {
+                    UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                            username, null, userDetails.getAuthorities());
 
                     SecurityContextHolder.getContext().setAuthentication(authentication);
                 }
             }
-        }catch (ExpiredJwtException e){
+        } catch (ExpiredJwtException e) {
             System.out.println("Zaman asimi hatasi : " + e.getMessage());
-        }catch (Exception e){
+        } catch (Exception e) {
             System.out.println("Genel hata : " + e.getMessage());
         }
 

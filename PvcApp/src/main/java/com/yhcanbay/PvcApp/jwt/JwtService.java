@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
@@ -18,7 +19,11 @@ import io.jsonwebtoken.security.Keys;
 @Component
 public class JwtService {
 
-    public static final String SECRET_KEY = "ToNsOF7L117UlexNh8WLssJVovTkKoRyMFT6fJh7lT5EoAhMDF9XsyTXe30";
+    @Value("${jwt.secret}")
+    private String SECRET_KEY;
+
+    @Value("${jwt.expiration}")
+    private long EXPIRATION_TIME;
 
     public String generateToken(UserDetails userDetails) {
         Map<String, Object> claimsMap = new HashMap<>();
@@ -28,7 +33,7 @@ public class JwtService {
                 .setSubject(userDetails.getUsername())
                 .setIssuedAt(new Date())
                 .addClaims(claimsMap)
-                .setExpiration(new Date(System.currentTimeMillis() + 1000 * 5))
+                .setExpiration(new Date(System.currentTimeMillis() + EXPIRATION_TIME))
                 .signWith(getKey(), SignatureAlgorithm.HS256)
                 .compact();
     }
@@ -36,7 +41,7 @@ public class JwtService {
     public boolean isTokenExpired(String token) {
         Date expireDate = exportToken(token, Claims::getExpiration);
 
-        return new Date().before(expireDate);
+        return new Date().after(expireDate);
     }
 
     public Object getKeyByClaims(String token, String key) {

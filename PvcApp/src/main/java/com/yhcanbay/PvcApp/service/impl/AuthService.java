@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -25,6 +26,9 @@ import com.yhcanbay.PvcApp.service.IAuthService;
 @Service
 public class AuthService implements IAuthService {
 
+    @Value("${jwt.refresh.expiration}")
+    private long REFRESH_EXPIRATION_TIME;
+
     @Autowired
     private CompanyUserAdapter adapter;
 
@@ -34,7 +38,7 @@ public class AuthService implements IAuthService {
     @Autowired
     private BCryptPasswordEncoder passwordEncoder;
 
-    @Autowired 
+    @Autowired
     private AuthenticationProvider authenticationProvider;
 
     @Autowired
@@ -43,9 +47,9 @@ public class AuthService implements IAuthService {
     @Autowired
     private RefreshTokenRepository refreshTokenRepository;
 
-    private RefreshToken createRefreshToken(CompanyUser user){
+    private RefreshToken createRefreshToken(CompanyUser user) {
         RefreshToken token = new RefreshToken();
-        token.setExpireDate(new Date(System.currentTimeMillis() + 1000 * 5));
+        token.setExpireDate(new Date(System.currentTimeMillis() + REFRESH_EXPIRATION_TIME));
         token.setToken(UUID.randomUUID().toString());
         token.setUser(user);
 
@@ -54,22 +58,23 @@ public class AuthService implements IAuthService {
 
     @Override
     public DtoCompanyUser register(AuthRequest request) {
-        
+
         CompanyUser user = new CompanyUser();
         user.setUsername(request.getUsername());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
-        
+
         CompanyUser savedUser = companyUserRepository.save(user);
-        
+
         DtoCompanyUser dto = adapter.toDto(savedUser);
         return dto;
     }
 
     @Override
     public AuthResponse authenticate(AuthRequest request) {
-        try{
-            UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword());
-            
+        try {
+            UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(request.getUsername(),
+                    request.getPassword());
+
             authenticationProvider.authenticate(auth);
 
             Optional<CompanyUser> optional = companyUserRepository.findByUsername(request.getUsername());
@@ -79,9 +84,9 @@ public class AuthService implements IAuthService {
             RefreshToken refreshToken = createRefreshToken(optional.get());
             refreshTokenRepository.save(refreshToken);
 
-            return new AuthResponse(accsessToken,refreshToken.getToken());
-        }catch(Exception e){
-            System.out.println("Hata : "+ e.getMessage());
+            return new AuthResponse(accsessToken, refreshToken.getToken());
+        } catch (Exception e) {
+            System.out.println("Hata : " + e.getMessage());
         }
         return null;
     }
@@ -91,25 +96,25 @@ public class AuthService implements IAuthService {
 
         Optional<RefreshToken> optional = refreshTokenRepository.findByToken(request.getRefreshToken());
 
-        if(optional.isEmpty()){
+        if (optional.isEmpty()) {
             System.out.println("Token Bulunamadı...");
             return null;
         }
 
         RefreshToken refreshToken = optional.get();
 
-        if (!isRefreshTokenExpired(refreshToken)){
+        if (!isRefreshTokenExpired(refreshToken)) {
             System.out.println("Token süresi doldu...");
-            return null;        
+            return null;
         }
 
         String accsessToken = jwtService.generateToken(refreshToken.getUser());
         RefreshToken newRefreshToken = refreshTokenRepository.save(createRefreshToken(refreshToken.getUser()));
 
-        return new AuthResponse(accsessToken,newRefreshToken.getToken());
+        return new AuthResponse(accsessToken, newRefreshToken.getToken());
     }
 
-    private boolean isRefreshTokenExpired(RefreshToken token){
+    private boolean isRefreshTokenExpired(RefreshToken token) {
         return new Date().before(token.getExpireDate());
     }
 }
