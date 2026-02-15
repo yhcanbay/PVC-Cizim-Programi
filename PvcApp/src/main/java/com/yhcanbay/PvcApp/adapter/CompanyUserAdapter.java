@@ -42,7 +42,7 @@ public class CompanyUserAdapter implements IBasicAdapter<CompanyUser, DtoCompany
             return null;
         }
         CompanyUser entity = new CompanyUser();
-        entity.setUserName(dto.getUserName());
+        entity.setUsername(dto.getUserName());
         entity.setPassword(dto.getPassword());
         return entity;
     }
@@ -52,7 +52,7 @@ public class CompanyUserAdapter implements IBasicAdapter<CompanyUser, DtoCompany
         if (dto == null || entity == null) {
             return;
         }
-        Optional.ofNullable(dto.getUserName()).ifPresent(entity::setUserName);
+        Optional.ofNullable(dto.getUserName()).ifPresent(entity::setUsername);
         Optional.ofNullable(dto.getPassword()).ifPresent(entity::setPassword);
     }
 }

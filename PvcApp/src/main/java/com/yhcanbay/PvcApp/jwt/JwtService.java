@@ -33,17 +33,17 @@ public class JwtService {
                 .compact();
     }
 
-    public boolean isTokenExpired(String token){
+    public boolean isTokenExpired(String token) {
         Date expireDate = exportToken(token, Claims::getExpiration);
 
         return new Date().before(expireDate);
     }
 
-    public Object getKeyByClaims(String token, String key){
+    public Object getKeyByClaims(String token, String key) {
         return getClaims(token).get(key);
     }
 
-    public Claims getClaims(String token){
+    public Claims getClaims(String token) {
         Claims claims = Jwts
                 .parserBuilder()
                 .setSigningKey(getKey())
@@ -53,13 +53,13 @@ public class JwtService {
         return claims;
     }
 
-    public <T> T exportToken(String token, Function<Claims,T> claimsFunction) {
+    public <T> T exportToken(String token, Function<Claims, T> claimsFunction) {
         Claims claims = getClaims(token);
 
         return claimsFunction.apply(claims);
     }
 
-    public String getUsernameByToken(String token){
+    public String getUsernameByToken(String token) {
         return exportToken(token, Claims::getSubject);
     }
 
@@ -69,5 +69,4 @@ public class JwtService {
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
-    
 }

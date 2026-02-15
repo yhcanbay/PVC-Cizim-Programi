@@ -11,6 +11,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 import com.yhcanbay.PvcApp.jwt.AuthEntryPoint;
+import com.yhcanbay.PvcApp.jwt.JwtAuthenticationFilter;
 
 @Configuration
 @EnableWebSecurity
@@ -26,8 +27,11 @@ public class WebConfig {
     @Autowired
     private AuthenticationProvider authenticationProvider;
 
+    @Autowired
+    private JwtAuthenticationFilter authenticationFilter;
+
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http.csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(request -> request.requestMatchers(AUTHENTICATE,REFRESH,REGISTER)
                 .permitAll()
@@ -36,7 +40,7 @@ public class WebConfig {
             .exceptionHandling(excp -> excp.authenticationEntryPoint(authEntryPoint))
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authenticationProvider(authenticationProvider)
-            .addFilterBefore(null, UsernamePasswordAuthenticationFilter.class);
+            .addFilterBefore(authenticationFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 }

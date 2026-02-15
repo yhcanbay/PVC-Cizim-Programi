@@ -37,7 +37,7 @@ public class CompanyUser implements UserDetails{
     @OneToMany(mappedBy = "companyUser")
     private List<PriceList> priceLists;
 
-    private String userName;
+    private String username;
 
     private String password;
 
@@ -48,6 +48,6 @@ public class CompanyUser implements UserDetails{
 
     @Override
     public String getUsername() {
-        return userName;
+        return username;
     }
 }
