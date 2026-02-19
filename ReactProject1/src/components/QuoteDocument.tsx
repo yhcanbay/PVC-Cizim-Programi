@@ -7,9 +7,10 @@ import { DrawingThumbnail } from './DrawingThumbnail';
 interface QuoteDocumentProps {
     quote: DtoJobQuote;
     includeDrawings?: boolean;
+    companyInfo?: any;
 }
 
-export function QuoteDocument({ quote, includeDrawings }: QuoteDocumentProps) {
+export function QuoteDocument({ quote, includeDrawings, companyInfo }: QuoteDocumentProps) {
     const componentRef = useRef<HTMLDivElement>(null);
 
     const handlePrint = useReactToPrint({
@@ -174,15 +175,46 @@ export function QuoteDocument({ quote, includeDrawings }: QuoteDocumentProps) {
                 fontFamily: 'Arial, sans-serif',
                 color: '#000'
             }}>
-                {/* Başlık */}
-                <div style={{ marginBottom: '30px', display: 'flex', justifyContent: 'space-between', alignItems: 'start' }}>
-                    <div>
-                        <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 'bold' }}>MÜŞTERİ TEKLİF FİYATI</h1>
+                {/* Başlık ve Şirket Bilgileri */}
+                <div style={{ marginBottom: '20px' }}>
+                    {/* Üst Kısım: Şirket Adı ve Sağ Taraf Bilgileri */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                        <div>
+                            {companyInfo && (
+                                <h1 style={{ margin: 0, fontSize: '28px', fontWeight: 'bold', textTransform: 'uppercase' }}>
+                                    {companyInfo.companyName}
+                                </h1>
+                            )}
+                            {companyInfo && (
+                                <div style={{ marginTop: '5px' }}>
+                                    <div style={{ fontSize: '14px', fontWeight: '500', color: '#000' }}>
+                                        İletişim No: {companyInfo.companyPhoneNumber}
+                                    </div>
+                                    <div style={{ fontSize: '14px', fontWeight: '500', color: '#000', marginTop: '2px' }}>
+                                        {companyInfo.companyAddress}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        <div style={{ textAlign: 'right', fontSize: '14px' }}>
+                            <div><strong>Rapor Tarihi:</strong> {formatDate(quote.quoteDate)}</div>
+                            <div style={{ marginTop: '5px' }}><strong>Müşteri Adı:</strong> {quote.customerName}</div>
+                            <div style={{ marginTop: '5px' }}><strong>İş:</strong> {quote.jobName}</div>
+                        </div>
                     </div>
-                    <div style={{ textAlign: 'right', fontSize: '14px' }}>
-                        <div><strong>Rapor Tarihi:</strong> {formatDate(quote.quoteDate)}</div>
-                        <div style={{ marginTop: '5px' }}><strong>Müşteri Adı:</strong> {quote.customerName}</div>
-                        <div style={{ marginTop: '5px' }}><strong>İş:</strong> {quote.jobName}</div>
+
+                    {/* Orta Kısım: Belge Başlığı */}
+                    <div style={{ textAlign: 'center', marginTop: '25px', marginBottom: '10px' }}>
+                        <h2 style={{
+                            margin: 0,
+                            fontSize: '20px',
+                            fontWeight: 'bold',
+                            textTransform: 'uppercase',
+                            textDecoration: 'underline'
+                        }}>
+                            MÜŞTERİ TEKLİF FORMU
+                        </h2>
                     </div>
                 </div>
 
@@ -191,24 +223,24 @@ export function QuoteDocument({ quote, includeDrawings }: QuoteDocumentProps) {
                     width: '100%',
                     borderCollapse: 'collapse',
                     marginBottom: '20px',
-                    fontSize: '14px'
+                    fontSize: '12px'
                 }}>
                     <thead>
                         <tr style={{ backgroundColor: '#f3f4f6', borderBottom: '2px solid #000' }}>
-                            <th style={{ padding: '12px 8px', textAlign: 'left', fontWeight: 'bold' }}>SATIŞ BİRİMİ</th>
-                            <th style={{ padding: '12px 8px', textAlign: 'right', fontWeight: 'bold' }}>MİKTARI</th>
-                            <th style={{ padding: '12px 8px', textAlign: 'center', fontWeight: 'bold' }}>BİRİMİ</th>
-                            <th style={{ padding: '12px 8px', textAlign: 'right', fontWeight: 'bold' }}>BİRİM FİYATI</th>
-                            <th style={{ padding: '12px 8px', textAlign: 'right', fontWeight: 'bold' }}>TUTAR</th>
+                            <th style={{ padding: '8px 8px', textAlign: 'left', fontWeight: 'bold' }}>SATIŞ BİRİMİ</th>
+                            <th style={{ padding: '8px 8px', textAlign: 'right', fontWeight: 'bold' }}>MİKTARI</th>
+                            <th style={{ padding: '8px 8px', textAlign: 'center', fontWeight: 'bold' }}>BİRİMİ</th>
+                            <th style={{ padding: '8px 8px', textAlign: 'right', fontWeight: 'bold' }}>BİRİM FİYATI</th>
+                            <th style={{ padding: '8px 8px', textAlign: 'right', fontWeight: 'bold' }}>TUTAR</th>
                         </tr>
                     </thead>
                     <tbody>
                         {items.map((item, index) => (
                             <tr key={index} style={{ borderBottom: '1px solid #e5e7eb' }}>
-                                <td style={{ padding: '10px 8px' }}>{getProductDisplayName(item.productName)}</td>
-                                <td style={{ padding: '10px 8px', textAlign: 'right' }}>{formatCurrency(item.quantity)}</td>
-                                <td style={{ padding: '10px 8px', textAlign: 'center' }}>{item.unit}</td>
-                                <td style={{ padding: '10px 8px', textAlign: 'right' }}>
+                                <td style={{ padding: '5px 8px' }}>{getProductDisplayName(item.productName)}</td>
+                                <td style={{ padding: '5px 8px', textAlign: 'right' }}>{formatCurrency(item.quantity)}</td>
+                                <td style={{ padding: '5px 8px', textAlign: 'center' }}>{item.unit}</td>
+                                <td style={{ padding: '5px 8px', textAlign: 'right' }}>
                                     <input
                                         type="number"
                                         step="0.01"
@@ -216,7 +248,7 @@ export function QuoteDocument({ quote, includeDrawings }: QuoteDocumentProps) {
                                         onBlur={(e) => handleUnitPriceChange(index, e.target.value)}
                                         style={{
                                             width: '80px',
-                                            padding: '4px',
+                                            padding: '2px', // Reduced input padding too
                                             textAlign: 'right',
                                             border: '1px solid transparent',
                                             background: 'transparent',
@@ -227,7 +259,7 @@ export function QuoteDocument({ quote, includeDrawings }: QuoteDocumentProps) {
                                     />
                                     <span style={{ marginLeft: '4px' }}>₺</span>
                                 </td>
-                                <td style={{ padding: '10px 8px', textAlign: 'right', fontWeight: '600' }}>{formatCurrency(item.totalPrice)} ₺</td>
+                                <td style={{ padding: '5px 8px', textAlign: 'right', fontWeight: '600' }}>{formatCurrency(item.totalPrice)} ₺</td>
                             </tr>
                         ))}
                     </tbody>
@@ -309,6 +341,7 @@ export function QuoteDocument({ quote, includeDrawings }: QuoteDocumentProps) {
                                         measureNumber={index + 1}
                                         measureWidth={measure.en}
                                         measureHeight={measure.boy}
+                                        quantity={measure.quantity}
                                     />
                                 );
                             })}

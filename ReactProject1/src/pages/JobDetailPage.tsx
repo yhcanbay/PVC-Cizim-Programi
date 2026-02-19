@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { JobService, MeasureService, PriceListService } from '../services/api';
+import { JobService, MeasureService, PriceListService, CompanyInformationService } from '../services/api';
 import { DtoJob, DtoMeasure, DtoJobQuote } from '../types';
 import { QuoteDocument } from '../components/QuoteDocument';
 
@@ -21,6 +21,7 @@ export function JobDetailPage() {
     const [priceList, setPriceList] = useState<any[]>([]);
     const [measureQuantities, setMeasureQuantities] = useState<Record<number, number>>({});
     const [hasQuantityChanges, setHasQuantityChanges] = useState(false);
+    const [companyInfo, setCompanyInfo] = useState<any>(null);
 
     useEffect(() => {
         if (id) {
@@ -39,6 +40,11 @@ export function JobDetailPage() {
 
             const priceResponse = await PriceListService.getAll();
             setPriceList(priceResponse.data);
+
+            const companyResponse = await CompanyInformationService.getAll();
+            if (companyResponse.data && companyResponse.data.length > 0) {
+                setCompanyInfo(companyResponse.data[0]);
+            }
         } catch (error) {
             console.error("Error loading job details:", error);
         } finally {
@@ -382,7 +388,7 @@ export function JobDetailPage() {
                         </div>
                     ) : (
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px' }}>
-                            {measures.map((measure: any) => (
+                            {measures.map((measure: any, index: number) => (
                                 <div key={measure.measureId} style={{
                                     backgroundColor: 'var(--card-bg)',
                                     borderRadius: '12px',
@@ -401,7 +407,7 @@ export function JobDetailPage() {
                                     }}
                                 >
                                     <div style={{ padding: '20px', borderBottom: '1px solid var(--border-color)', backgroundColor: 'var(--bg-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                        <span style={{ fontWeight: '600', color: 'var(--text-main)' }}>Ölçü #{measure.measureId}</span>
+                                        <span style={{ fontWeight: '600', color: 'var(--text-main)' }}>Ölçü #{index + 1}</span>
                                         <button
                                             onClick={() => handleDeleteMeasure(measure.measureId)}
                                             style={{
@@ -666,7 +672,7 @@ export function JobDetailPage() {
             {
                 quote && (
                     <div style={{ marginTop: '40px' }}>
-                        <QuoteDocument quote={quote} includeDrawings={includeDrawings} />
+                        <QuoteDocument quote={quote} includeDrawings={includeDrawings} companyInfo={companyInfo} />
                     </div>
                 )
             }

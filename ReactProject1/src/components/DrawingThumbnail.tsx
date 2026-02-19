@@ -10,6 +10,7 @@ interface DrawingThumbnailProps {
     measureNumber: number;
     measureWidth: number;    // mm cinsinden gerçek boyut
     measureHeight: number;   // mm cinsinden gerçek boyut
+    quantity?: number;       // Adet bilgisi
 }
 
 // DrawingPage'deki sabitler - BİREBİR KOPYALA
@@ -39,7 +40,8 @@ export function DrawingThumbnail({
     height,
     measureNumber,
     measureWidth,
-    measureHeight
+    measureHeight,
+    quantity
 }: DrawingThumbnailProps) {
     const stageRef = useRef<any>(null);
     const [imageUrl, setImageUrl] = useState<string | null>(null);
@@ -122,6 +124,16 @@ export function DrawingThumbnail({
             }}>
                 {measureWidth} x {measureHeight} mm
             </div>
+            {quantity !== undefined && (
+                <div style={{
+                    marginTop: '4px',
+                    fontSize: '14px',
+                    fontWeight: 'bold',
+                    color: '#333'
+                }}>
+                    {quantity} Adet
+                </div>
+            )}
         </div>
     );
 }

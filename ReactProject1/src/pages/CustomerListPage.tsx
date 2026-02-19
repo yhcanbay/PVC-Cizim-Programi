@@ -370,6 +370,7 @@ export function CustomerListPage() {
                             border: '2px solid var(--border-color)',
                             borderRadius: '12px',
                             backgroundColor: 'var(--card-bg)',
+                            color: 'var(--text-main)',
                             transition: 'border-color 0.2s',
                             outline: 'none'
                         }}
