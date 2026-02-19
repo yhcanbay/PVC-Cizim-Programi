@@ -12,6 +12,7 @@ export function CustomerDetailPage() {
     const [showNewJobModal, setShowNewJobModal] = useState(false);
     const [newJobName, setNewJobName] = useState('');
     const [newJobAddress, setNewJobAddress] = useState('');
+    const [jobFilter, setJobFilter] = useState<'ALL' | 'TEKLIF_VERILDI' | 'ONAYLANDI'>('ALL');
 
     useEffect(() => {
         if (id) {
@@ -122,7 +123,7 @@ export function CustomerDetailPage() {
 
                 {/* Sağ Taraf: İş Listesi */}
                 <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
                         <h2 style={{ margin: 0, color: 'var(--text-main)', fontSize: '24px' }}>Müşterinin İşleri</h2>
                         <button
                             onClick={() => setShowNewJobModal(true)}
@@ -144,6 +145,57 @@ export function CustomerDetailPage() {
                         </button>
                     </div>
 
+                    <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
+                        <button
+                            onClick={() => setJobFilter('ALL')}
+                            style={{
+                                padding: '8px 16px',
+                                borderRadius: '20px',
+                                border: '1px solid var(--border-color)',
+                                backgroundColor: jobFilter === 'ALL' ? 'var(--primary-color)' : 'var(--card-bg)',
+                                color: jobFilter === 'ALL' ? 'white' : 'var(--text-secondary)',
+                                cursor: 'pointer',
+                                fontSize: '14px',
+                                fontWeight: '500',
+                                transition: 'all 0.2s'
+                            }}
+                        >
+                            Tümü
+                        </button>
+                        <button
+                            onClick={() => setJobFilter('TEKLIF_VERILDI')}
+                            style={{
+                                padding: '8px 16px',
+                                borderRadius: '20px',
+                                border: '1px solid var(--border-color)',
+                                backgroundColor: jobFilter === 'TEKLIF_VERILDI' ? '#e0e7ff' : 'var(--card-bg)', // Indigo for offer
+                                color: jobFilter === 'TEKLIF_VERILDI' ? 'var(--primary-color)' : 'var(--text-secondary)',
+                                cursor: 'pointer',
+                                fontSize: '14px',
+                                fontWeight: '500',
+                                transition: 'all 0.2s'
+                            }}
+                        >
+                            Teklif Verildi
+                        </button>
+                        <button
+                            onClick={() => setJobFilter('ONAYLANDI')}
+                            style={{
+                                padding: '8px 16px',
+                                borderRadius: '20px',
+                                border: '1px solid var(--border-color)',
+                                backgroundColor: jobFilter === 'ONAYLANDI' ? '#dcfce7' : 'var(--card-bg)', // Green for approved
+                                color: jobFilter === 'ONAYLANDI' ? '#166534' : 'var(--text-secondary)',
+                                cursor: 'pointer',
+                                fontSize: '14px',
+                                fontWeight: '500',
+                                transition: 'all 0.2s'
+                            }}
+                        >
+                            Onaylandı
+                        </button>
+                    </div>
+
                     {jobs.length === 0 ? (
                         <div style={{
                             padding: '60px',
@@ -162,7 +214,7 @@ export function CustomerDetailPage() {
                         </div>
                     ) : (
                         <div style={{ display: 'grid', gap: '20px' }}>
-                            {jobs.map(job => (
+                            {jobs.filter(job => jobFilter === 'ALL' || job.stateName === jobFilter).map(job => (
                                 <div key={job.jobId} style={{
                                     backgroundColor: 'var(--card-bg)',
                                     padding: '25px',

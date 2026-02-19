@@ -97,6 +97,7 @@ export const MeasureService = {
 export const CompanyInformationService = {
     getAll: () => api.get('/company-information/getAll'),
     save: (data: any) => api.post('/company-information/save', data),
+    update: (id: number, data: any) => api.put(`/company-information/update/${id}`, data),
 };
 
 export const PriceListService = {

@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { CustomerListPage } from './pages/CustomerListPage';
 import { CustomerDetailPage } from './pages/CustomerDetailPage';
 import { JobDetailPage } from './pages/JobDetailPage';
@@ -23,6 +23,7 @@ function App() {
                         <Route path="/job/:id" element={<ProtectedRoute><JobDetailPage /></ProtectedRoute>} />
                         <Route path="/drawing/:jobId/:measureId?" element={<ProtectedRoute><DrawingPage /></ProtectedRoute>} />
                         <Route path="/price-list" element={<ProtectedRoute><PriceListPage /></ProtectedRoute>} />
+                        <Route path="*" element={<Navigate to="/" replace />} />
                     </Routes>
                 </div>
             </Router>
