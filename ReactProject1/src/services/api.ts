@@ -59,10 +59,17 @@ api.interceptors.response.use(
 export const AuthService = {
     login: (loginRequest: any) => axios.post(`${API_URL}/authenticate`, loginRequest),
     register: (registerRequest: any) => axios.post(`${API_URL}/register`, registerRequest),
-    logout: () => {
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('refreshToken');
-        window.location.href = '/login';
+    logout: async (username: string) => {
+        try {
+            await api.post(`/logout/${username}`);
+        } catch (error) {
+            console.error('Logout error:', error);
+        } finally {
+            localStorage.removeItem('accessToken');
+            localStorage.removeItem('refreshToken');
+            localStorage.removeItem('username');
+            window.location.href = '/login';
+        }
     }
 };
 

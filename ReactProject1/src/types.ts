@@ -84,7 +84,6 @@ export interface DtoCompanyInformation {
 export interface DtoCompanyUser {
     companyUserId: number;
     userName: string;
-    password?: string; // Optional for security
 }
 
 export interface DtoCustomer {

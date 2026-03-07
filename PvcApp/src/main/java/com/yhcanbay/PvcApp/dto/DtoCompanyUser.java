@@ -12,5 +12,4 @@ import lombok.NoArgsConstructor;
 public class DtoCompanyUser {
     private Long companyuserId;
     private String userName;
-    private String password;
 }

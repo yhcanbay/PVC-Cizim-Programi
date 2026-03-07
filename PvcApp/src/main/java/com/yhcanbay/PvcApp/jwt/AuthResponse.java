@@ -12,4 +12,6 @@ public class AuthResponse {
     private String accsessToken;
 
     private String refreshToken;
-}   
+
+    private Long userId;
+}

@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CustomerService, JobService, CompanyInformationService } from '../services/api';
+import { CustomerService, JobService, CompanyInformationService, AuthService } from '../services/api';
 import { DtoCustomer, DtoJob } from '../types';
 
 export function CustomerListPage() {
@@ -289,13 +289,17 @@ export function CustomerListPage() {
 
                                     <div style={{ height: '1px', backgroundColor: 'var(--border-color)', margin: '4px 0' }}></div>
 
-                                    {/* Logout Button */}
                                     <button
-                                        onClick={() => {
-                                            localStorage.removeItem('accessToken');
-                                            localStorage.removeItem('refreshToken');
-                                            navigate('/login');
+                                        onClick={async () => {
                                             setShowProfileMenu(false);
+                                            const username = localStorage.getItem('username');
+                                            if (username) {
+                                                await AuthService.logout(username);
+                                            } else {
+                                                localStorage.removeItem('accessToken');
+                                                localStorage.removeItem('refreshToken');
+                                                window.location.href = '/login';
+                                            }
                                         }}
                                         style={{
                                             padding: '12px 16px',

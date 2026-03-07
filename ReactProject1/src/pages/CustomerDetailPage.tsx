@@ -45,7 +45,7 @@ export function CustomerDetailPage() {
                 jobId: 0,
                 jobName: newJobName,
                 jobAddress: newJobAddress,
-                stateName: 'ÖLÇÜM BEKLENİYOR',
+                stateName: 'TEKLIF_VERILDI',
                 customerId: customer.customerId
             };
             await JobService.save(newJob);

@@ -426,7 +426,7 @@ export function DrawingPage() {
         }
     };
 
-    const handleFillClick = (id: string, x: number, y: number) => {
+    const handleFillClick = (id: string, _x: number, _y: number) => {
         const target = findComponentById(windowData!, id);
         if (!target || target.tip !== 'DOLGU') return;
 
@@ -754,7 +754,7 @@ export function DrawingPage() {
                                 fontWeight: 'bold'
                             }}
                         >
-                            Çıkış
+                            Geri Dön
                         </button>
                     </div>
                 </div>

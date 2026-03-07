@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.PathVariable;
 
 import com.yhcanbay.PvcApp.controller.IAuthController;
 import com.yhcanbay.PvcApp.dto.DtoCompanyUser;
@@ -36,6 +37,12 @@ public class AuthController implements IAuthController {
     @PostMapping("/refresh")
     public AuthResponse refresh(@RequestBody RefreshTokenRequest request) {
         return authService.refresh(request);
+    }
+
+    @Override
+    @PostMapping("/logout/{username}")
+    public void logout(@PathVariable("username") String username) {
+        authService.logout(username);
     }
 
 }

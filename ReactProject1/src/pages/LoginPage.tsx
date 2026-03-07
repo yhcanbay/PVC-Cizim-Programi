@@ -16,6 +16,10 @@ export const LoginPage = () => {
             if (response.data.accsessToken) {
                 localStorage.setItem('accessToken', response.data.accsessToken);
                 localStorage.setItem('refreshToken', response.data.refreshToken);
+                localStorage.setItem('username', username);
+                if (response.data.userId) {
+                    localStorage.setItem('user', JSON.stringify({ id: response.data.userId }));
+                }
                 setError('');
                 navigate('/');
             }

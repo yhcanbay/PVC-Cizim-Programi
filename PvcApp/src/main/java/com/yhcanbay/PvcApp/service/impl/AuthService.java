@@ -10,6 +10,7 @@ import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.yhcanbay.PvcApp.adapter.CompanyUserAdapter;
 import com.yhcanbay.PvcApp.dto.DtoCompanyUser;
@@ -29,10 +30,10 @@ public class AuthService implements IAuthService {
     @Value("${jwt.refresh.expiration}")
     private long REFRESH_EXPIRATION_TIME;
 
-    private CompanyUserAdapter adapter = CompanyUserAdapter.getInstance();
-
     @Autowired
     private CompanyUserRepository companyUserRepository;
+
+    private CompanyUserAdapter adapter = CompanyUserAdapter.getInstance();
 
     @Autowired
     private BCryptPasswordEncoder passwordEncoder;
@@ -83,7 +84,7 @@ public class AuthService implements IAuthService {
             RefreshToken refreshToken = createRefreshToken(optional.get());
             refreshTokenRepository.save(refreshToken);
 
-            return new AuthResponse(accsessToken, refreshToken.getToken());
+            return new AuthResponse(accsessToken, refreshToken.getToken(), optional.get().getCompanyUserId());
         } catch (Exception e) {
             System.out.println("Hata : " + e.getMessage());
         }
@@ -110,10 +111,18 @@ public class AuthService implements IAuthService {
         String accsessToken = jwtService.generateToken(refreshToken.getUser());
         RefreshToken newRefreshToken = refreshTokenRepository.save(createRefreshToken(refreshToken.getUser()));
 
-        return new AuthResponse(accsessToken, newRefreshToken.getToken());
+        return new AuthResponse(accsessToken, newRefreshToken.getToken(), refreshToken.getUser().getCompanyUserId());
     }
 
     private boolean isRefreshTokenExpired(RefreshToken token) {
         return new Date().before(token.getExpireDate());
+    }
+
+    @Override
+    @Transactional
+    public void logout(String username) {
+        companyUserRepository.findByUsername(username).ifPresent(user -> {
+            refreshTokenRepository.deleteByUser(user);
+        });
     }
 }

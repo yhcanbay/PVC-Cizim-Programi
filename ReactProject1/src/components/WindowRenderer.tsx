@@ -37,7 +37,6 @@ const pencereKoluImage = new window.Image();
 pencereKoluImage.src = pencereKoluIcon;
 
 const PROFIL_KALINLIK = 20; // Profile thickness in pixels
-const KAYIT_KALINLIK = 20; // Split divider thickness
 
 // Visual Style Constants Generator
 const getStyles = (color: ProfilRengi = 'BEYAZ') => {
@@ -342,7 +341,7 @@ function renderKayit(kayit: Kayit, position: Position, styles: any, color: Profi
  */
 function renderKanat(kanat: Kanat, position: Position, styles: any, color: ProfilRengi, profileThickness: number, mullionThickness: number, iconScale: number = 1, sashThickness: number = 20, onFillClick?: (id: string, x: number, y: number) => void, hideLabels: boolean = false) {
     const { x, y, width, height } = position;
-    const { kanatTipi, pencereAcilimTipi, kapiTipi, icerik } = kanat;
+    const { kanatTipi, pencereAcilimTipi, kapiTipi } = kanat;
 
     // Determine opening direction for indicator
     let acilimYonu: 'SAG' | 'SOL' | 'SAGA_CIFT' | 'SOLA_CIFT' | 'VASISTAS' = 'SAG';
@@ -449,7 +448,7 @@ function renderKanat(kanat: Kanat, position: Position, styles: any, color: Profi
 /**
  * Render opening direction indicator for sash
  */
-function renderAcilimGostergesi(yon: 'SAG' | 'SOL' | 'SAGA_CIFT' | 'SOLA_CIFT' | 'VASISTAS', x: number, y: number, width: number, height: number, styles: any) {
+function renderAcilimGostergesi(yon: 'SAG' | 'SOL' | 'SAGA_CIFT' | 'SOLA_CIFT' | 'VASISTAS', x: number, y: number, width: number, height: number, _styles: any) {
     const strokeWidth = 2;
     const arrowColor = '#000000';
 
@@ -987,7 +986,7 @@ function renderMenteseVasistas(count: number, x: number, y: number, width: numbe
 /**
  * Render handle for VASISTAS (at top center)
  */
-function renderKolVasistas(x: number, y: number, width: number, height: number, kanatTipi: 'PENCERE' | 'KAPI') {
+function renderKolVasistas(x: number, y: number, width: number, _height: number, kanatTipi: 'PENCERE' | 'KAPI') {
     const kolWidth = 25;
     const kolHeight = 25;
 
