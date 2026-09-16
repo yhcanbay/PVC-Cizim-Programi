@@ -1,16 +1,18 @@
 import { useRef, useState, useEffect } from 'react';
 import { useReactToPrint } from 'react-to-print';
 import { DtoJobQuote, DtoPvcMeasure, Kasa } from '../types';
-import { MeasureService } from '../services/api';
+import { MeasureService, SavedQuoteService } from '../services/api';
 import { DrawingThumbnail } from './DrawingThumbnail';
+import html2pdf from 'html2pdf.js';
 
 interface QuoteDocumentProps {
     quote: DtoJobQuote;
     includeDrawings?: boolean;
     companyInfo?: any;
+    onQuoteSaved?: () => void;
 }
 
-export function QuoteDocument({ quote, includeDrawings, companyInfo }: QuoteDocumentProps) {
+export function QuoteDocument({ quote, includeDrawings, companyInfo, onQuoteSaved }: QuoteDocumentProps) {
     const componentRef = useRef<HTMLDivElement>(null);
 
     const handlePrint = useReactToPrint({
@@ -81,6 +83,7 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo }: QuoteDocu
     const [measures, setMeasures] = useState<DtoPvcMeasure[]>([]);
     const [drawingScale, setDrawingScale] = useState(1);
     const [drawingsOnSeparatePage, setDrawingsOnSeparatePage] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
 
     // Use effect to sync if quote changes, but re-apply 20% rule
     useEffect(() => {
@@ -157,6 +160,47 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo }: QuoteDocu
         }
     };
 
+    const handleSaveQuote = async () => {
+        if (!componentRef.current) return;
+        
+        setIsSaving(true);
+        try {
+            const fileName = `teklif-${quote.jobName}.pdf`;
+            const opt = {
+                margin:       10,
+                filename:     fileName,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2 },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                pagebreak:    { avoid: '.drawing-card' }
+            };
+
+            const pdfBlob = await html2pdf().set(opt).from(componentRef.current).output('blob');
+            
+            const formData = new FormData();
+            formData.append('file', pdfBlob, fileName);
+            formData.append('jobId', String(quote.jobId));
+            formData.append('quoteTitle', `${quote.customerName} - ${quote.jobName}`);
+            formData.append('subtotal', String(subtotal));
+            formData.append('kdvAmount', String(kdvAmount));
+            formData.append('total', String(total));
+            formData.append('includeDrawings', String(Boolean(includeDrawings)));
+            formData.append('drawingScale', String(drawingScale));
+            formData.append('drawingsOnSeparatePage', String(drawingsOnSeparatePage));
+
+            await SavedQuoteService.save(formData);
+            alert('Teklif başarıyla kaydedildi.');
+            if (onQuoteSaved) {
+                onQuoteSaved();
+            }
+        } catch (error) {
+            console.error('Error saving quote:', error);
+            alert('Teklif kaydedilirken hata oluştu.');
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
     return (
         <div>
             {/* Print Buton */}
@@ -225,24 +269,47 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo }: QuoteDocu
                     </div>
                 )}
 
-                <button
-                    onClick={() => handlePrint()}
-                    style={{
-                        padding: '12px 24px',
-                        backgroundColor: 'var(--primary-color)',
-                        color: 'white',
-                        border: 'none',
-                        borderRadius: '8px',
-                        cursor: 'pointer',
-                        fontWeight: '600',
-                        fontSize: '14px',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '8px'
-                    }}
-                >
-                    🖨️ PDF Olarak İndir/Yazdır
-                </button>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                    <button
+                        onClick={handleSaveQuote}
+                        disabled={isSaving}
+                        style={{
+                            padding: '12px 24px',
+                            backgroundColor: '#10b981', // green color
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: '8px',
+                            cursor: isSaving ? 'not-allowed' : 'pointer',
+                            fontWeight: '600',
+                            fontSize: '14px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            opacity: isSaving ? 0.7 : 1
+                        }}
+                    >
+                        {isSaving ? 'Kaydediliyor...' : '💾 Bu Teklifi Kaydet'}
+                    </button>
+
+                    <button
+                        onClick={() => handlePrint()}
+                        style={{
+                            padding: '12px 24px',
+                            backgroundColor: 'var(--primary-color)',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: '8px',
+                            cursor: 'pointer',
+                            fontWeight: '600',
+                            fontSize: '14px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '8px'
+                        }}
+                    >
+                        🖨️ PDF Olarak İndir/Yazdır
+                    </button>
+                </div>
             </div>
 
             {/* Yazdırılacak Belge */}

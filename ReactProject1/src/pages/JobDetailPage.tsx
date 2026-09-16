@@ -292,9 +292,35 @@ export function JobDetailPage() {
                             </div>
                         </div>
                     </div>
+
+                    <button
+                        onClick={() => navigate(`/job/${job.jobId}/saved-quotes`)}
+                        style={{
+                            marginTop: '25px',
+                            width: '100%',
+                            padding: '12px',
+                            backgroundColor: 'var(--primary-color)',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: '8px',
+                            fontSize: '15px',
+                            fontWeight: '600',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '10px',
+                            transition: 'background-color 0.2s',
+                            boxShadow: 'var(--shadow-sm)'
+                        }}
+                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#4338ca'}
+                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'var(--primary-color)'}
+                    >
+                        <span>📂</span> Kaydedilmiş Teklifleri Gör
+                    </button>
                 </div>
 
-                {/* Sağ Taraf: Ölçüler */}
+            {/* Sağ Taraf: Ölçüler */}
                 <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px' }}>
                         <h2 style={{ margin: 0, color: 'var(--text-main)', fontSize: '24px' }}>Ölçüler & Çizimler</h2>

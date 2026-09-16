@@ -111,3 +111,15 @@ export const PriceListService = {
     getAll: () => api.get('/priceList/getAll'),
     update: (value: string, data: any) => api.put(`/priceList/update/${value}`, data),
 };
+
+export const SavedQuoteService = {
+    save: (formData: FormData) => api.post('/saved-quote/save', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+    }),
+    getByJobId: (jobId: number) => api.get(`/saved-quote/getByJobId/${jobId}`),
+    download: (savedQuoteId: number) => api.get(`/saved-quote/download/${savedQuoteId}`, {
+        responseType: 'blob',
+    }),
+    delete: (savedQuoteId: number) => api.delete(`/saved-quote/delete/${savedQuoteId}`),
+};
+

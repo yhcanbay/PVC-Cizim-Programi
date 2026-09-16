@@ -63,7 +63,7 @@ export function DrawingThumbnail({
     const cardWidth = Math.max(width + 30, 130);
 
     return (
-        <div style={{
+        <div className="drawing-card" style={{
             border: '1px solid #ddd',
             padding: '15px',
             borderRadius: '8px',

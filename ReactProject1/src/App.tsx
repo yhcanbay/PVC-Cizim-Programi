@@ -4,6 +4,7 @@ import { CustomerDetailPage } from './pages/CustomerDetailPage';
 import { JobDetailPage } from './pages/JobDetailPage';
 import { DrawingPage } from './pages/DrawingPage';
 import { PriceListPage } from './pages/PriceListPage';
+import { SavedQuotesPage } from './pages/SavedQuotesPage';
 
 import { ThemeProvider } from './context/ThemeContext';
 import { ThemeToggle } from './components/ThemeToggle';
@@ -21,6 +22,7 @@ function App() {
                         <Route path="/" element={<ProtectedRoute><CustomerListPage /></ProtectedRoute>} />
                         <Route path="/customer/:id" element={<ProtectedRoute><CustomerDetailPage /></ProtectedRoute>} />
                         <Route path="/job/:id" element={<ProtectedRoute><JobDetailPage /></ProtectedRoute>} />
+                        <Route path="/job/:id/saved-quotes" element={<ProtectedRoute><SavedQuotesPage /></ProtectedRoute>} />
                         <Route path="/drawing/:jobId/:measureId?" element={<ProtectedRoute><DrawingPage /></ProtectedRoute>} />
                         <Route path="/price-list" element={<ProtectedRoute><PriceListPage /></ProtectedRoute>} />
                         <Route path="*" element={<Navigate to="/" replace />} />

@@ -141,6 +141,21 @@ export interface DtoJobQuote {
     quoteDate: string;
 }
 
+export interface DtoSavedQuote {
+    savedQuoteId: number;
+    jobId: number;
+    fileName: string;
+    createdAt: string;
+    quoteTitle?: string;
+    subtotal: number;
+    kdvAmount: number;
+    total: number;
+    includeDrawings: boolean;
+    drawingScale: number;
+    drawingsOnSeparatePage: boolean;
+    note?: string;
+}
+
 /**
  * Sash - Window sash/wing
  * Kanat - Pencere kanadı
