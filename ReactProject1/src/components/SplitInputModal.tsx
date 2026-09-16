@@ -13,7 +13,7 @@ export const SplitInputModal: React.FC<SplitInputModalProps> = ({
     direction,
     maxDistance
 }) => {
-    const [distance, setDistance] = useState(String(Math.round(maxDistance / 2)));
+    const [distance, setDistance] = useState('');
     const isHorizontal = direction === 'YATAY';
     const label = isHorizontal
         ? 'Üstten kaç mm mesafede bölmek istersiniz?'
@@ -22,9 +22,18 @@ export const SplitInputModal: React.FC<SplitInputModalProps> = ({
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         const value = parseFloat(distance);
+
+        if (!distance.trim()) {
+            alert('Lütfen bölme mesafesini girin.');
+            return;
+        }
+
         if (!isNaN(value) && value > 0 && value < maxDistance) {
             onSubmit(value);
+            return;
         }
+
+        alert(`Bölme mesafesi 1 ile ${maxDistance - 1} mm arasında olmalıdır.`);
     };
 
     const handleBackgroundClick = (e: React.MouseEvent) => {

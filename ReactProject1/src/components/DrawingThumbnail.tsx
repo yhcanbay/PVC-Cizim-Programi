@@ -60,13 +60,18 @@ export function DrawingThumbnail({
 
     // DrawingPage mantığını BİREBİR kullan
     const canvasDimensions = calculateCanvasDimensions(measureWidth, measureHeight);
+    const cardWidth = Math.max(width + 30, 130);
 
     return (
         <div style={{
             border: '1px solid #ddd',
             padding: '15px',
             borderRadius: '8px',
-            backgroundColor: '#f9f9f9'
+            backgroundColor: '#f9f9f9',
+            width: `${cardWidth}px`,
+            boxSizing: 'border-box',
+            breakInside: 'avoid',
+            pageBreakInside: 'avoid'
         }}>
             <div style={{
                 marginBottom: '10px',
@@ -111,7 +116,8 @@ export function DrawingThumbnail({
                             width: `${width}px`,      // QuoteDocument'tan gelen boyut (200px)
                             height: `${height}px`,
                             display: 'block',
-                            objectFit: 'contain'
+                            objectFit: 'contain',
+                            margin: '0 auto'
                         }}
                     />
                 </div>

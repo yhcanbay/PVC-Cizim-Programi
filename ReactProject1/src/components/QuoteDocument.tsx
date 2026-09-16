@@ -79,6 +79,8 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo }: QuoteDocu
     const [kdvAmount, setKdvAmount] = useState(quote.subtotal * (CURRENT_KDV_RATE / 100)); // Calculate based on new rate
     const [total, setTotal] = useState(quote.subtotal * (1 + CURRENT_KDV_RATE / 100)); // Calculate based on new rate
     const [measures, setMeasures] = useState<DtoPvcMeasure[]>([]);
+    const [drawingScale, setDrawingScale] = useState(1);
+    const [drawingsOnSeparatePage, setDrawingsOnSeparatePage] = useState(false);
 
     // Use effect to sync if quote changes, but re-apply 20% rule
     useEffect(() => {
@@ -144,10 +146,85 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo }: QuoteDocu
         setKdvAmount(newKdvAmount);
     };
 
+    const getDrawingObject = (drawingData?: string): Kasa | null => {
+        if (!drawingData) return null;
+
+        try {
+            return JSON.parse(drawingData) as Kasa;
+        } catch (error) {
+            console.error('Error parsing drawing data:', error);
+            return null;
+        }
+    };
+
     return (
         <div>
             {/* Print Buton */}
-            <div style={{ marginBottom: '20px', textAlign: 'right' }}>
+            <div style={{
+                marginBottom: '20px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: includeDrawings ? 'space-between' : 'flex-end',
+                gap: '16px',
+                flexWrap: 'wrap'
+            }}>
+                {includeDrawings && (
+                    <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '14px',
+                        color: 'var(--text-main)',
+                        fontWeight: 600,
+                        flex: '1 1 520px',
+                        maxWidth: '760px',
+                        padding: '10px 14px',
+                        backgroundColor: 'var(--card-bg)',
+                        border: '1px solid var(--border-color)',
+                        borderRadius: '10px'
+                    }}>
+                        <label style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '12px',
+                            flex: '1 1 300px'
+                        }}>
+                            <span style={{ whiteSpace: 'nowrap' }}>Çizim ölçeği</span>
+                            <input
+                                type="range"
+                                min="0.6"
+                                max="1.8"
+                                step="0.1"
+                                value={drawingScale}
+                                onChange={(e) => setDrawingScale(Number(e.target.value))}
+                                style={{ flex: 1, minWidth: '140px', cursor: 'pointer' }}
+                            />
+                            <span style={{
+                                minWidth: '48px',
+                                textAlign: 'right',
+                                color: 'var(--text-secondary)'
+                            }}>
+                                %{Math.round(drawingScale * 100)}
+                            </span>
+                        </label>
+
+                        <label style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            whiteSpace: 'nowrap',
+                            cursor: 'pointer'
+                        }}>
+                            <input
+                                type="checkbox"
+                                checked={drawingsOnSeparatePage}
+                                onChange={(e) => setDrawingsOnSeparatePage(e.target.checked)}
+                                style={{ width: '16px', height: '16px', cursor: 'pointer' }}
+                            />
+                            <span>Ayrı sayfada yazdır</span>
+                        </label>
+                    </div>
+                )}
+
                 <button
                     onClick={() => handlePrint()}
                     style={{
@@ -302,26 +379,29 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo }: QuoteDocu
                 </div>
 
                 {includeDrawings && measures.length > 0 && (
-                    <div style={{ marginTop: '50px', pageBreakBefore: 'always' }}>
+                    <div style={{
+                        marginTop: drawingsOnSeparatePage ? '50px' : '28px',
+                        pageBreakBefore: drawingsOnSeparatePage ? 'always' : 'auto',
+                        breakBefore: drawingsOnSeparatePage ? 'page' : 'auto'
+                    }}>
                         <h2 style={{ fontSize: '18px', marginBottom: '20px', borderBottom: '2px solid #333', paddingBottom: '10px' }}>
                             Ölçüm Çizimleri
                         </h2>
 
                         <div style={{
-                            display: 'grid',
-                            gridTemplateColumns: 'repeat(3, 1fr)',
-                            gap: '20px',
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            alignItems: 'flex-start',
+                            gap: '18px',
                             marginTop: '20px'
                         }}>
                             {measures.map((measure, index) => {
-                                const drawingObj: Kasa | null = measure.drawingData
-                                    ? JSON.parse(measure.drawingData)
-                                    : null;
+                                const drawingObj = getDrawingObject(measure.drawingData);
 
                                 if (!drawingObj) return null;
 
                                 const aspectRatio = measure.en / measure.boy;
-                                const maxSize = 200;
+                                const maxSize = 200 * drawingScale;
 
                                 let canvasWidth = maxSize;
                                 let canvasHeight = maxSize;
@@ -349,6 +429,7 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo }: QuoteDocu
                     </div>
                 )}
             </div>
+
         </div>
     );
 }

@@ -629,7 +629,7 @@ export function JobDetailPage() {
                                     onChange={(e) => setIncludeDrawings(e.target.checked)}
                                     style={{ width: '18px', height: '18px', cursor: 'pointer' }}
                                 />
-                                <span style={{ fontSize: '16px' }}>Çizim görsellerini ekle (yakında)</span>
+                                <span style={{ fontSize: '16px' }}>Çizim görsellerini ekle</span>
                             </label>
 
                             <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>

@@ -12,22 +12,33 @@ interface DimensionInputModalProps {
 
 export const DimensionInputModal: React.FC<DimensionInputModalProps> = ({
     onSubmit,
-    initialWidth = 1500,
-    initialHeight = 1200,
+    initialWidth,
+    initialHeight,
     initialColor = 'BEYAZ',
     initialProfilSerisi = 'WINAS_70',
     initialProfilTipi = 'L_KASA'
 }) => {
-    const [width, setWidth] = useState(String(initialWidth));
-    const [height, setHeight] = useState(String(initialHeight));
+    const [width, setWidth] = useState(initialWidth ? String(initialWidth) : '');
+    const [height, setHeight] = useState(initialHeight ? String(initialHeight) : '');
     const [color, setColor] = useState<ProfilRengi>(initialColor);
     const [profilSerisi, setProfilSerisi] = useState<ProfilSerisi>(initialProfilSerisi);
     const [profilTipi, setProfilTipi] = useState<ProfilTipi>(initialProfilTipi);
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        const w = parseFloat(width) || 1500;
-        const h = parseFloat(height) || 1200;
+        const w = parseFloat(width);
+        const h = parseFloat(height);
+
+        if (!width.trim() || !height.trim()) {
+            alert('Lütfen genişlik ve yükseklik değerlerini girin.');
+            return;
+        }
+
+        if (isNaN(w) || isNaN(h) || w < 100 || h < 100 || w > 5000 || h > 5000) {
+            alert('Genişlik ve yükseklik 100 ile 5000 mm arasında olmalıdır.');
+            return;
+        }
+
         onSubmit(w, h, color, profilSerisi, profilTipi);
     };
 

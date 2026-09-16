@@ -50,7 +50,7 @@ export const RightSidePanel: React.FC<RightSidePanelProps> = ({
     // Sync internal state with props
     useEffect(() => {
         if (splitState.visible) {
-            setSplitDistance(String(Math.round(splitState.maxDistance / 2)));
+            setSplitDistance('');
         }
     }, [splitState.visible, splitState.maxDistance]);
 
@@ -64,9 +64,18 @@ export const RightSidePanel: React.FC<RightSidePanelProps> = ({
     const handleSplitSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         const value = parseFloat(splitDistance);
+
+        if (!splitDistance.trim()) {
+            alert('Lütfen bölme mesafesini girin.');
+            return;
+        }
+
         if (!isNaN(value) && value > 0 && value < splitState.maxDistance) {
             onSplitSubmit(value);
+            return;
         }
+
+        alert(`Bölme mesafesi 1 ile ${splitState.maxDistance - 1} mm arasında olmalıdır.`);
     };
 
     const handleKanatSubmit = (e: React.FormEvent) => {
@@ -130,6 +139,7 @@ export const RightSidePanel: React.FC<RightSidePanelProps> = ({
                             onChange={(e) => setSplitDistance(e.target.value)}
                             min="1"
                             max={splitState.maxDistance - 1}
+                            required
                             style={inputStyle}
                             autoFocus
                         />
