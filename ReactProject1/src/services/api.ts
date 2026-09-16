@@ -28,7 +28,7 @@ api.interceptors.response.use(
     },
     async (error) => {
         const originalRequest = error.config;
-        if (error.response.status === 401 && !originalRequest._retry) {
+        if (error.response?.status === 401 && !originalRequest._retry) {
             originalRequest._retry = true;
             try {
                 const refreshToken = localStorage.getItem('refreshToken');
@@ -36,12 +36,12 @@ api.interceptors.response.use(
                     const response = await axios.post(`${API_URL}/refresh`, {
                         refreshToken: refreshToken,
                     });
-                    if (response.data.accsessToken) {
-                        localStorage.setItem('accessToken', response.data.accsessToken);
+                    if (response.data.accessToken) {
+                        localStorage.setItem('accessToken', response.data.accessToken);
                         if (response.data.refreshToken) {
                             localStorage.setItem('refreshToken', response.data.refreshToken);
                         }
-                        originalRequest.headers.Authorization = `Bearer ${response.data.accsessToken}`;
+                        originalRequest.headers.Authorization = `Bearer ${response.data.accessToken}`;
                         return api(originalRequest);
                     }
                 }

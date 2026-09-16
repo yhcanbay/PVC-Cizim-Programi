@@ -33,7 +33,7 @@ public class AppConfig {
                 if (optional.isPresent()) {
                     return optional.get();
                 }
-                return null;
+                throw new UsernameNotFoundException(username);
             }
 
         };

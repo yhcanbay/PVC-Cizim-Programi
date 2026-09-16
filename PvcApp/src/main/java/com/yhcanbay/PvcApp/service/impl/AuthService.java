@@ -71,24 +71,19 @@ public class AuthService implements IAuthService {
 
     @Override
     public AuthResponse authenticate(AuthRequest request) {
-        try {
-            UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(request.getUsername(),
-                    request.getPassword());
+        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(request.getUsername(),
+                request.getPassword());
 
-            authenticationProvider.authenticate(auth);
+        authenticationProvider.authenticate(auth);
 
-            Optional<CompanyUser> optional = companyUserRepository.findByUsername(request.getUsername());
+        Optional<CompanyUser> optional = companyUserRepository.findByUsername(request.getUsername());
 
-            String accsessToken = jwtService.generateToken(optional.get());
+        String accessToken = jwtService.generateToken(optional.get());
 
-            RefreshToken refreshToken = createRefreshToken(optional.get());
-            refreshTokenRepository.save(refreshToken);
+        RefreshToken refreshToken = createRefreshToken(optional.get());
+        refreshTokenRepository.save(refreshToken);
 
-            return new AuthResponse(accsessToken, refreshToken.getToken(), optional.get().getCompanyUserId());
-        } catch (Exception e) {
-            System.out.println("Hata : " + e.getMessage());
-        }
-        return null;
+        return new AuthResponse(accessToken, refreshToken.getToken(), optional.get().getCompanyUserId());
     }
 
     @Override
@@ -103,19 +98,19 @@ public class AuthService implements IAuthService {
 
         RefreshToken refreshToken = optional.get();
 
-        if (!isRefreshTokenExpired(refreshToken)) {
+        if (isRefreshTokenExpired(refreshToken)) {
             System.out.println("Token süresi doldu...");
             return null;
         }
 
-        String accsessToken = jwtService.generateToken(refreshToken.getUser());
+        String accessToken = jwtService.generateToken(refreshToken.getUser());
         RefreshToken newRefreshToken = refreshTokenRepository.save(createRefreshToken(refreshToken.getUser()));
 
-        return new AuthResponse(accsessToken, newRefreshToken.getToken(), refreshToken.getUser().getCompanyUserId());
+        return new AuthResponse(accessToken, newRefreshToken.getToken(), refreshToken.getUser().getCompanyUserId());
     }
 
     private boolean isRefreshTokenExpired(RefreshToken token) {
-        return new Date().before(token.getExpireDate());
+        return new Date().after(token.getExpireDate());
     }
 
     @Override

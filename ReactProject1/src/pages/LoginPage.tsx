@@ -13,8 +13,8 @@ export const LoginPage = () => {
         e.preventDefault();
         try {
             const response = await AuthService.login({ username, password });
-            if (response.data.accsessToken) {
-                localStorage.setItem('accessToken', response.data.accsessToken);
+            if (response.data.accessToken) {
+                localStorage.setItem('accessToken', response.data.accessToken);
                 localStorage.setItem('refreshToken', response.data.refreshToken);
                 localStorage.setItem('username', username);
                 if (response.data.userId) {

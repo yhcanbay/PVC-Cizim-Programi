@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class AuthResponse {
 
-    private String accsessToken;
+    private String accessToken;
 
     private String refreshToken;
 
