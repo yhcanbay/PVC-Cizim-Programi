@@ -167,7 +167,7 @@ export function CustomerListPage() {
                     </h1>
                     <p style={{ color: 'var(--text-secondary)', marginTop: '5px' }}>Müşteri ve iş takibi</p>
                 </div>
-                <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                <div className="btn-group-mobile" style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
                     {activeTab === 'CUSTOMER' && (
                         <button
                             onClick={() => setShowNewCustomerModal(true)}

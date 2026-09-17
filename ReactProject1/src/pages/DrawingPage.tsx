@@ -237,6 +237,7 @@ function findComponentById(root: ICizimParcasi, targetId: string): ICizimParcasi
 export function DrawingPage() {
     const navigate = useNavigate();
     const { jobId, measureId } = useParams();
+    const [viewportWidth, setViewportWidth] = useState(window.innerWidth);
 
     const [jobName, setJobName] = useState<string>('');
     const [customerName, setCustomerName] = useState<string>('');
@@ -271,6 +272,12 @@ export function DrawingPage() {
         return () => {
             restoreTheme();
         };
+    }, []);
+
+    useEffect(() => {
+        const handleResize = () => setViewportWidth(window.innerWidth);
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
     }, []);
 
     // Check if dimensions are stored
@@ -343,8 +350,14 @@ export function DrawingPage() {
         }
     };
 
+    // Zoom state
+    const [zoomLevel, setZoomLevel] = useState(1);
+
     const canvasDimensions = calculateCanvasDimensions(windowDimensions.width, windowDimensions.height);
     const stageDimensions = calculateStageDimensions(canvasDimensions.width, canvasDimensions.height);
+    const isMobileLayout = viewportWidth <= 768;
+    const fitScale = isMobileLayout ? Math.min(1, Math.max(0.45, (viewportWidth - 32) / stageDimensions.width)) : 1;
+    const stageScale = zoomLevel * fitScale;
 
     const [selectedArea, setSelectedArea] = useState<{
         id: string;
@@ -387,9 +400,6 @@ export function DrawingPage() {
     const [windowHistory, setWindowHistory] = useState<Kasa[]>([]);
     const [historyIndex, setHistoryIndex] = useState(-1);
     const [showResizeModal, setShowResizeModal] = useState(false);
-
-    // Zoom state
-    const [zoomLevel, setZoomLevel] = useState(1);
 
     // Paint mode - hÄ±zlÄ± dolgu deÄŸiÅŸtirme iÃ§in
     const [paintMode, setPaintMode] = useState<'TEK_CAM' | 'CIFT_CAM' | 'ISICAM' | 'SINERJI_ISICAM' | 'BUZLU_ISICAM' | 'BUZLU_TEK_CAM' | 'BUZLU_CIFT_CAM' | 'LAMBIRI' | 'BOS' | null>(null);
@@ -704,15 +714,15 @@ export function DrawingPage() {
     };
 
     return (
-        <div style={{ display: 'flex', height: '100vh', width: '100vw', overflow: 'hidden' }}>
+        <div className={isMobileLayout ? 'drawing-page drawing-page-mobile' : 'drawing-page'} style={{ display: 'flex', height: '100vh', width: '100vw', overflow: 'hidden' }}>
             {/* Left Sidebar - Quick Fill */}
-            <LeftSidebar paintMode={paintMode} setPaintMode={setPaintMode} />
+            {!isMobileLayout && <LeftSidebar paintMode={paintMode} setPaintMode={setPaintMode} />}
 
             {/* Main Content Area */}
-            <div style={{ flex: 1, backgroundColor: '#f0f0f0', display: 'flex', flexDirection: 'column', position: 'relative' }}>
+            <div className="drawing-main-area" style={{ flex: 1, backgroundColor: '#f0f0f0', display: 'flex', flexDirection: 'column', position: 'relative', minWidth: 0 }}>
 
                 {/* Header Actions */}
-                <div style={{
+                <div className="drawing-header" style={{
                     padding: '10px 20px',
                     backgroundColor: 'white',
                     borderBottom: '1px solid #ddd',
@@ -725,7 +735,7 @@ export function DrawingPage() {
                     <h1 style={{ color: '#333', fontSize: '18px', margin: 0, fontWeight: 600 }}>
                         {jobName} {customerName && <span style={{ fontWeight: 'normal', color: '#666' }}>- {customerName}</span>}
                     </h1>
-                    <div style={{ display: 'flex', gap: '10px' }}>
+                    <div className="drawing-header-actions" style={{ display: 'flex', gap: '10px' }}>
                         <button
                             onClick={handleSave}
                             style={{
@@ -760,8 +770,8 @@ export function DrawingPage() {
                 </div>
 
                 {/* Info Bar */}
-                <div style={{ padding: '8px 20px', backgroundColor: '#e9ecef', borderBottom: '1px solid #dee2e6', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div>
+                <div className="drawing-info-bar" style={{ padding: '8px 20px', backgroundColor: '#e9ecef', borderBottom: '1px solid #dee2e6', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div className="drawing-info-dimensions">
                         <span style={{ marginRight: '20px', color: '#555', fontSize: '14px' }}>
                             <strong>Genişlik:</strong> {windowDimensions.width} mm
                         </span>
@@ -783,7 +793,7 @@ export function DrawingPage() {
                             Değiştir
                         </button>
                     </div>
-                    <div>
+                    <div className="drawing-history-actions">
                         <button
                             onClick={handleUndo}
                             disabled={historyIndex <= 0}
@@ -818,8 +828,12 @@ export function DrawingPage() {
                     </div>
                 </div>
 
+                {isMobileLayout && (
+                    <LeftSidebar paintMode={paintMode} setPaintMode={setPaintMode} compact />
+                )}
+
                 {/* Canvas Container */}
-                <div style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center', overflow: 'auto', padding: '20px', position: 'relative' }}>
+                <div className="drawing-canvas-area" style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center', overflow: 'auto', padding: isMobileLayout ? '12px' : '20px', position: 'relative' }}>
                     <div style={{
                         backgroundColor: 'white',
                         boxShadow: '0 4px 15px rgba(0,0,0,0.1)',
@@ -829,9 +843,9 @@ export function DrawingPage() {
                         transformOrigin: 'center'
                     }}>
                         <Stage
-                            width={stageDimensions.width * zoomLevel}
-                            height={stageDimensions.height * zoomLevel}
-                            scale={{ x: zoomLevel, y: zoomLevel }}
+                            width={stageDimensions.width * stageScale}
+                            height={stageDimensions.height * stageScale}
+                            scale={{ x: stageScale, y: stageScale }}
                             onClick={handleStageClick}
                             onTap={handleStageClick}
                             onTouchStart={handleStageClick}
@@ -901,7 +915,7 @@ export function DrawingPage() {
                         onClick={() => setZoomLevel(Math.max(0.1, zoomLevel - 0.1))}
                         style={{ width: '30px', height: '30px', cursor: 'pointer', border: '1px solid #ddd', borderRadius: '4px', backgroundColor: '#f8f9fa', fontSize: '16px' }}
                     >-</button>
-                    <span style={{ minWidth: '50px', textAlign: 'center', fontWeight: 'bold', color: '#333' }}>{Math.round(zoomLevel * 100)}%</span>
+                    <span style={{ minWidth: '50px', textAlign: 'center', fontWeight: 'bold', color: '#333' }}>{Math.round(stageScale * 100)}%</span>
                     <button
                         onClick={() => setZoomLevel(zoomLevel + 0.1)}
                         style={{ width: '30px', height: '30px', cursor: 'pointer', border: '1px solid #ddd', borderRadius: '4px', backgroundColor: '#f8f9fa', fontSize: '16px' }}

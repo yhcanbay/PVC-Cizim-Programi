@@ -228,7 +228,7 @@ export function JobDetailPage() {
 
             <div className="grid-1-mobile" style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 1fr) 2fr', gap: '30px', alignItems: 'start' }}>
                 {/* Sol Taraf: İş Bilgileri */}
-                <div style={{
+                <div className="job-info-card" style={{
                     backgroundColor: 'var(--card-bg)',
                     padding: '30px',
                     borderRadius: '16px',

@@ -283,7 +283,7 @@ export const RightSidePanel: React.FC<RightSidePanelProps> = ({
 
     // 3. Idle Mode
     return (
-        <div className="bottom-sheet-mobile" style={{ ...panelStyle, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#999' }}>
+        <div className="bottom-sheet-mobile right-panel-idle" style={{ ...panelStyle, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#999' }}>
             <div style={{ fontSize: '40px', marginBottom: '20px' }}>👈</div>
             <div style={{ fontSize: '16px', textAlign: 'center' }}>
                 İşlem yapmak için çizim üzerindeki bir parçaya tıklayın.

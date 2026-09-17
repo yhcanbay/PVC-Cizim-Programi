@@ -17,6 +17,7 @@ import com.yhcanbay.PvcApp.dto.DtoMonthlyFinanceSummary;
 import com.yhcanbay.PvcApp.entity.CompanyUser;
 import com.yhcanbay.PvcApp.entity.FinanceEntry;
 import com.yhcanbay.PvcApp.entity.FinanceEntryType;
+import com.yhcanbay.PvcApp.entity.Job;
 import com.yhcanbay.PvcApp.repository.CompanyUserRepository;
 import com.yhcanbay.PvcApp.repository.FinanceEntryRepository;
 import com.yhcanbay.PvcApp.repository.JobRepository;
@@ -165,7 +166,13 @@ public class FinanceEntryServiceImpl implements IFinanceEntryService {
         if (dto.getJobId() == null) {
             return;
         }
-        jobRepository.findById(dto.getJobId()).ifPresent(entity::setJob);
+        Job job = jobRepository.findById(dto.getJobId())
+                .orElseThrow(() -> new IllegalArgumentException("Job not found"));
+        if (job.getCustomer() == null || job.getCustomer().getCompanyUser() == null
+                || !getCurrentUsername().equals(job.getCustomer().getCompanyUser().getUsername())) {
+            throw new IllegalArgumentException("Job does not belong to current user");
+        }
+        entity.setJob(job);
     }
 
     private void validateDto(DtoFinanceEntry dto) {

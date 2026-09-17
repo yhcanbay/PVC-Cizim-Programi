@@ -193,6 +193,11 @@ body {
   }
 
   /* Sayfa padding azaltılması */
+  .job-info-card {
+    position: static !important;
+    top: auto !important;
+  }
+
   .page-container {
     padding: 20px 15px !important;
   }
@@ -220,6 +225,48 @@ body {
     padding: 15px !important;
     max-height: calc(50vh - 40px);
     overflow-y: auto;
+  }
+
+  .right-panel-idle {
+    display: none !important;
+  }
+
+  .drawing-page-mobile {
+    flex-direction: column !important;
+  }
+
+  .drawing-page-mobile .drawing-main-area {
+    width: 100%;
+    min-height: 0;
+  }
+
+  .drawing-page-mobile .drawing-canvas-area {
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    padding-bottom: 82px !important;
+  }
+
+  .drawing-page-mobile h1 {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .drawing-page-mobile .drawing-header,
+  .drawing-page-mobile .drawing-info-bar {
+    align-items: stretch !important;
+    flex-direction: column !important;
+    gap: 8px;
+    padding: 8px 12px !important;
+  }
+
+  .drawing-page-mobile .drawing-header-actions,
+  .drawing-page-mobile .drawing-history-actions,
+  .drawing-page-mobile .drawing-info-dimensions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
   }
 }
 
