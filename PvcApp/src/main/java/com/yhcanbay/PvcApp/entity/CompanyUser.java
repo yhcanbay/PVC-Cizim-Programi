@@ -37,6 +37,9 @@ public class CompanyUser implements UserDetails {
     @OneToMany(mappedBy = "companyUser")
     private List<PriceList> priceLists;
 
+    @OneToMany(mappedBy = "companyUser")
+    private List<FinanceEntry> financeEntries;
+
     private String username;
 
     private String password;

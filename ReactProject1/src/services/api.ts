@@ -124,3 +124,12 @@ export const SavedQuoteService = {
     delete: (savedQuoteId: number) => api.delete(`/saved-quote/delete/${savedQuoteId}`),
 };
 
+export const FinanceEntryService = {
+    getAll: () => api.get('/finance-entry/getAll'),
+    save: (data: any) => api.post('/finance-entry/save', data),
+    update: (id: number, data: any) => api.put(`/finance-entry/update/${id}`, data),
+    delete: (id: number) => api.delete(`/finance-entry/delete/${id}`),
+    getYearlySummary: (year: number) => api.get(`/finance-entry/report/year/${year}`),
+    getMonthlySummary: (year: number, month: number) => api.get(`/finance-entry/report/month/${year}/${month}`),
+};
+

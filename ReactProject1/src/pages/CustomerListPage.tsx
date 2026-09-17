@@ -187,6 +187,23 @@ export function CustomerListPage() {
                         </button>
                     )}
 
+                    <button
+                        onClick={() => navigate('/finance')}
+                        style={{
+                            padding: '12px 18px',
+                            backgroundColor: 'var(--card-bg)',
+                            color: 'var(--primary-color)',
+                            border: '1px solid var(--primary-color)',
+                            borderRadius: '8px',
+                            cursor: 'pointer',
+                            fontWeight: '600',
+                            boxShadow: 'var(--shadow-sm)',
+                            transition: 'all 0.2s'
+                        }}
+                    >
+                        Gelir Gider Yönetimi
+                    </button>
+
                     <div style={{ position: 'relative' }}>
                         <button
                             onClick={() => setShowProfileMenu(!showProfileMenu)}
@@ -285,6 +302,31 @@ export function CustomerListPage() {
                                         onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
                                     >
                                         <span>💰</span> Fiyat Listesi
+                                    </button>
+
+                                    <button
+                                        onClick={() => {
+                                            navigate('/finance');
+                                            setShowProfileMenu(false);
+                                        }}
+                                        style={{
+                                            padding: '12px 16px',
+                                            backgroundColor: 'transparent',
+                                            color: 'var(--text-main)',
+                                            border: 'none',
+                                            borderRadius: '8px',
+                                            cursor: 'pointer',
+                                            fontWeight: '500',
+                                            textAlign: 'left',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '10px',
+                                            transition: 'background-color 0.2s'
+                                        }}
+                                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--bg-color)'}
+                                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                                    >
+                                        <span>₺</span> Gelir Gider Yönetimi
                                     </button>
 
                                     <div style={{ height: '1px', backgroundColor: 'var(--border-color)', margin: '4px 0' }}></div>

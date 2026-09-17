@@ -156,6 +156,37 @@ export interface DtoSavedQuote {
     note?: string;
 }
 
+export type FinanceEntryType = 'INCOME' | 'EXPENSE';
+
+export interface DtoFinanceEntry {
+    financeEntryId?: number;
+    entryType: FinanceEntryType;
+    category: string;
+    amount: number;
+    entryDate: string;
+    description?: string;
+    jobId?: number;
+    jobName?: string;
+    companyUserId?: number;
+}
+
+export interface DtoMonthlyFinanceSummary {
+    year: number;
+    month: number;
+    totalIncome: number;
+    totalExpense: number;
+    netTotal: number;
+}
+
+export interface DtoFinanceSummary {
+    year: number;
+    month?: number;
+    totalIncome: number;
+    totalExpense: number;
+    netTotal: number;
+    monthlySummaries: DtoMonthlyFinanceSummary[];
+}
+
 /**
  * Sash - Window sash/wing
  * Kanat - Pencere kanadı
