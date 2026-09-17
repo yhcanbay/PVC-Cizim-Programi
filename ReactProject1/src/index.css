@@ -61,3 +61,91 @@ body {
 * {
   box-sizing: border-box;
 }
+
+.quote-page {
+  width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto;
+  padding: 10mm;
+  background: #ffffff;
+  color: #000000;
+  font-family: Arial, sans-serif;
+  box-shadow: var(--shadow-md);
+}
+
+.quote-drawings-section {
+  margin-top: 8mm;
+  break-before: auto;
+  page-break-before: auto;
+}
+
+.quote-drawings-section.separate-page {
+  margin-top: 14mm;
+  break-before: page;
+  page-break-before: always;
+}
+
+.quote-drawings-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 5mm;
+  margin-top: 5mm;
+}
+
+.drawing-card {
+  flex: 0 0 auto;
+  border: 0.3mm solid #dddddd;
+  padding: 4mm;
+  border-radius: 2mm;
+  background-color: #f9f9f9;
+  box-sizing: border-box;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.drawing-card-title {
+  margin-bottom: 3mm;
+  font-size: 10pt;
+  font-weight: 700;
+}
+
+.drawing-canvas {
+  position: absolute;
+  left: -10000px;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.drawing-image img {
+  display: block;
+  object-fit: contain;
+  margin: 0 auto;
+}
+
+.drawing-card-size {
+  margin-top: 3mm;
+  font-size: 9pt;
+  color: #666666;
+}
+
+.drawing-card-quantity {
+  margin-top: 1mm;
+  font-size: 10pt;
+  font-weight: 700;
+  color: #333333;
+}
+
+@media print {
+  body {
+    background: #ffffff;
+  }
+
+  .quote-page {
+    margin: 0;
+    box-shadow: none;
+  }
+}

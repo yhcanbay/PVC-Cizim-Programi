@@ -31,6 +31,52 @@ export function SavedQuotesPage() {
         }
     };
 
+    const createPdfBlob = async (data: BlobPart | Blob) => {
+        const blob = data instanceof Blob
+            ? data
+            : new Blob([data], { type: 'application/pdf' });
+
+        const header = await blob.slice(0, 5).text();
+        if (header !== '%PDF-') {
+            const responseText = await blob.text();
+            throw new Error(`Download endpoint PDF yerine farkli bir cevap dondurdu: ${responseText.slice(0, 300)}`);
+        }
+
+        return blob.type === 'application/pdf'
+            ? blob
+            : new Blob([blob], { type: 'application/pdf' });
+    };
+
+    const writePdfViewer = (pdfWindow: Window, url: string, title: string) => {
+        pdfWindow.document.open();
+        pdfWindow.document.write(`
+            <!doctype html>
+            <html>
+                <head>
+                    <title>${title}</title>
+                    <style>
+                        html, body {
+                            width: 100%;
+                            height: 100%;
+                            margin: 0;
+                            background: #111827;
+                        }
+                        iframe {
+                            width: 100%;
+                            height: 100%;
+                            border: 0;
+                            background: #fff;
+                        }
+                    </style>
+                </head>
+                <body>
+                    <iframe src="${url}" title="${title}"></iframe>
+                </body>
+            </html>
+        `);
+        pdfWindow.document.close();
+    };
+
     const handleViewSavedQuote = async (savedQuoteId: number) => {
         try {
             const response = await SavedQuoteService.download(savedQuoteId);
@@ -55,6 +101,45 @@ export function SavedQuotesPage() {
             a.download = fileName; // Force download
             a.click();
             URL.revokeObjectURL(url);
+        } catch (error) {
+            console.error("Download failed:", error);
+            alert("İndirme başarısız oldu.");
+        }
+    };
+
+    const handleOpenSavedQuote = async (savedQuoteId: number) => {
+        const pdfWindow = window.open('', '_blank');
+
+        if (!pdfWindow) {
+            alert("Tarayıcı yeni sekmeyi engelledi. Lütfen popup izni verip tekrar deneyin.");
+            return;
+        }
+
+        try {
+            const response = await SavedQuoteService.download(savedQuoteId);
+            const pdfBlob = await createPdfBlob(response.data);
+            const url = URL.createObjectURL(pdfBlob);
+            writePdfViewer(pdfWindow, url, `Teklif-${savedQuoteId}`);
+        } catch (error) {
+            console.error("Görüntüleme başarısız oldu:", error);
+            pdfWindow.close();
+            alert("Teklif görüntülenemedi.");
+        }
+    };
+
+    const handleSavePdfToDisk = async (savedQuoteId: number, fileName: string) => {
+        try {
+            const response = await SavedQuoteService.download(savedQuoteId);
+            const pdfBlob = await createPdfBlob(response.data);
+            const url = URL.createObjectURL(pdfBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
         } catch (error) {
             console.error("Download failed:", error);
             alert("İndirme başarısız oldu.");
@@ -166,7 +251,7 @@ export function SavedQuotesPage() {
                                 
                                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginTop: 'auto', paddingTop: '10px', borderTop: '1px solid var(--border-color)' }}>
                                     <button
-                                        onClick={() => handleViewSavedQuote(quote.savedQuoteId)}
+                                        onClick={() => handleOpenSavedQuote(quote.savedQuoteId)}
                                         style={{
                                             padding: '8px',
                                             borderRadius: '6px',
@@ -185,7 +270,7 @@ export function SavedQuotesPage() {
                                         <span>👁️</span> Aç / Gör
                                     </button>
                                     <button
-                                        onClick={() => handleDownloadSavedQuote(quote.savedQuoteId, quote.fileName)}
+                                        onClick={() => handleSavePdfToDisk(quote.savedQuoteId, quote.fileName)}
                                         style={{
                                             padding: '8px',
                                             borderRadius: '6px',

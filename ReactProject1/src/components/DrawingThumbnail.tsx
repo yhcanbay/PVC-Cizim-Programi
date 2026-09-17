@@ -5,12 +5,13 @@ import { Kasa } from '../types';
 
 interface DrawingThumbnailProps {
     drawingObj: Kasa;
-    width: number;           // Display size (QuoteDocument'tan gelen, e.g., 200px)
-    height: number;          // Display size
+    width: number;           // Display size in mm for the quote document
+    height: number;          // Display size in mm for the quote document
     measureNumber: number;
     measureWidth: number;    // mm cinsinden gerçek boyut
     measureHeight: number;   // mm cinsinden gerçek boyut
     quantity?: number;       // Adet bilgisi
+    onImageReady?: (measureNumber: number) => void;
 }
 
 // DrawingPage'deki sabitler - BİREBİR KOPYALA
@@ -41,7 +42,8 @@ export function DrawingThumbnail({
     measureNumber,
     measureWidth,
     measureHeight,
-    quantity
+    quantity,
+    onImageReady
 }: DrawingThumbnailProps) {
     const stageRef = useRef<any>(null);
     const [imageUrl, setImageUrl] = useState<string | null>(null);
@@ -52,37 +54,27 @@ export function DrawingThumbnail({
             if (stageRef.current) {
                 const dataUrl = stageRef.current.toDataURL({ pixelRatio: 2 });
                 setImageUrl(dataUrl);
+                onImageReady?.(measureNumber);
             }
         }, 100);
 
         return () => clearTimeout(timer);
-    }, [drawingObj]);
+    }, [drawingObj, measureNumber, onImageReady]);
 
     // DrawingPage mantığını BİREBİR kullan
     const canvasDimensions = calculateCanvasDimensions(measureWidth, measureHeight);
-    const cardWidth = Math.max(width + 30, 130);
+    const cardWidth = Math.max(width + 8, 34);
 
     return (
         <div className="drawing-card" style={{
-            border: '1px solid #ddd',
-            padding: '15px',
-            borderRadius: '8px',
-            backgroundColor: '#f9f9f9',
-            width: `${cardWidth}px`,
-            boxSizing: 'border-box',
-            breakInside: 'avoid',
-            pageBreakInside: 'avoid'
+            width: `${cardWidth}mm`
         }}>
-            <div style={{
-                marginBottom: '10px',
-                fontSize: '14px',
-                fontWeight: 'bold'
-            }}>
+            <div className="drawing-card-title">
                 Ölçü #{measureNumber}
             </div>
 
-            {/* Canvas for rendering - hidden during print */}
-            <div className="drawing-canvas" style={{ display: imageUrl ? 'none' : 'block' }}>
+            {/* Canvas is only a source for the printable image; it must not affect document layout. */}
+            <div className="drawing-canvas">
                 <Stage
                     ref={stageRef}
                     width={canvasDimensions.width}
@@ -113,30 +105,18 @@ export function DrawingThumbnail({
                         src={imageUrl}
                         alt={`Ölçü ${measureNumber}`}
                         style={{
-                            width: `${width}px`,      // QuoteDocument'tan gelen boyut (200px)
-                            height: `${height}px`,
-                            display: 'block',
-                            objectFit: 'contain',
-                            margin: '0 auto'
+                            width: `${width}mm`,
+                            height: `${height}mm`
                         }}
                     />
                 </div>
             )}
 
-            <div style={{
-                marginTop: '10px',
-                fontSize: '12px',
-                color: '#666'
-            }}>
+            <div className="drawing-card-size">
                 {measureWidth} x {measureHeight} mm
             </div>
             {quantity !== undefined && (
-                <div style={{
-                    marginTop: '4px',
-                    fontSize: '14px',
-                    fontWeight: 'bold',
-                    color: '#333'
-                }}>
+                <div className="drawing-card-quantity">
                     {quantity} Adet
                 </div>
             )}

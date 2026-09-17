@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import { useReactToPrint } from 'react-to-print';
 import { DtoJobQuote, DtoPvcMeasure, Kasa } from '../types';
 import { MeasureService, SavedQuoteService } from '../services/api';
@@ -18,6 +18,12 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo, onQuoteSave
     const handlePrint = useReactToPrint({
         contentRef: componentRef,
         documentTitle: `Teklif_${quote.customerName.replace(/\s+/g, '_')}_${quote.jobName.replace(/\s+/g, '_')}`,
+        pageStyle: `
+            @page { size: A4 portrait; margin: 0; }
+            body { margin: 0; background: #fff; }
+            .quote-page { box-shadow: none !important; margin: 0 !important; }
+            .drawing-card { break-inside: avoid; page-break-inside: avoid; }
+        `,
     });
 
     const getProductDisplayName = (value: string): string => {
@@ -74,6 +80,15 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo, onQuoteSave
         });
     };
 
+    const parseCurrencyInput = (value: string) => {
+        const normalized = value
+            .replace(/[^\d,.-]/g, '')
+            .replace(/\./g, '')
+            .replace(',', '.');
+
+        return parseFloat(normalized);
+    };
+
     const CURRENT_KDV_RATE = 20;
 
     const [items, setItems] = useState(quote.items);
@@ -84,6 +99,7 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo, onQuoteSave
     const [drawingScale, setDrawingScale] = useState(1);
     const [drawingsOnSeparatePage, setDrawingsOnSeparatePage] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
+    const [readyDrawingImages, setReadyDrawingImages] = useState<Set<number>>(new Set());
 
     // Use effect to sync if quote changes, but re-apply 20% rule
     useEffect(() => {
@@ -113,7 +129,7 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo, onQuoteSave
     }, [includeDrawings, quote.jobId]);
 
     const handleUnitPriceChange = (index: number, newPriceStr: string) => {
-        const newPrice = parseFloat(newPriceStr.replace(',', '.')); // Basic parsing
+        const newPrice = parseCurrencyInput(newPriceStr);
         if (isNaN(newPrice)) return;
 
         const newItems = [...items];
@@ -134,7 +150,7 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo, onQuoteSave
     };
 
     const handleTotalChange = (newTotalStr: string) => {
-        const newTotal = parseFloat(newTotalStr.replace(',', '.'));
+        const newTotal = parseCurrencyInput(newTotalStr);
         if (isNaN(newTotal)) return;
 
         // Reverse calculate subtotal and tax from the manual total
@@ -160,19 +176,80 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo, onQuoteSave
         }
     };
 
+    const drawingMeasures = useMemo(() => {
+        if (!includeDrawings) return [];
+
+        return measures
+            .map((measure, index) => ({
+                measure,
+                drawingObj: getDrawingObject(measure.drawingData),
+                measureNumber: index + 1,
+            }))
+            .filter((item): item is { measure: DtoPvcMeasure; drawingObj: Kasa; measureNumber: number } => Boolean(item.drawingObj));
+    }, [includeDrawings, measures]);
+
+    const drawingMeasuresKey = useMemo(
+        () => drawingMeasures.map(({ measure }) => measure.measureId).join('|'),
+        [drawingMeasures]
+    );
+
+    useEffect(() => {
+        setReadyDrawingImages(new Set());
+    }, [drawingMeasuresKey]);
+
+    const handleDrawingImageReady = useCallback((measureNumber: number) => {
+        setReadyDrawingImages((previous) => {
+            if (previous.has(measureNumber)) return previous;
+
+            const next = new Set(previous);
+            next.add(measureNumber);
+            return next;
+        });
+    }, []);
+
+    const waitForPrintableAssets = async (root: HTMLElement) => {
+        const images = Array.from(root.querySelectorAll('img'));
+
+        await Promise.all(images.map((image) => {
+            if (image.complete && image.naturalWidth > 0) {
+                return Promise.resolve();
+            }
+
+            return new Promise<void>((resolve) => {
+                image.addEventListener('load', () => resolve(), { once: true });
+                image.addEventListener('error', () => resolve(), { once: true });
+            });
+        }));
+
+        await new Promise<void>((resolve) => requestAnimationFrame(() => {
+            requestAnimationFrame(() => resolve());
+        }));
+    };
+
     const handleSaveQuote = async () => {
         if (!componentRef.current) return;
+        if (includeDrawings && readyDrawingImages.size < drawingMeasures.length) {
+            alert('Çizimler hazırlanıyor. Lütfen birkaç saniye sonra tekrar deneyin.');
+            return;
+        }
         
         setIsSaving(true);
         try {
+            await waitForPrintableAssets(componentRef.current);
+
             const fileName = `teklif-${quote.jobName}.pdf`;
             const opt = {
-                margin:       10,
+                margin:       0,
                 filename:     fileName,
                 image:        { type: 'jpeg', quality: 0.98 },
-                html2canvas:  { scale: 2 },
+                html2canvas:  {
+                    scale: 2,
+                    backgroundColor: '#ffffff',
+                    useCORS: true,
+                    windowWidth: componentRef.current.scrollWidth
+                },
                 jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' },
-                pagebreak:    { avoid: '.drawing-card' }
+                pagebreak:    { mode: ['css', 'legacy'], avoid: ['.drawing-card'] }
             };
 
             const pdfBlob = await html2pdf().set(opt).from(componentRef.current).output('blob');
@@ -313,12 +390,7 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo, onQuoteSave
             </div>
 
             {/* Yazdırılacak Belge */}
-            <div ref={componentRef} style={{
-                backgroundColor: 'white',
-                padding: '40px',
-                fontFamily: 'Arial, sans-serif',
-                color: '#000'
-            }}>
+            <div ref={componentRef} className="quote-page">
                 {/* Başlık ve Şirket Bilgileri */}
                 <div style={{ marginBottom: '20px' }}>
                     {/* Üst Kısım: Şirket Adı ve Sağ Taraf Bilgileri */}
@@ -385,22 +457,26 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo, onQuoteSave
                                 <td style={{ padding: '5px 8px', textAlign: 'right' }}>{formatCurrency(item.quantity)}</td>
                                 <td style={{ padding: '5px 8px', textAlign: 'center' }}>{item.unit}</td>
                                 <td style={{ padding: '5px 8px', textAlign: 'right' }}>
-                                    <input
-                                        type="number"
-                                        step="0.01"
-                                        defaultValue={item.unitPrice}
-                                        onBlur={(e) => handleUnitPriceChange(index, e.target.value)}
+                                    <span
+                                        contentEditable
+                                        suppressContentEditableWarning
+                                        onBlur={(e) => handleUnitPriceChange(index, e.currentTarget.innerText)}
                                         style={{
-                                            width: '80px',
-                                            padding: '2px', // Reduced input padding too
+                                            display: 'inline-block',
+                                            minWidth: '80px',
+                                            padding: '2px',
                                             textAlign: 'right',
                                             border: '1px solid transparent',
                                             background: 'transparent',
                                             fontSize: 'inherit',
-                                            fontFamily: 'inherit'
+                                            fontFamily: 'inherit',
+                                            lineHeight: 1.2,
+                                            outline: 'none'
                                         }}
                                         className="editable-input"
-                                    />
+                                    >
+                                        {formatCurrency(item.unitPrice)}
+                                    </span>
                                     <span style={{ marginLeft: '4px' }}>₺</span>
                                 </td>
                                 <td style={{ padding: '5px 8px', textAlign: 'right', fontWeight: '600' }}>{formatCurrency(item.totalPrice)} ₺</td>
@@ -422,73 +498,64 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo, onQuoteSave
                     <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0', borderTop: '2px solid #000', marginTop: '5px', alignItems: 'center' }}>
                         <span style={{ fontWeight: 'bold', fontSize: '16px' }}>TUTARI :</span>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
-                            <input
-                                type="number"
-                                step="0.01"
-                                key={total} // Force re-render on external update
-                                defaultValue={total.toFixed(2)}
-                                onBlur={(e) => handleTotalChange(e.target.value)}
+                            <span
+                                contentEditable
+                                suppressContentEditableWarning
+                                key={total}
+                                onBlur={(e) => handleTotalChange(e.currentTarget.innerText)}
                                 style={{
-                                    width: '100px',
+                                    display: 'inline-block',
+                                    minWidth: '100px',
                                     padding: '4px',
                                     textAlign: 'right',
                                     border: '1px solid transparent',
                                     background: 'transparent',
                                     fontSize: '18px',
                                     fontWeight: 'bold',
-                                    fontFamily: 'inherit'
+                                    fontFamily: 'inherit',
+                                    lineHeight: 1.2,
+                                    outline: 'none'
                                 }}
                                 className="editable-input"
-                            />
+                            >
+                                {formatCurrency(total)}
+                            </span>
                             <span style={{ fontWeight: 'bold', fontSize: '18px', marginLeft: '4px' }}>₺</span>
                         </div>
                     </div>
                 </div>
 
-                {includeDrawings && measures.length > 0 && (
-                    <div style={{
-                        marginTop: drawingsOnSeparatePage ? '50px' : '28px',
-                        pageBreakBefore: drawingsOnSeparatePage ? 'always' : 'auto',
-                        breakBefore: drawingsOnSeparatePage ? 'page' : 'auto'
-                    }}>
+                {includeDrawings && drawingMeasures.length > 0 && (
+                    <div className={`quote-drawings-section${drawingsOnSeparatePage ? ' separate-page' : ''}`}>
                         <h2 style={{ fontSize: '18px', marginBottom: '20px', borderBottom: '2px solid #333', paddingBottom: '10px' }}>
                             Ölçüm Çizimleri
                         </h2>
 
-                        <div style={{
-                            display: 'flex',
-                            flexWrap: 'wrap',
-                            alignItems: 'flex-start',
-                            gap: '18px',
-                            marginTop: '20px'
-                        }}>
-                            {measures.map((measure, index) => {
-                                const drawingObj = getDrawingObject(measure.drawingData);
-
-                                if (!drawingObj) return null;
-
+                        <div className="quote-drawings-grid">
+                            {drawingMeasures.map(({ measure, drawingObj, measureNumber }) => {
                                 const aspectRatio = measure.en / measure.boy;
-                                const maxSize = 200 * drawingScale;
+                                const maxSize = 52 * drawingScale;
 
-                                let canvasWidth = maxSize;
-                                let canvasHeight = maxSize;
+                                let drawingWidth = maxSize;
+                                let drawingHeight = maxSize;
 
                                 if (aspectRatio > 1) {
-                                    canvasHeight = maxSize / aspectRatio;
+                                    drawingHeight = maxSize / aspectRatio;
                                 } else {
-                                    canvasWidth = maxSize * aspectRatio;
+                                    drawingWidth = maxSize * aspectRatio;
                                 }
 
                                 return (
                                     <DrawingThumbnail
                                         key={measure.measureId}
                                         drawingObj={drawingObj}
-                                        width={canvasWidth}
-                                        height={canvasHeight}
-                                        measureNumber={index + 1}
+                                        width={drawingWidth}
+                                        height={drawingHeight}
+                                        measureNumber={measureNumber}
                                         measureWidth={measure.en}
                                         measureHeight={measure.boy}
                                         quantity={measure.quantity}
+                                        onImageReady={handleDrawingImageReady}
                                     />
                                 );
                             })}

@@ -55,14 +55,27 @@ public class SavedQuoteControllerImpl implements ISavedQuoteController {
     }
 
     @Override
-    @GetMapping("/download/{savedQuoteId}")
+    @GetMapping(value = "/download/{savedQuoteId}", produces = MediaType.APPLICATION_PDF_VALUE)
     public ResponseEntity<Resource> download(@PathVariable Long savedQuoteId) {
         Resource resource = savedQuoteService.download(savedQuoteId);
-
-        return ResponseEntity.ok()
+        ResponseEntity.BodyBuilder responseBuilder = ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + resource.getFilename() + "\"")
-                .body(resource);
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + resource.getFilename() + "\"");
+
+        long contentLength = getContentLength(resource);
+        if (contentLength >= 0) {
+            responseBuilder.contentLength(contentLength);
+        }
+
+        return responseBuilder.body(resource);
+    }
+
+    private long getContentLength(Resource resource) {
+        try {
+            return resource.contentLength();
+        } catch (Exception e) {
+            return -1;
+        }
     }
 
     @Override

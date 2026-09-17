@@ -119,6 +119,7 @@ export const SavedQuoteService = {
     getByJobId: (jobId: number) => api.get(`/saved-quote/getByJobId/${jobId}`),
     download: (savedQuoteId: number) => api.get(`/saved-quote/download/${savedQuoteId}`, {
         responseType: 'blob',
+        headers: { Accept: 'application/pdf' },
     }),
     delete: (savedQuoteId: number) => api.delete(`/saved-quote/delete/${savedQuoteId}`),
 };
