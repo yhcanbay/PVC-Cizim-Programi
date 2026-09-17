@@ -128,7 +128,7 @@ export const RightSidePanel: React.FC<RightSidePanelProps> = ({
     // 1. Operation Mode (Form)
     if (splitState.visible) {
         return (
-            <div style={panelStyle}>
+            <div className="bottom-sheet-mobile" style={panelStyle}>
                 {renderHeader(splitState.direction === 'YATAY' ? 'Yatay Bölme' : 'Dikey Bölme')}
                 <form onSubmit={handleSplitSubmit}>
                     <div style={{ marginBottom: '20px' }}>
@@ -156,7 +156,7 @@ export const RightSidePanel: React.FC<RightSidePanelProps> = ({
 
     if (kanatState.visible) {
         return (
-            <div style={panelStyle}>
+            <div className="bottom-sheet-mobile" style={panelStyle}>
                 {renderHeader(kanatState.kanatTipi === 'PENCERE' ? 'Pencere Kanadı Ekle' : 'Kapı Kanadı Ekle')}
                 <form onSubmit={handleKanatSubmit}>
                     {kanatState.kanatTipi === 'PENCERE' ? (
@@ -216,7 +216,7 @@ export const RightSidePanel: React.FC<RightSidePanelProps> = ({
 
     if (dolguState.visible) {
         return (
-            <div style={panelStyle}>
+            <div className="bottom-sheet-mobile" style={panelStyle}>
                 {renderHeader('Dolgu Özellikleri')}
                 <form onSubmit={handleDolguSubmit}>
                     <div style={{ marginBottom: '15px' }}>
@@ -254,7 +254,7 @@ export const RightSidePanel: React.FC<RightSidePanelProps> = ({
     // 2. Selection Mode (Actions)
     if (selectedArea && selectedComponentType === 'DOLGU') {
         return (
-            <div style={panelStyle}>
+            <div className="bottom-sheet-mobile" style={panelStyle}>
                 {renderHeader('İşlemler')}
                 <div style={{ marginBottom: '15px', color: '#666' }}>
                     Seçili alan: <strong>{Math.round(selectedArea.width)} x {Math.round(selectedArea.height)}</strong>
@@ -273,7 +273,7 @@ export const RightSidePanel: React.FC<RightSidePanelProps> = ({
 
     if (selectedArea && (selectedComponentType === 'KAYIT' || selectedComponentType === 'KANAT')) {
         return (
-            <div style={panelStyle}>
+            <div className="bottom-sheet-mobile" style={panelStyle}>
                 {renderHeader(selectedComponentType === 'KAYIT' ? 'Kayıt İşlemleri' : 'Kanat İşlemleri')}
                 {renderButton('🗑️ Sil', () => onActionSelect('SIL'), '#F44336')}
             </div>
@@ -283,7 +283,7 @@ export const RightSidePanel: React.FC<RightSidePanelProps> = ({
 
     // 3. Idle Mode
     return (
-        <div style={{ ...panelStyle, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#999' }}>
+        <div className="bottom-sheet-mobile" style={{ ...panelStyle, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#999' }}>
             <div style={{ fontSize: '40px', marginBottom: '20px' }}>👈</div>
             <div style={{ fontSize: '16px', textAlign: 'center' }}>
                 İşlem yapmak için çizim üzerindeki bir parçaya tıklayın.

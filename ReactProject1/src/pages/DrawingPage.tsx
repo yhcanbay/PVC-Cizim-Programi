@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Stage, Layer } from 'react-konva';
 import { useTheme } from '../context/ThemeContext';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -834,6 +834,7 @@ export function DrawingPage() {
                             scale={{ x: zoomLevel, y: zoomLevel }}
                             onClick={handleStageClick}
                             onTap={handleStageClick}
+                            onTouchStart={handleStageClick}
                         >
                             <DimensionArrows
                                 key={windowData ? JSON.stringify(windowData) : 'no-data'}

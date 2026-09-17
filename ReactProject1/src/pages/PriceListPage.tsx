@@ -205,8 +205,8 @@ export function PriceListPage() {
     const sortedData = getSortedData();
 
     return (
-        <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '40px 20px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '40px' }}>
+        <div className="page-container" style={{ maxWidth: '1400px', margin: '0 auto', padding: '40px 20px' }}>
+            <div className="flex-col-mobile" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '40px' }}>
                 <div>
                     <button
                         onClick={() => navigate('/')}
@@ -229,7 +229,7 @@ export function PriceListPage() {
                     <h1 style={{ fontSize: '32px', fontWeight: '700', color: 'var(--text-main)', margin: 0 }}>Fiyat Listesi Yönetimi</h1>
                     <p style={{ color: 'var(--text-secondary)', marginTop: '5px' }}>Ürün birim fiyatlarını güncelleyin</p>
                 </div>
-                <div style={{ display: 'flex', gap: '10px' }}>
+                <div className="btn-group-mobile" style={{ display: 'flex', gap: '10px' }}>
                     {isEditMode ? (
                         <>
                             <button
@@ -327,8 +327,9 @@ export function PriceListPage() {
                         Yükleniyor...
                     </div>
                 ) : (
-                    <div style={{ backgroundColor: 'var(--card-bg)', borderRadius: '12px', boxShadow: 'var(--shadow-sm)', overflow: 'hidden', border: '1px solid var(--border-color)' }}>
-                        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                    <div className="table-responsive">
+                        <div style={{ backgroundColor: 'var(--card-bg)', borderRadius: '12px', boxShadow: 'var(--shadow-sm)', overflow: 'hidden', border: '1px solid var(--border-color)', minWidth: '600px' }}>
+                            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                             <thead>
                                 <tr style={{ backgroundColor: 'var(--bg-color)' }}>
                                     <th style={{ padding: '16px 24px', textAlign: 'left', borderBottom: '2px solid var(--border-color)' }}>
@@ -394,6 +395,7 @@ export function PriceListPage() {
                                 })}
                             </tbody>
                         </table>
+                        </div>
                     </div>
                 )
             }

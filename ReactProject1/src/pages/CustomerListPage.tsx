@@ -159,8 +159,8 @@ export function CustomerListPage() {
     };
 
     return (
-        <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '40px 20px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '40px' }}>
+        <div className="page-container" style={{ maxWidth: '1200px', margin: '0 auto', padding: '40px 20px' }}>
+            <div className="flex-col-mobile" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '40px' }}>
                 <div>
                     <h1 style={{ fontSize: '32px', fontWeight: '700', color: 'var(--text-main)', margin: 0 }}>
                         {companyInfo ? companyInfo.companyName : 'Dashboard'}
@@ -424,7 +424,7 @@ export function CustomerListPage() {
 
             {activeTab === 'JOB' && (
                 <>
-                    <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
+                    <div className="btn-group-mobile" style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
                         <button
                             onClick={() => setJobFilter('ALL')}
                             style={{
@@ -526,9 +526,8 @@ export function CustomerListPage() {
                     zIndex: 1000,
                     backdropFilter: 'blur(4px)'
                 }}>
-                    <div style={{
+                    <div className="modal-content" style={{
                         backgroundColor: 'var(--card-bg)', padding: '30px', borderRadius: '16px',
-                        width: '450px', maxWidth: '90%',
                         boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'
                     }}>
                         <h2 style={{ marginTop: 0, marginBottom: '25px', color: 'var(--text-main)', fontSize: '24px' }}>Yeni Müşteri Ekle</h2>
@@ -598,9 +597,8 @@ export function CustomerListPage() {
                     zIndex: 1000,
                     backdropFilter: 'blur(4px)'
                 }}>
-                    <div style={{
+                    <div className="modal-content" style={{
                         backgroundColor: 'var(--card-bg)', padding: '30px', borderRadius: '16px',
-                        width: '450px', maxWidth: '90%',
                         boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'
                     }}>
                         <h2 style={{ marginTop: 0, marginBottom: '25px', color: 'var(--text-main)', fontSize: '24px' }}>Şirket Bilgileri</h2>

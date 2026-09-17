@@ -149,3 +149,76 @@ body {
     box-shadow: none;
   }
 }
+
+/* ==========================================================================
+   Responsive Utilities (Mobil Uyumluluk Sınıfları)
+   ========================================================================== */
+
+/* Genel Tablo Responsive Sarıcı */
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch; /* iOS pürüzsüz kaydırma */
+  margin-bottom: 20px;
+}
+
+/* Modal İçerik Kutuları */
+.modal-content {
+  width: 450px;
+  max-width: 90%;
+}
+
+@media (max-width: 768px) {
+  /* Başlık ve Butonların alt alta geçmesi */
+  .flex-col-mobile {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 16px;
+  }
+
+  /* Genişliğin mobilde %100 olması gereken yerler */
+  .full-width-mobile {
+    width: 100% !important;
+  }
+
+  /* Buton gruplarının sarmalanması (wrap) veya yatay kaydırılması */
+  .btn-group-mobile {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Grid yapıların mobilde tek sütuna düşmesi */
+  .grid-1-mobile {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Sayfa padding azaltılması */
+  .page-container {
+    padding: 20px 15px !important;
+  }
+
+  /* RightSidePanel'in Alta Sabitlenmesi (Bottom Sheet) */
+  .bottom-sheet-mobile {
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: auto !important;
+    height: auto !important;
+    max-height: 50vh;
+    width: 100% !important;
+    border-radius: 16px 16px 0 0 !important;
+    z-index: 100;
+    box-shadow: 0 -4px 6px -1px rgba(0, 0, 0, 0.1) !important;
+    border-top: 1px solid var(--border-color) !important;
+    border-left: none !important;
+    border-bottom: none !important;
+    border-right: none !important;
+  }
+
+  .bottom-sheet-content-mobile {
+    padding: 15px !important;
+    max-height: calc(50vh - 40px);
+    overflow-y: auto;
+  }
+}

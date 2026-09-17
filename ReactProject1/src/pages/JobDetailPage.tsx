@@ -202,7 +202,7 @@ export function JobDetailPage() {
     if (!job) return <div style={{ padding: '20px' }}>İş bulunamadı.</div>;
 
     return (
-        <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '40px 20px' }}>
+        <div className="page-container" style={{ maxWidth: '1200px', margin: '0 auto', padding: '40px 20px' }}>
             <button
                 onClick={() => navigate(`/customer/${job.customerId}`)}
                 style={{
@@ -226,7 +226,7 @@ export function JobDetailPage() {
                 &larr; Müşteri Detayına Dön
             </button>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 1fr) 2fr', gap: '30px', alignItems: 'start' }}>
+            <div className="grid-1-mobile" style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 1fr) 2fr', gap: '30px', alignItems: 'start' }}>
                 {/* Sol Taraf: İş Bilgileri */}
                 <div style={{
                     backgroundColor: 'var(--card-bg)',
@@ -322,9 +322,9 @@ export function JobDetailPage() {
 
             {/* Sağ Taraf: Ölçüler */}
                 <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px' }}>
+                    <div className="flex-col-mobile" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px' }}>
                         <h2 style={{ margin: 0, color: 'var(--text-main)', fontSize: '24px' }}>Ölçüler & Çizimler</h2>
-                        <div style={{ display: 'flex', gap: '12px' }}>
+                        <div className="btn-group-mobile" style={{ display: 'flex', gap: '12px' }}>
                             <button
                                 onClick={() => setShowQuoteModal(true)}
                                 style={{
@@ -573,13 +573,11 @@ export function JobDetailPage() {
                         justifyContent: 'center',
                         zIndex: 1000
                     }}>
-                        <div style={{
+                        <div className="modal-content" style={{
                             backgroundColor: 'var(--card-bg)',
                             padding: '30px',
                             borderRadius: '16px',
-                            boxShadow: 'var(--shadow-lg)',
-                            maxWidth: '500px',
-                            width: '90%'
+                            boxShadow: 'var(--shadow-lg)'
                         }}>
                             <h2 style={{ marginTop: 0, marginBottom: '20px' }}>Fiyat Teklifi Oluştur</h2>
                             <p style={{ marginBottom: '20px', color: 'var(--text-secondary)' }}>
