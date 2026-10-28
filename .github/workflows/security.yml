@@ -1,0 +1,86 @@
+name: Security regression
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16@sha256:1beaa3084eee2676f20a9cd9928f0bf2c5bf674f8e49f81017912183d377c61c
+        env:
+          POSTGRES_USER: pvc_test
+          POSTGRES_PASSWORD: DisposableCiDatabase123!
+          POSTGRES_DB: pvc_security_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U pvc_test -d pvc_security_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DB_URL: jdbc:postgresql://localhost:5432/pvc_security_test
+      TEST_DB_URL: jdbc:postgresql://localhost:5432/pvc_security_test
+      DB_USERNAME: pvc_test
+      DB_PASSWORD: DisposableCiDatabase123!
+      SAVED_QUOTES_DIR: ${{ github.workspace }}/.security-test-data/quotes
+      PUBLIC_APP_ORIGIN: http://127.0.0.1:5173
+      SPRING_PROFILES_ACTIVE: dev
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: ReactProject1/package-lock.json
+      - name: Ephemeral test signing key
+        run: echo "JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')" >> "$GITHUB_ENV"
+      - run: mvn -B -ntp -f PvcApp/pom.xml verify
+      - name: Check Java runtime advisories
+        working-directory: PvcApp
+        run: >-
+          mvn -B -ntp dependency:tree -DoutputType=json -DoutputFile=target/dependencies.json
+          && node ../tools/scan-java-dependencies.mjs target/dependencies.json target/security-advisories.json
+      - run: npm ci
+        working-directory: ReactProject1
+      - run: npm run typecheck && npm run lint && npm run build && npm audit --audit-level=high
+        working-directory: ReactProject1
+      - name: Prepare browser test database
+        run: docker exec ${{ job.services.postgres.id }} createdb -U pvc_test pvc_security_browser
+      - name: Start disposable browser-test backend
+        env:
+          DB_URL: jdbc:postgresql://localhost:5432/pvc_security_browser
+          SAVED_QUOTES_DIR: ${{ github.workspace }}/.security-test-data/browser-quotes
+          INITIAL_ADMIN_USERNAME: browser_admin
+          INITIAL_ADMIN_PASSWORD: BrowserAdminInitial123!
+          LOGGING_LEVEL_ROOT: WARN
+        run: |
+          mkdir -p .security-test-data
+          java -jar PvcApp/target/PvcApp-0.0.1-SNAPSHOT.jar > .security-test-data/browser-backend.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8080/auth/csrf > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat .security-test-data/browser-backend.log
+          exit 1
+      - name: Install CI browser
+        working-directory: ReactProject1
+        run: npx playwright install --with-deps chromium
+      - name: Browser security regression
+        working-directory: ReactProject1
+        env:
+          E2E_ADMIN_USERNAME: browser_admin
+          E2E_ADMIN_PASSWORD: BrowserAdminInitial123!
+        run: npm run test:security
+      - name: Validate HTTPS gateway configuration
+        run: >-
+          docker run --rm
+          -e PUBLIC_APP_ORIGIN=https://pvc.example.com -e ACME_EMAIL=security@example.com
+          -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro"
+          caddy:2.11.7-alpine@sha256:eb4d35b7452d1ab6171fbdbe8d9275b2301dad6dad92115d91e19fb9b24d510f
+          caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile

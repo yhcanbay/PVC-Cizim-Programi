@@ -25,7 +25,7 @@ export function SavedQuotesPage() {
             const quotesResponse = await SavedQuoteService.getByJobId(jobId);
             setSavedQuotes(quotesResponse.data);
         } catch (error) {
-            console.error("Veriler yüklenirken hata oluştu:", error);
+            console.error("Veriler yüklenirken hata oluştu:");
         } finally {
             setLoading(false);
         }
@@ -77,36 +77,6 @@ export function SavedQuotesPage() {
         pdfWindow.document.close();
     };
 
-    const handleViewSavedQuote = async (savedQuoteId: number) => {
-        try {
-            const response = await SavedQuoteService.download(savedQuoteId);
-            const url = URL.createObjectURL(response.data);
-            // Tarayıcıda yeni sekmede aç (inline göstermek için)
-            window.open(url, '_blank');
-            // Not: Bellek sızıntısını önlemek için bir süre sonra url revoke edilebilir ancak 
-            // yeni sekme kapandığında tarayıcı kendisi de silebilir veya kullanıcı kapatınca yok olur.
-            // Timeout ile silmek yeni sekmenin dosyayı indirememesine neden olabilir, bu yüzden bırakıyoruz.
-        } catch (error) {
-            console.error("Görüntüleme başarısız oldu:", error);
-            alert("Teklif görüntülenemedi.");
-        }
-    };
-
-    const handleDownloadSavedQuote = async (savedQuoteId: number, fileName: string) => {
-        try {
-            const response = await SavedQuoteService.download(savedQuoteId);
-            const url = URL.createObjectURL(response.data);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = fileName; // Force download
-            a.click();
-            URL.revokeObjectURL(url);
-        } catch (error) {
-            console.error("Download failed:", error);
-            alert("İndirme başarısız oldu.");
-        }
-    };
-
     const handleOpenSavedQuote = async (savedQuoteId: number) => {
         const pdfWindow = window.open('', '_blank');
 
@@ -121,7 +91,7 @@ export function SavedQuotesPage() {
             const url = URL.createObjectURL(pdfBlob);
             writePdfViewer(pdfWindow, url, `Teklif-${savedQuoteId}`);
         } catch (error) {
-            console.error("Görüntüleme başarısız oldu:", error);
+            console.error("Görüntüleme başarısız oldu:");
             pdfWindow.close();
             alert("Teklif görüntülenemedi.");
         }
@@ -141,7 +111,7 @@ export function SavedQuotesPage() {
             document.body.removeChild(a);
             setTimeout(() => URL.revokeObjectURL(url), 1000);
         } catch (error) {
-            console.error("Download failed:", error);
+            console.error("Download failed:");
             alert("İndirme başarısız oldu.");
         }
     };
@@ -152,7 +122,7 @@ export function SavedQuotesPage() {
                 await SavedQuoteService.delete(savedQuoteId);
                 if (job) loadData(job.jobId);
             } catch (error) {
-                console.error("Delete failed:", error);
+                console.error("Delete failed:");
                 alert("Silme başarısız oldu.");
             }
         }

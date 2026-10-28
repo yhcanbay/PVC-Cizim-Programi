@@ -1,10 +1,12 @@
 package com.yhcanbay.PvcApp.repository;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
 import com.yhcanbay.PvcApp.entity.CompanyInformation;
+import java.util.*;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-@Repository
 public interface CompanyInformationRepository extends JpaRepository<CompanyInformation, Long> {
+  List<CompanyInformation> findByCompanyUser_CompanyUserId(long owner);
+
+  Optional<CompanyInformation> findByCompanyInformationIdAndCompanyUser_CompanyUserId(
+      long id, long owner);
 }

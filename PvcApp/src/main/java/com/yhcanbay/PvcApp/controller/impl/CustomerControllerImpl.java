@@ -1,49 +1,44 @@
 package com.yhcanbay.PvcApp.controller.impl;
 
-import java.util.List;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
-import com.yhcanbay.PvcApp.controller.ICustomerController;
-import com.yhcanbay.PvcApp.dto.DtoCustomer;
+import com.yhcanbay.PvcApp.dto.*;
 import com.yhcanbay.PvcApp.service.ICustomerService;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping(path = "/customer")
-public class CustomerControllerImpl implements ICustomerController {
+@RequestMapping("/customer")
+@RequiredArgsConstructor
+public class CustomerControllerImpl {
+  private final ICustomerService customerService;
 
-    @Autowired
-    private ICustomerService customerService;
+  @PostMapping("/save")
+  public DtoCustomer create(@RequestBody WriteRequests.CustomerCreate d) {
+    return customerService.saveCustomer(d.dto());
+  }
 
-    @Override
-    public DtoCustomer saveCustomer(DtoCustomer dto) {
-        return customerService.saveCustomer(dto);
-    }
+  @PutMapping("/update/{id}")
+  public DtoCustomer update(@PathVariable Long id, @RequestBody WriteRequests.CustomerUpdate d) {
+    return customerService.updateCustomer(id, d.dto());
+  }
 
-    @Override
-    public void deleteCustomer(Long id) {
-        customerService.deleteCustomer(id);
-    }
+  @DeleteMapping("/delete/{id}")
+  public void delete(@PathVariable Long id) {
+    customerService.deleteCustomer(id);
+  }
 
-    @Override
-    public DtoCustomer updateCustomer(Long id, DtoCustomer dto) {
-        return customerService.updateCustomer(id, dto);
-    }
+  @GetMapping("/getAll")
+  public List<DtoCustomer> get0() {
+    return customerService.getAllCustomers();
+  }
 
-    @Override
-    public List<DtoCustomer> getAllCustomers() {
-        return customerService.getAllCustomers();
-    }
+  @GetMapping("/getById/{id}")
+  public DtoCustomer get1(@PathVariable Long id) {
+    return customerService.getByCustomerId(id);
+  }
 
-    @Override
-    public DtoCustomer getCustomerById(Long id) {
-        return customerService.getByCustomerId(id);
-    }
-
-    @Override
-    public List<DtoCustomer> getCustomersByFirstName(String firstName) {
-        return customerService.getCustomersByFirstName(firstName);
-    }
+  @GetMapping("/getByFirstName/{firstName}")
+  public List<DtoCustomer> get2(@PathVariable String firstName) {
+    return customerService.getCustomersByFirstName(firstName);
+  }
 }

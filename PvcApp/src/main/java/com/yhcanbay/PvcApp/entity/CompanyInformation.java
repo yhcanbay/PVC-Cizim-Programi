@@ -20,17 +20,18 @@ import lombok.NoArgsConstructor;
 @Builder
 public class CompanyInformation {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long companyInformationId;
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long companyInformationId;
 
-    @OneToOne
-    @JoinColumn(name = "company_user_id")
-    private CompanyUser companyUser;
+  @OneToOne
+  @JoinColumn(name = "company_user_id", nullable = false)
+  private CompanyUser companyUser;
 
-    private String companyName;
+  private String companyName;
 
-    private String companyPhoneNumber;
+  private String companyPhoneNumber;
 
-    private String companyAddress;
+  @jakarta.persistence.Column(length = 1000)
+  private String companyAddress;
 }

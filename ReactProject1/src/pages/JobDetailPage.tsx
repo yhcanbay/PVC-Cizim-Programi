@@ -46,7 +46,7 @@ export function JobDetailPage() {
                 setCompanyInfo(companyResponse.data[0]);
             }
         } catch (error) {
-            console.error("Error loading job details:", error);
+            console.error("Error loading job details:");
         } finally {
             setLoading(false);
         }
@@ -68,7 +68,7 @@ export function JobDetailPage() {
                 await MeasureService.delete(measureId);
                 if (job) loadData(job.jobId);
             } catch (error) {
-                console.error("Error deleting measure:", error);
+                console.error("Error deleting measure:");
                 alert("Ölçü silinirken hata oluştu.");
             }
         }
@@ -94,7 +94,7 @@ export function JobDetailPage() {
             if (job) loadData(job.jobId);
             alert("Adet değişiklikleri kaydedildi!");
         } catch (error) {
-            console.error("Error saving quantities:", error);
+            console.error("Error saving quantities:");
             alert("Adet kaydedilirken hata oluştu.");
         }
     };
@@ -106,7 +106,7 @@ export function JobDetailPage() {
             await JobService.update(job.jobId, { ...job, stateName: newState });
             if (job) loadData(job.jobId);
         } catch (error) {
-            console.error("Error toggling state:", error);
+            console.error("Error toggling state:");
             alert("Durum değiştirilirken hata oluştu.");
         }
     };
@@ -120,7 +120,7 @@ export function JobDetailPage() {
             const generatedQuote: DtoJobQuote = { ...response.data };
 
             // Map prices from priceList to the items (Backend returns quantities, Frontend applies prices)
-            let items = generatedQuote.items.map(item => {
+            const items = generatedQuote.items.map(item => {
                 const priceObj = priceList.find(p => p.value === item.productName);
                 const unitPrice = priceObj ? priceObj.price : 0;
                 return {
@@ -191,7 +191,7 @@ export function JobDetailPage() {
             setQuote(generatedQuote);
             setShowQuoteModal(false);
         } catch (error) {
-            console.error("Error generating quote:", error);
+            console.error("Error generating quote:");
             alert("Fiyat teklifi oluşturulurken hata oluştu!");
         } finally {
             setLoadingQuote(false);

@@ -1,145 +1,84 @@
 package com.yhcanbay.PvcApp.service.impl;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-
 import com.yhcanbay.PvcApp.adapter.JobAdapter;
 import com.yhcanbay.PvcApp.dto.DtoJob;
-import com.yhcanbay.PvcApp.entity.Job;
-import com.yhcanbay.PvcApp.repository.CustomerRepository;
-import com.yhcanbay.PvcApp.repository.JobRepository;
-import com.yhcanbay.PvcApp.repository.StateRepository;
+import com.yhcanbay.PvcApp.repository.*;
+import com.yhcanbay.PvcApp.security.*;
 import com.yhcanbay.PvcApp.service.IJobService;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
+@Transactional
 public class JobServiceImpl implements IJobService {
+  private final JobRepository jobRepository;
+  private final StateRepository states;
+  private final CurrentUser current;
+  private final Ownership ownership;
+  private final SavedQuoteServiceImpl quotes;
+  private final JobAdapter adapter = JobAdapter.getInstance();
 
-    @Autowired
-    private JobRepository jobRepository;
+  public DtoJob saveJob(DtoJob d) {
+    validate(d);
+    var e = adapter.createEntity(d);
+    e.setCustomer(ownership.customer(d.getCustomerId()));
+    e.setState(
+        states
+            .findById(d.getStateName() == null ? "TEKLIF_VERILDI" : d.getStateName())
+            .orElseThrow(ApiException::invalid));
+    return adapter.toDto(jobRepository.save(e));
+  }
 
-    @Autowired
-    private CustomerRepository customerRepository;
+  public void deleteJob(Long id) {
+    var e = ownership.job(id);
+    quotes.deleteForJob(id);
+    jobRepository.delete(e);
+  }
 
-    @Autowired
-    private StateRepository stateRepository;
+  public DtoJob updateJob(Long id, DtoJob d) {
+    var e = ownership.job(id);
+    adapter.updateEntity(d, e);
+    validate(adapter.toDto(e));
+    if (d.getCustomerId() != null && !d.getCustomerId().equals(e.getCustomer().getCustomerId()))
+      throw ApiException.invalid();
+    if (d.getStateName() != null)
+      e.setState(states.findById(d.getStateName()).orElseThrow(ApiException::invalid));
+    return adapter.toDto(jobRepository.save(e));
+  }
 
-    private final JobAdapter adapter = JobAdapter.getInstance();
+  public List<DtoJob> getAllJobs() {
+    return jobRepository.findByCustomer_CompanyUser_CompanyUserId(current.id()).stream()
+        .map(adapter::toDto)
+        .toList();
+  }
 
-    @Override
-    public DtoJob saveJob(DtoJob dto) {
-        if (dto == null) {
-            throw new IllegalArgumentException("DtoJob cannot be null");
-        }
-        Job entity = adapter.createEntity(dto);
+  public DtoJob getJobById(Long id) {
+    return adapter.toDto(ownership.job(id));
+  }
 
-        if (dto.getCustomerId() != null) {
-            customerRepository.findById(dto.getCustomerId())
-                    .ifPresent(entity::setCustomer);
-        }
+  public List<DtoJob> getJobsByJobName(String name) {
+    InputChecks.text(name, 200, true);
+    return jobRepository
+        .findByCustomer_CompanyUser_CompanyUserIdAndJobNameContainingIgnoreCase(current.id(), name)
+        .stream()
+        .map(adapter::toDto)
+        .toList();
+  }
 
-        if (dto.getStateName() != null) {
-            stateRepository.findById(dto.getStateName())
-                    .ifPresent(entity::setState);
-        }
+  public List<DtoJob> getJobsByCustomerId(Long id) {
+    ownership.customer(id);
+    return jobRepository
+        .findByCustomer_CustomerIdAndCustomer_CompanyUser_CompanyUserId(id, current.id())
+        .stream()
+        .map(adapter::toDto)
+        .toList();
+  }
 
-        Job savedEntity = jobRepository.save(entity);
-        return adapter.toDto(savedEntity);
-    }
-
-    @Override
-    public void deleteJob(Long id) {
-        jobRepository.deleteById(id);
-    }
-
-    @Override
-    public DtoJob updateJob(Long id, DtoJob dto) {
-        if (dto == null) {
-            throw new IllegalArgumentException("DtoJob cannot be null");
-        }
-        Optional<Job> optional = jobRepository.findById(id);
-        if (optional.isPresent()) {
-            Job entity = optional.get();
-            adapter.updateEntity(dto, entity);
-
-            if (dto.getStateName() != null) {
-                stateRepository.findById(dto.getStateName())
-                        .ifPresent(entity::setState);
-            }
-
-            Job updatedEntity = jobRepository.save(entity);
-            return adapter.toDto(updatedEntity);
-        }
-        return null;
-    }
-
-    @Override
-    public List<DtoJob> getAllJobs() {
-        List<Job> entities = jobRepository.findAll();
-        List<DtoJob> dtos = new ArrayList<>();
-        for (Job entity : entities) {
-            dtos.add(adapter.toDto(entity));
-        }
-        return dtos;
-    }
-
-    @Override
-    public DtoJob getJobById(Long id) {
-        if (id == null) {
-            throw new IllegalArgumentException();
-        }
-
-        Optional<Job> optional = jobRepository.findById(id);
-
-        if (optional.isEmpty()) {
-            throw new IllegalArgumentException();
-        }
-
-        Job job = optional.get();
-
-        return adapter.toDto(job);
-    }
-
-    @Override
-    public List<DtoJob> getJobsByJobName(String jobName) {
-
-        List<Job> jobs = jobRepository.findByJobNameContainingIgnoreCase(jobName);
-
-        if (jobs == null) {
-            throw new IllegalArgumentException();
-        }
-
-        List<DtoJob> dtos = new ArrayList<>();
-
-        for (Job job : jobs) {
-            dtos.add(adapter.toDto(job));
-        }
-
-        return dtos;
-    }
-
-    @Override
-    public List<DtoJob> getJobsByCustomerId(Long id) {
-
-        if (id == null) {
-            throw new IllegalArgumentException();
-        }
-
-        List<Job> jobs = jobRepository.findByCustomer_CustomerId(id);
-
-        if (jobs == null) {
-            throw new IllegalArgumentException();
-        }
-
-        List<DtoJob> dtos = new ArrayList<>();
-
-        for (Job job : jobs) {
-            dtos.add(adapter.toDto(job));
-        }
-
-        return dtos;
-    }
+  private void validate(DtoJob d) {
+    InputChecks.text(d.getJobName(), 200, true);
+    InputChecks.text(d.getJobAddress(), 1000, false);
+  }
 }

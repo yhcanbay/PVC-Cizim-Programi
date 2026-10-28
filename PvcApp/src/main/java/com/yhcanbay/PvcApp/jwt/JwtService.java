@@ -1,85 +1,69 @@
 package com.yhcanbay.PvcApp.jwt;
 
-import java.security.Key;
-import java.nio.charset.StandardCharsets;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.function.Function;
-
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.stereotype.Component;
-
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
-import io.jsonwebtoken.io.Decoders;
-import io.jsonwebtoken.io.DecodingException;
+import com.yhcanbay.PvcApp.entity.AuthSession;
+import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
+import java.time.Instant;
+import java.util.*;
+import javax.crypto.SecretKey;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 @Component
 public class JwtService {
+  private final SecretKey key;
 
-    @Value("${jwt.secret}")
-    private String SECRET_KEY;
-
-    @Value("${jwt.expiration}")
-    private long EXPIRATION_TIME;
-
-    public String generateToken(UserDetails userDetails) {
-        Map<String, Object> claimsMap = new HashMap<>();
-        claimsMap.put("role", "ADMIN");
-
-        return Jwts.builder()
-                .setSubject(userDetails.getUsername())
-                .setIssuedAt(new Date())
-                .addClaims(claimsMap)
-                .setExpiration(new Date(System.currentTimeMillis() + EXPIRATION_TIME))
-                .signWith(getKey(), SignatureAlgorithm.HS256)
-                .compact();
+  public JwtService(@Value("${jwt.secret}") String secret) {
+    byte[] bytes;
+    try {
+      bytes = Base64.getDecoder().decode(secret);
+    } catch (IllegalArgumentException e) {
+      throw new IllegalStateException("JWT_SECRET must be Base64");
     }
-
-    public boolean isTokenExpired(String token) {
-        Date expireDate = exportToken(token, Claims::getExpiration);
-
-        return new Date().after(expireDate);
+    if (bytes.length < 32 || secret.contains("change-this"))
+      throw new IllegalStateException("JWT_SECRET must contain at least 32 random bytes");
+    try {
+      String fingerprint =
+          HexFormat.of()
+              .formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes));
+      if (fingerprint.equals("a9314cebb23317a6dfd3e0ed9899747067cec4a8357e4a85259323bd6cf0f8fd"))
+        throw new IllegalStateException("A previously exposed JWT signing key cannot be reused");
+    } catch (java.security.NoSuchAlgorithmException e) {
+      throw new IllegalStateException("SHA-256 is required", e);
     }
+    key = Keys.hmacShaKeyFor(bytes);
+  }
 
-    public Object getKeyByClaims(String token, String key) {
-        return getClaims(token).get(key);
-    }
+  public Instant expiration(AuthSession s) {
+    var max = Instant.now().plusSeconds(900);
+    return s.getExpiresAt().isBefore(max) ? s.getExpiresAt() : max;
+  }
 
-    public Claims getClaims(String token) {
-        Claims claims = Jwts
-                .parserBuilder()
-                .setSigningKey(getKey())
-                .build()
-                .parseClaimsJws(token)
-                .getBody();
-        return claims;
-    }
+  public String generateToken(AuthSession s, Instant expiration) {
+    return Jwts.builder()
+        .subject(s.getUser().getCompanyUserId().toString())
+        .issuer("pvc-app")
+        .audience()
+        .add("pvc-web")
+        .and()
+        .claim("sid", s.getId().toString())
+        .issuedAt(Date.from(Instant.now()))
+        .expiration(Date.from(expiration))
+        .id(UUID.randomUUID().toString())
+        .signWith(key, Jwts.SIG.HS256)
+        .compact();
+  }
 
-    public <T> T exportToken(String token, Function<Claims, T> claimsFunction) {
-        Claims claims = getClaims(token);
-
-        return claimsFunction.apply(claims);
-    }
-
-    public String getUsernameByToken(String token) {
-        return exportToken(token, Claims::getSubject);
-    }
-
-    private Key getKey() {
-        byte[] keyBytes;
-
-        try {
-            keyBytes = Decoders.BASE64.decode(SECRET_KEY);
-        } catch (DecodingException ex) {
-            keyBytes = SECRET_KEY.getBytes(StandardCharsets.UTF_8);
-        }
-
-        return Keys.hmacShaKeyFor(keyBytes);
-    }
-
+  public Claims claims(String token) {
+    var signed =
+        Jwts.parser()
+            .verifyWith(key)
+            .requireIssuer("pvc-app")
+            .requireAudience("pvc-web")
+            .build()
+            .parseSignedClaims(token);
+    if (!"HS256".equals(signed.getHeader().getAlgorithm()))
+      throw new JwtException("Unsupported algorithm");
+    return signed.getPayload();
+  }
 }

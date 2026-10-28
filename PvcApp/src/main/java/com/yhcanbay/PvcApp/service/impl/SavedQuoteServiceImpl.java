@@ -1,157 +1,212 @@
 package com.yhcanbay.PvcApp.service.impl;
 
-import java.io.IOException;
-import java.math.BigDecimal;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
-
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.Resource;
-import org.springframework.core.io.UrlResource;
-import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
-
 import com.yhcanbay.PvcApp.dto.DtoSavedQuote;
 import com.yhcanbay.PvcApp.entity.SavedQuote;
 import com.yhcanbay.PvcApp.repository.SavedQuoteRepository;
+import com.yhcanbay.PvcApp.security.*;
 import com.yhcanbay.PvcApp.service.ISavedQuoteService;
-
+import java.io.*;
+import java.math.*;
+import java.nio.file.*;
+import java.time.LocalDateTime;
+import java.util.*;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 @RequiredArgsConstructor
-@Slf4j
+@Transactional
 public class SavedQuoteServiceImpl implements ISavedQuoteService {
+  private final SavedQuoteRepository repository;
+  private final Ownership ownership;
+  private final CurrentUser current;
 
-    private final SavedQuoteRepository savedQuoteRepository;
+  @Value("${app.saved-quotes-dir}")
+  private String directory;
 
-    @Value("${app.saved-quotes-dir:pvc-app-data/saved-quotes}")
-    private String savedQuotesDir;
+  private Path root() throws IOException {
+    Path root = Path.of(directory).toAbsolutePath().normalize();
+    Files.createDirectories(root);
+    return root.toRealPath();
+  }
 
-    @Override
-    public DtoSavedQuote save(MultipartFile file, Long jobId, Long customerId, String quoteTitle,
-            BigDecimal subtotal, BigDecimal kdvAmount, BigDecimal total, Boolean includeDrawings,
-            BigDecimal drawingScale, Boolean drawingsOnSeparatePage, String note) {
-        
-        if (file == null || file.isEmpty()) {
-            throw new IllegalArgumentException("File is required");
+  @Override
+  public DtoSavedQuote save(
+      MultipartFile file,
+      Long jobId,
+      Long customerId,
+      String title,
+      BigDecimal subtotal,
+      BigDecimal tax,
+      BigDecimal total,
+      Boolean drawings,
+      BigDecimal scale,
+      Boolean separate,
+      String note) {
+    var job = ownership.job(jobId);
+    if (customerId != null && !customerId.equals(job.getCustomer().getCustomerId()))
+      throw ApiException.missing();
+    InputChecks.text(title, 200, false);
+    InputChecks.text(note, 2000, false);
+    InputChecks.money(subtotal);
+    InputChecks.money(tax);
+    InputChecks.money(total);
+    if (subtotal.add(tax).subtract(total).abs().compareTo(new BigDecimal("0.01")) > 0)
+      throw ApiException.invalid();
+    if (tax.subtract(subtotal.multiply(new BigDecimal("0.20")))
+            .abs()
+            .compareTo(new BigDecimal("0.01"))
+        > 0) throw ApiException.invalid();
+    if (scale != null && (scale.signum() <= 0 || scale.compareTo(BigDecimal.TEN) > 0))
+      throw ApiException.invalid();
+    if (file == null || file.isEmpty()) throw ApiException.invalid();
+    if (file.getSize() > PdfFiles.MAX_BYTES)
+      throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "FILE_TOO_LARGE");
+    if (!"application/pdf".equals(file.getContentType())
+        || file.getOriginalFilename() == null
+        || !file.getOriginalFilename().toLowerCase(Locale.ROOT).endsWith(".pdf"))
+      throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "INVALID_PDF");
+    Path temp = null, target = null;
+    try {
+      Path root = root();
+      temp = Files.createTempFile(root, "upload-", ".tmp");
+      try (var in = file.getInputStream();
+          var out = Files.newOutputStream(temp)) {
+        byte[] buffer = new byte[8192];
+        long size = 0;
+        for (int n; (n = in.read(buffer)) != -1; ) {
+          size += n;
+          if (size > PdfFiles.MAX_BYTES)
+            throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "FILE_TOO_LARGE");
+          out.write(buffer, 0, n);
         }
-        
-        if (!"application/pdf".equals(file.getContentType()) && 
-            (file.getOriginalFilename() == null || !file.getOriginalFilename().toLowerCase().endsWith(".pdf"))) {
-            throw new IllegalArgumentException("Sadece PDF dosyaları kabul edilmektedir.");
-        }
-
-        try {
-            String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
-            String uuid = UUID.randomUUID().toString().substring(0, 8);
-            String safeFileName = String.format("teklif-job-%d-%s-%s.pdf", jobId, timestamp, uuid);
-
-            Path jobDir = Paths.get(savedQuotesDir, "job-" + jobId).normalize().toAbsolutePath();
-            
-            if (!Files.exists(jobDir)) {
-                Files.createDirectories(jobDir);
+      }
+      PdfFiles.validate(temp);
+      String name = UUID.randomUUID() + ".pdf",
+          relative = "company-" + current.id() + "/job-" + jobId + "/" + name;
+      target = PdfFiles.resolve(root, relative);
+      Files.createDirectories(target.getParent());
+      target = PdfFiles.resolve(root, relative);
+      Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE);
+      temp = null;
+      final Path stored = target;
+      TransactionSynchronizationManager.registerSynchronization(
+          new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+              if (status != STATUS_COMMITTED) removeFile(stored);
             }
-            
-            Path filePath = jobDir.resolve(safeFileName);
-            
-            if (!filePath.getParent().equals(jobDir)) {
-                throw new SecurityException("Path traversal attempt detected!");
+          });
+      var quote =
+          SavedQuote.builder()
+              .jobId(jobId)
+              .customerId(job.getCustomer().getCustomerId())
+              .fileName(name)
+              .filePath(relative)
+              .fileSha256(PdfFiles.hash(target))
+              .createdAt(LocalDateTime.now())
+              .quoteTitle(title)
+              .subtotal(subtotal)
+              .kdvAmount(tax)
+              .total(total)
+              .includeDrawings(drawings)
+              .drawingScale(scale)
+              .drawingsOnSeparatePage(separate)
+              .note(note)
+              .build();
+      return dto(repository.saveAndFlush(quote));
+    } catch (IOException e) {
+      throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "DOCUMENT_STORAGE_ERROR");
+    } finally {
+      if (temp != null) removeFile(temp);
+    }
+  }
+
+  @Override
+  public List<DtoSavedQuote> getByJobId(Long jobId) {
+    ownership.job(jobId);
+    return repository.findByJobIdOrderByCreatedAtDesc(jobId).stream().map(this::dto).toList();
+  }
+
+  private SavedQuote owned(Long id) {
+    var q = repository.findOwned(id, current.id()).orElseThrow(ApiException::missing);
+    return q;
+  }
+
+  @Override
+  public Resource download(Long id) {
+    var q = owned(id);
+    try {
+      var file = PdfFiles.resolve(root(), q.getFilePath());
+      if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) throw ApiException.missing();
+      if (!PdfFiles.hash(file).equals(q.getFileSha256()))
+        throw new ApiException(HttpStatus.CONFLICT, "DOCUMENT_INTEGRITY_ERROR");
+      return new FileSystemResource(file);
+    } catch (IOException e) {
+      throw ApiException.missing();
+    }
+  }
+
+  @Override
+  public void delete(Long id) {
+    remove(owned(id));
+  }
+
+  public void deleteForJob(Long id) {
+    ownership.job(id);
+    for (var q : repository.findByJobIdOrderByCreatedAtDesc(id)) remove(q);
+  }
+
+  public void deleteForCustomer(Long id) {
+    ownership.customer(id);
+    for (var q : repository.findByCustomerId(id)) remove(q);
+  }
+
+  private void remove(SavedQuote q) {
+    try {
+      Path path = PdfFiles.resolve(root(), q.getFilePath());
+      repository.delete(q);
+      TransactionSynchronizationManager.registerSynchronization(
+          new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+              removeFile(path);
             }
-
-            Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
-
-            SavedQuote savedQuote = SavedQuote.builder()
-                    .jobId(jobId)
-                    .customerId(customerId)
-                    .fileName(safeFileName)
-                    .filePath(filePath.toString())
-                    .createdAt(LocalDateTime.now())
-                    .quoteTitle(quoteTitle)
-                    .subtotal(subtotal)
-                    .kdvAmount(kdvAmount)
-                    .total(total)
-                    .includeDrawings(includeDrawings)
-                    .drawingScale(drawingScale)
-                    .drawingsOnSeparatePage(drawingsOnSeparatePage)
-                    .note(note)
-                    .build();
-
-            SavedQuote saved = savedQuoteRepository.save(savedQuote);
-            
-            return mapToDto(saved);
-        } catch (IOException e) {
-            log.error("Failed to save quote file", e);
-            throw new RuntimeException("Dosya kaydedilirken hata oluştu: " + e.getMessage(), e);
-        }
+          });
+    } catch (IOException e) {
+      throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "DOCUMENT_STORAGE_ERROR");
     }
+  }
 
-    @Override
-    public List<DtoSavedQuote> getByJobId(Long jobId) {
-        return savedQuoteRepository.findByJobIdOrderByCreatedAtDesc(jobId)
-                .stream()
-                .map(this::mapToDto)
-                .collect(Collectors.toList());
+  private void removeFile(Path p) {
+    try {
+      Files.deleteIfExists(p);
+    } catch (IOException e) {
+      LoggerFactory.getLogger(SavedQuoteServiceImpl.class).warn("event=document_cleanup_failed");
     }
+  }
 
-    @Override
-    public Resource download(Long savedQuoteId) {
-        SavedQuote savedQuote = savedQuoteRepository.findById(savedQuoteId)
-                .orElseThrow(() -> new IllegalArgumentException("Saved quote not found"));
-                
-        try {
-            Path filePath = Paths.get(savedQuote.getFilePath()).normalize();
-            Resource resource = new UrlResource(filePath.toUri());
-            
-            if (resource.exists() && resource.isReadable()) {
-                return resource;
-            } else {
-                throw new RuntimeException("Dosya bulunamadı veya okunamıyor: " + savedQuote.getFileName());
-            }
-        } catch (Exception e) {
-            log.error("Failed to read file", e);
-            throw new RuntimeException("Dosya okunamadı: " + e.getMessage(), e);
-        }
-    }
-
-    @Override
-    public void delete(Long savedQuoteId) {
-        SavedQuote savedQuote = savedQuoteRepository.findById(savedQuoteId)
-                .orElseThrow(() -> new IllegalArgumentException("Saved quote not found"));
-                
-        try {
-            Path filePath = Paths.get(savedQuote.getFilePath()).normalize();
-            Files.deleteIfExists(filePath);
-        } catch (IOException e) {
-            log.error("Fiziksel dosya silinemedi: " + savedQuote.getFilePath(), e);
-            // We can still continue deleting from DB even if file delete fails (or log a warning)
-        }
-        
-        savedQuoteRepository.delete(savedQuote);
-    }
-    
-    private DtoSavedQuote mapToDto(SavedQuote savedQuote) {
-        return DtoSavedQuote.builder()
-                .savedQuoteId(savedQuote.getSavedQuoteId())
-                .jobId(savedQuote.getJobId())
-                .fileName(savedQuote.getFileName())
-                .createdAt(savedQuote.getCreatedAt())
-                .quoteTitle(savedQuote.getQuoteTitle())
-                .subtotal(savedQuote.getSubtotal())
-                .kdvAmount(savedQuote.getKdvAmount())
-                .total(savedQuote.getTotal())
-                .includeDrawings(savedQuote.getIncludeDrawings())
-                .drawingScale(savedQuote.getDrawingScale())
-                .drawingsOnSeparatePage(savedQuote.getDrawingsOnSeparatePage())
-                .note(savedQuote.getNote())
-                .build();
-    }
+  private DtoSavedQuote dto(SavedQuote q) {
+    return DtoSavedQuote.builder()
+        .savedQuoteId(q.getSavedQuoteId())
+        .jobId(q.getJobId())
+        .fileName(q.getFileName())
+        .createdAt(q.getCreatedAt())
+        .quoteTitle(q.getQuoteTitle())
+        .subtotal(q.getSubtotal())
+        .kdvAmount(q.getKdvAmount())
+        .total(q.getTotal())
+        .includeDrawings(q.getIncludeDrawings())
+        .drawingScale(q.getDrawingScale())
+        .drawingsOnSeparatePage(q.getDrawingsOnSeparatePage())
+        .note(q.getNote())
+        .build();
+  }
 }

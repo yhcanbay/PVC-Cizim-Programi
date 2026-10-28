@@ -257,7 +257,7 @@ export function DrawingPage() {
                         setCustomerName(`${customer.firstName} ${customer.lastName}`);
                     }
                 } catch (error) {
-                    console.error("Error fetching job details:", error);
+                    console.error("Error fetching job details:");
                 }
             };
             fetchJobDetails();
@@ -313,7 +313,7 @@ export function DrawingPage() {
                         setShowModal(false);
                     }
                 } catch (error) {
-                    console.error("Error loading measure:", error);
+                    console.error("Error loading measure:");
                     alert("Ã‡izim yÃ¼klenirken hata oluÅŸtu.");
                 }
             };
@@ -326,7 +326,6 @@ export function DrawingPage() {
 
         try {
             const payload = {
-                measureId: measureId ? Number(measureId) : null,
                 jobId: Number(jobId),
                 en: windowDimensions.width,
                 boy: windowDimensions.height,
@@ -345,7 +344,7 @@ export function DrawingPage() {
             sessionStorage.removeItem('windowDimensions');
             navigate(`/job/${jobId}`);
         } catch (error) {
-            console.error("Error saving/updating drawing:", error);
+            console.error("Error saving/updating drawing:");
             alert("Ä°ÅŸlem sÄ±rasÄ±nda bir hata oluÅŸtu.");
         }
     };

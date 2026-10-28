@@ -1,40 +1,40 @@
 package com.yhcanbay.PvcApp.seeder;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import com.yhcanbay.PvcApp.entity.*;
+import com.yhcanbay.PvcApp.repository.CompanyUserRepository;
+import com.yhcanbay.PvcApp.security.PasswordPolicy;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 
-import com.yhcanbay.PvcApp.entity.CompanyUser;
-import com.yhcanbay.PvcApp.repository.CompanyUserRepository;
-
 @Component
 @Order(1)
+@RequiredArgsConstructor
 public class CompanyUserSeeder implements CommandLineRunner {
+  private final CompanyUserRepository users;
+  private final BCryptPasswordEncoder passwords;
 
-    @Autowired
-    private CompanyUserRepository companyUserRepository;
+  @Value("${INITIAL_ADMIN_USERNAME:}")
+  private String username;
 
-    @Autowired
-    private BCryptPasswordEncoder passwordEncoder;
+  @Value("${INITIAL_ADMIN_PASSWORD:}")
+  private String password;
 
-    @Value("${app.initial-user.username:admin}")
-    private String initialUsername;
-
-    @Value("${app.initial-user.password:admin1234}")
-    private String initialPassword;
-
-    @Override
-    public void run(String... args) {
-        if (companyUserRepository.count() > 0) {
-            return;
-        }
-
-        CompanyUser user = new CompanyUser();
-        user.setUsername(initialUsername);
-        user.setPassword(passwordEncoder.encode(initialPassword));
-        companyUserRepository.save(user);
-    }
+  public void run(String... args) {
+    if (users.count() > 0) return;
+    String name = PasswordPolicy.username(username);
+    PasswordPolicy.validate(password);
+    if (password.toLowerCase(java.util.Locale.ROOT).contains("change-this"))
+      throw new IllegalStateException("Bootstrap password must be replaced");
+    var u = new CompanyUser();
+    u.setUsername(name);
+    u.setPassword(passwords.encode(password));
+    u.setRole(UserRole.SYSTEM_ADMIN);
+    u.setEnabled(true);
+    u.setMustChangePassword(true);
+    users.save(u);
+  }
 }

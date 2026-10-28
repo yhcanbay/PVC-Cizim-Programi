@@ -119,7 +119,7 @@ Host     : localhost
 Port     : 5432
 Database : pvc_app
 Username : postgres
-Password : 1234
+Password : <DB_PASSWORD>
 Schema   : public
 ```
 

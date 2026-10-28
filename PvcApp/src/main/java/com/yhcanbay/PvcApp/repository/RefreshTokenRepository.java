@@ -1,17 +1,7 @@
 package com.yhcanbay.PvcApp.repository;
 
-import java.util.Optional;
-
+import com.yhcanbay.PvcApp.entity.RefreshToken;
+import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import com.yhcanbay.PvcApp.entity.CompanyUser;
-
-import com.yhcanbay.PvcApp.entity.RefreshToken;
-
-public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long> {
-
-    Optional<RefreshToken> findByToken(String refreshToken);
-
-    void deleteByUser(CompanyUser user);
-
-}
+public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID> {}

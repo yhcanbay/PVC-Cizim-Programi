@@ -1,74 +1,96 @@
 package com.yhcanbay.PvcApp.config;
 
-import java.util.Arrays;
-import java.util.List;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.security.authentication.AuthenticationProvider;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.CorsConfigurationSource;
-import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-
-import com.yhcanbay.PvcApp.jwt.AuthEntryPoint;
 import com.yhcanbay.PvcApp.jwt.JwtAuthenticationFilter;
+import com.yhcanbay.PvcApp.security.*;
+import jakarta.servlet.DispatcherType;
+import java.util.List;
+import org.springframework.context.annotation.*;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.*;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.csrf.*;
+import org.springframework.web.cors.*;
 
 @Configuration
-@EnableWebSecurity
+@EnableMethodSecurity
 public class WebConfig {
+  @Bean
+  SecurityFilterChain security(
+      HttpSecurity http, JwtAuthenticationFilter jwt, SecuritySettings settings, RequestGuard guard)
+      throws Exception {
+    var csrf = new CookieCsrfTokenRepository();
+    csrf.setCookieCustomizer(
+        c -> c.httpOnly(false).secure(settings.secureCookies).sameSite("Lax").path("/"));
+    var handler = new CsrfTokenRequestAttributeHandler();
+    http.logout(c -> c.disable())
+        .formLogin(c -> c.disable())
+        .httpBasic(c -> c.disable())
+        .requestCache(c -> c.disable())
+        .csrf(
+            c ->
+                c.csrfTokenRepository(csrf)
+                    .csrfTokenRequestHandler(handler)
+                    .ignoringRequestMatchers("/register", "/companyUser/**", "/logout/*"))
+        .cors(c -> c.configurationSource(cors(settings)))
+        .sessionManagement(c -> c.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .authorizeHttpRequests(
+            c ->
+                c.dispatcherTypeMatchers(DispatcherType.ERROR)
+                    .permitAll()
+                    .requestMatchers(
+                        "/authenticate",
+                        "/refresh",
+                        "/logout",
+                        "/auth/csrf",
+                        "/register",
+                        "/companyUser/**",
+                        "/logout/*")
+                    .permitAll()
+                    .requestMatchers("/admin/**")
+                    .hasRole("SYSTEM_ADMIN")
+                    .anyRequest()
+                    .authenticated())
+        .exceptionHandling(
+            c ->
+                c.authenticationEntryPoint(
+                        (r, s, e) -> ApiErrors.write(s, 401, "AUTHENTICATION_REQUIRED"))
+                    .accessDeniedHandler(
+                        (r, s, e) ->
+                            ApiErrors.write(
+                                s,
+                                403,
+                                e instanceof CsrfException ? "CSRF_INVALID" : "ACCESS_DENIED")))
+        .addFilterBefore(guard, CsrfFilter.class)
+        .addFilterBefore(jwt, UsernamePasswordAuthenticationFilter.class);
+    return http.build();
+  }
 
-    public static final String AUTHENTICATE = "/authenticate";
-    public static final String REGISTER = "/register";
-    public static final String REFRESH = "/refresh";
+  private CorsConfigurationSource cors(SecuritySettings settings) {
+    var c = new CorsConfiguration();
+    c.setAllowedOrigins(List.of(settings.origin));
+    c.setAllowCredentials(true);
+    c.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+    c.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-XSRF-TOKEN"));
+    var source = new UrlBasedCorsConfigurationSource();
+    source.registerCorsConfiguration("/**", c);
+    return source;
+  }
 
-    @Value("${app.cors.allowed-origins:http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000}")
-    private String allowedOrigins;
+  @Bean
+  org.springframework.boot.web.servlet.FilterRegistrationBean<JwtAuthenticationFilter>
+      jwtRegistration(JwtAuthenticationFilter f) {
+    var b = new org.springframework.boot.web.servlet.FilterRegistrationBean<>(f);
+    b.setEnabled(false);
+    return b;
+  }
 
-    @Autowired
-    private AuthEntryPoint authEntryPoint;
-
-    @Autowired
-    private AuthenticationProvider authenticationProvider;
-
-    @Autowired
-    private JwtAuthenticationFilter authenticationFilter;
-
-    @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        http
-                .csrf(csrf -> csrf.disable())
-                .cors(cors -> cors.configurationSource(configurationSource()))
-                .authorizeHttpRequests(request -> request.requestMatchers(AUTHENTICATE, REFRESH, REGISTER)
-                        .permitAll()
-                        .anyRequest()
-                        .authenticated())
-                .exceptionHandling(excp -> excp.authenticationEntryPoint(authEntryPoint))
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authenticationProvider(authenticationProvider)
-                .addFilterBefore(authenticationFilter, UsernamePasswordAuthenticationFilter.class);
-        return http.build();
-    }
-
-    @Bean
-    public CorsConfigurationSource configurationSource() {
-        CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.stream(allowedOrigins.split(","))
-                .map(String::trim)
-                .filter(origin -> !origin.isBlank())
-                .toList());
-        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With"));
-        configuration.setAllowCredentials(true);
-
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", configuration);
-        return source;
-    }
+  @Bean
+  org.springframework.boot.web.servlet.FilterRegistrationBean<RequestGuard> guardRegistration(
+      RequestGuard f) {
+    var b = new org.springframework.boot.web.servlet.FilterRegistrationBean<>(f);
+    b.setEnabled(false);
+    return b;
+  }
 }

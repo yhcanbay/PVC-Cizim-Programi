@@ -5,3 +5,6 @@ PvcApp/target/
 ReactProject1/node_modules/
 ReactProject1/dist/
 pvc-app-data/
+.security-test-data/
+ReactProject1/test-results/
+ReactProject1/playwright-report/

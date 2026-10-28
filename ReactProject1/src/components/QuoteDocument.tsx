@@ -119,7 +119,7 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo, onQuoteSave
                     const response = await MeasureService.getByJobId(quote.jobId);
                     setMeasures(response.data);
                 } catch (error) {
-                    console.error('Error fetching measures:', error);
+                    console.error('Error fetching measures:');
                 }
             } else {
                 setMeasures([]);
@@ -171,7 +171,7 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo, onQuoteSave
         try {
             return JSON.parse(drawingData) as Kasa;
         } catch (error) {
-            console.error('Error parsing drawing data:', error);
+            console.error('Error parsing drawing data:');
             return null;
         }
     };
@@ -241,14 +241,14 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo, onQuoteSave
             const opt = {
                 margin:       0,
                 filename:     fileName,
-                image:        { type: 'jpeg', quality: 0.98 },
+                image:        { type: 'jpeg' as const, quality: 0.98 },
                 html2canvas:  {
                     scale: 2,
                     backgroundColor: '#ffffff',
                     useCORS: true,
                     windowWidth: componentRef.current.scrollWidth
                 },
-                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                jsPDF:        { unit: 'mm' as const, format: 'a4', orientation: 'portrait' as const },
                 pagebreak:    { mode: ['css', 'legacy'], avoid: ['.drawing-card'] }
             };
 
@@ -271,7 +271,7 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo, onQuoteSave
                 onQuoteSaved();
             }
         } catch (error) {
-            console.error('Error saving quote:', error);
+            console.error('Error saving quote:');
             alert('Teklif kaydedilirken hata oluştu.');
         } finally {
             setIsSaving(false);

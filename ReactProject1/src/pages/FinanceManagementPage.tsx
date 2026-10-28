@@ -50,7 +50,7 @@ export function FinanceManagementPage() {
             setError(null);
             await loadSummaries();
         } catch (err) {
-            console.error('Error loading finance entries:', err);
+            console.error('Error loading finance entries:');
             setError('Gelir gider kayıtları yüklenirken hata oluştu.');
         } finally {
             setLoading(false);
@@ -66,7 +66,7 @@ export function FinanceManagementPage() {
             setYearlySummary(yearResponse.data);
             setMonthlySummary(monthResponse.data);
         } catch (err) {
-            console.error('Error loading finance summaries:', err);
+            console.error('Error loading finance summaries:');
         }
     };
 
@@ -91,7 +91,7 @@ export function FinanceManagementPage() {
             setEntryDate(today);
             await loadFinanceData();
         } catch (err) {
-            console.error('Error saving finance entry:', err);
+            console.error('Error saving finance entry:');
             alert('Kayıt eklenirken hata oluştu.');
         } finally {
             setSaving(false);
@@ -106,7 +106,7 @@ export function FinanceManagementPage() {
             await FinanceEntryService.delete(entry.financeEntryId);
             await loadFinanceData();
         } catch (err) {
-            console.error('Error deleting finance entry:', err);
+            console.error('Error deleting finance entry:');
             alert('Kayıt silinirken hata oluştu.');
         }
     };

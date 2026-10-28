@@ -1,32 +1,27 @@
 package com.yhcanbay.PvcApp.entity;
 
-import java.util.Date;
-
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import jakarta.persistence.*;
+import java.time.Instant;
+import java.util.UUID;
+import lombok.*;
 
 @Entity
 @Table(name = "refresh_token")
-@Data
-@AllArgsConstructor
+@Getter
+@Setter
 @NoArgsConstructor
 public class RefreshToken {
+  @Id private UUID id;
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+  @Column(nullable = false, length = 64)
+  private String tokenHash;
 
-    private String token;
+  @ManyToOne(optional = false)
+  @JoinColumn(name = "session_id", nullable = false)
+  private AuthSession session;
 
-    private Date expireDate;
+  @Column(nullable = false)
+  private Instant expiresAt;
 
-    @ManyToOne
-    private CompanyUser user;
+  private Instant usedAt;
 }

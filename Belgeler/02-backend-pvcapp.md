@@ -193,12 +193,12 @@ Veritabanina kaydedilen metadata:
 ```properties
 spring.datasource.url=jdbc:postgresql://localhost:5432/pvc_app
 spring.datasource.username=postgres
-spring.datasource.password=1234
+spring.datasource.password=<DB_PASSWORD>
 spring.jpa.hibernate.ddl-auto=update
 spring.jpa.show-sql=true
 spring.datasource.hikari.minimum-idle=5
 spring.datasource.hikari.maximum-pool-size=20
-jwt.secret=ToNsOF7L117UlexNh8WLssJVovTkKoRyMFT6fJh7lT5EoAhMDF9XsyTXe30
+jwt.secret=${JWT_SECRET}
 jwt.expiration=900000
 jwt.refresh.expiration=86400000
 app.saved-quotes-dir=pvc-app-data/saved-quotes

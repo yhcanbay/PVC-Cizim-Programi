@@ -6,13 +6,12 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Data
+@lombok.ToString(onlyExplicitlyIncluded = true)
 @AllArgsConstructor
 @NoArgsConstructor
 public class AuthRequest {
 
-    @NotEmpty
-    private String username;
+  @NotEmpty private String username;
 
-    @NotEmpty
-    private String password;
+  @NotEmpty private String password;
 }

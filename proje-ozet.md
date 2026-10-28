@@ -23,7 +23,7 @@ musteri ve is takip + gorsel cizim editoru + teklif olusturma sistemidir.
 
 - Backend   : http://localhost:8080  (Spring Boot 4 + PostgreSQL)
 - Frontend  : http://localhost:5173  (React 19 + Vite 7)
-- Veritabani: pvc_app (PostgreSQL 14+, sifre: 1234)
+- Veritabani: pvc_app (PostgreSQL 14+, sifre: <DB_PASSWORD>)
 
 ## Proje Kok Yapisi
 

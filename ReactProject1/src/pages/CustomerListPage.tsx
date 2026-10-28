@@ -60,7 +60,7 @@ export function CustomerListPage() {
             setCustomers(response.data);
             setError(null);
         } catch (err: any) {
-            console.error("Error loading customers:", err);
+            console.error("Error loading customers:");
             setError("Müşteriler yüklenirken hata oluştu.");
         }
     };
@@ -76,7 +76,7 @@ export function CustomerListPage() {
                 setCompanyAddress(info.companyAddress);
             }
         } catch (err: any) {
-            console.error("Error loading company info:", err);
+            console.error("Error loading company info:");
         }
     };
 
@@ -98,7 +98,7 @@ export function CustomerListPage() {
             loadCompanyInfo();
             alert("Şirket bilgileri güncellendi!");
         } catch (err: any) {
-            console.error("Error updating company info:", err);
+            console.error("Error updating company info:");
             alert("Şirket bilgileri güncellenirken hata oluştu!");
         }
     };
@@ -109,7 +109,7 @@ export function CustomerListPage() {
             setJobs(response.data);
             setError(null);
         } catch (err: any) {
-            console.error("Error loading jobs:", err);
+            console.error("Error loading jobs:");
             setError("İşler yüklenirken hata oluştu.");
         }
     };
@@ -120,7 +120,7 @@ export function CustomerListPage() {
             setCustomers(response.data);
             setError(null);
         } catch (err: any) {
-            console.error("Error searching customers:", err);
+            console.error("Error searching customers:");
             // Fallback or empty list on error
             setCustomers([]);
         }
@@ -132,7 +132,7 @@ export function CustomerListPage() {
             setJobs(response.data);
             setError(null);
         } catch (err: any) {
-            console.error("Error searching jobs:", err);
+            console.error("Error searching jobs:");
             setJobs([]);
         }
     };
@@ -153,7 +153,7 @@ export function CustomerListPage() {
             loadCustomers(); // Reload list
             alert("Müşteri başarıyla oluşturuldu!");
         } catch (error) {
-            console.error("Error creating customer:", error);
+            console.error("Error creating customer:");
             alert("Müşteri oluşturulurken hata oluştu!");
         }
     };
@@ -334,14 +334,8 @@ export function CustomerListPage() {
                                     <button
                                         onClick={async () => {
                                             setShowProfileMenu(false);
-                                            const username = localStorage.getItem('username');
-                                            if (username) {
-                                                await AuthService.logout(username);
-                                            } else {
-                                                localStorage.removeItem('accessToken');
-                                                localStorage.removeItem('refreshToken');
-                                                window.location.href = '/login';
-                                            }
+                                            try { await AuthService.logout(); }
+                                            catch { alert('Sunucuda çıkış doğrulanamadı. Bağlantınızı kontrol edip tekrar deneyin.'); }
                                         }}
                                         style={{
                                             padding: '12px 16px',

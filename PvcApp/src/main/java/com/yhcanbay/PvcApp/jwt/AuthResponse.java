@@ -1,17 +1,16 @@
 package com.yhcanbay.PvcApp.jwt;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import java.time.Instant;
 
-@Data
-@AllArgsConstructor
-@NoArgsConstructor
-public class AuthResponse {
-
-    private String accessToken;
-
-    private String refreshToken;
-
-    private Long userId;
+public record AuthResponse(
+    String accessToken,
+    Instant expiresAt,
+    long userId,
+    String username,
+    String role,
+    boolean mustChangePassword) {
+  @Override
+  public String toString() {
+    return "AuthResponse[userId=" + userId + "]";
+  }
 }

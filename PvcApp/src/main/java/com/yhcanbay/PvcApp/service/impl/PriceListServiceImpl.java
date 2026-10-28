@@ -1,60 +1,60 @@
 package com.yhcanbay.PvcApp.service.impl;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-
 import com.yhcanbay.PvcApp.adapter.PriceListAdapter;
 import com.yhcanbay.PvcApp.dto.DtoPriceList;
-import com.yhcanbay.PvcApp.entity.PriceList;
 import com.yhcanbay.PvcApp.repository.PriceListRepository;
+import com.yhcanbay.PvcApp.security.*;
 import com.yhcanbay.PvcApp.service.IPriceListService;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
+@Transactional
 public class PriceListServiceImpl implements IPriceListService {
+  private final PriceListRepository repository;
+  private final CurrentUser current;
+  private final PriceListAdapter adapter = PriceListAdapter.getInstance();
 
-    @Autowired
-    private PriceListRepository priceListRepository;
+  private com.yhcanbay.PvcApp.entity.PriceList owned(String value) {
+    return repository
+        .findByValueAndCompanyUser_CompanyUserId(value, current.id())
+        .orElseThrow(ApiException::missing);
+  }
 
-    private final PriceListAdapter adapter = PriceListAdapter.getInstance();
+  public DtoPriceList savePriceList(DtoPriceList d) {
+    validate(d);
+    InputChecks.text(d.getValue(), 100, true);
+    var e = adapter.createEntity(d);
+    e.setCompanyUser(current.entity());
+    return adapter.toDto(repository.save(e));
+  }
 
-    @Override
-    public DtoPriceList savePriceList(DtoPriceList dtoPriceList) {
-        PriceList priceList = adapter.createEntity(dtoPriceList);
-        PriceList savedPriceList = priceListRepository.save(priceList);
-        return adapter.toDto(savedPriceList);
-    }
+  public void deletePriceList(String value) {
+    repository.delete(owned(value));
+  }
 
-    @Override
-    public void deletePriceList(String value) {
-        priceListRepository.deleteById(value);
-    }
+  public DtoPriceList updatePriceList(String value, DtoPriceList d) {
+    var e = owned(value);
+    validate(d);
+    if (d.getValue() != null && !d.getValue().equals(value)) throw ApiException.invalid();
+    e.setPrice(d.getPrice());
+    if (d.getUnit() != null) e.setUnit(d.getUnit());
+    return adapter.toDto(repository.save(e));
+  }
 
-    @Override
-    public DtoPriceList updatePriceList(String value, DtoPriceList dto) {
-        if (dto == null) {
-            throw new IllegalArgumentException("DtoPriceList cannot be null");
-        }
-        Optional<PriceList> optional = priceListRepository.findById(value);
-        if (optional.isPresent()) {
-            PriceList entity = optional.get();
-            adapter.updateEntity(dto, entity);
-            PriceList updatedEntity = priceListRepository.save(entity);
-            return adapter.toDto(updatedEntity);
-        }
-        return null;
-    }
+  public List<DtoPriceList> getAllPriceLists() {
+    return repository.findByCompanyUser_CompanyUserId(current.id()).stream()
+        .map(adapter::toDto)
+        .toList();
+  }
 
-    @Override
-    public List<DtoPriceList> getAllPriceLists() {
-        List<PriceList> entities = priceListRepository.findAll();
-        List<DtoPriceList> dtos = new ArrayList<>();
-        for (PriceList entity : entities) {
-            dtos.add(adapter.toDto(entity));
-        }
-        return dtos;
-    }
+  private void validate(DtoPriceList d) {
+    InputChecks.price(d.getPrice());
+    if (d.getUnit() != null
+        && !Set.of("adet", "m2", "m²", "mtul", "takim", "takım").contains(d.getUnit()))
+      throw ApiException.invalid();
+  }
 }

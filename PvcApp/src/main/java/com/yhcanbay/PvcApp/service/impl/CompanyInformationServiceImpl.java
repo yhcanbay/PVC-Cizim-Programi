@@ -1,88 +1,56 @@
 package com.yhcanbay.PvcApp.service.impl;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-
 import com.yhcanbay.PvcApp.adapter.CompanyInformationAdapter;
 import com.yhcanbay.PvcApp.dto.DtoCompanyInformation;
-import com.yhcanbay.PvcApp.entity.CompanyInformation;
 import com.yhcanbay.PvcApp.repository.CompanyInformationRepository;
-import com.yhcanbay.PvcApp.repository.CompanyUserRepository; // Added import
+import com.yhcanbay.PvcApp.security.*;
 import com.yhcanbay.PvcApp.service.ICompanyInformationService;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
+@Transactional
 public class CompanyInformationServiceImpl implements ICompanyInformationService {
+  private final CompanyInformationRepository repository;
+  private final CurrentUser current;
+  private final CompanyInformationAdapter adapter = CompanyInformationAdapter.getInstance();
 
-    @Autowired
-    private CompanyInformationRepository companyInformationRepository;
+  private com.yhcanbay.PvcApp.entity.CompanyInformation owned(Long id) {
+    return repository
+        .findByCompanyInformationIdAndCompanyUser_CompanyUserId(id, current.id())
+        .orElseThrow(ApiException::missing);
+  }
 
-    @Autowired
-    private CompanyUserRepository companyUserRepository; // Added autowired repository
+  public DtoCompanyInformation saveCompanyInformation(DtoCompanyInformation d) {
+    validate(d);
+    var e = adapter.createEntity(d);
+    e.setCompanyUser(current.entity());
+    return adapter.toDto(repository.save(e));
+  }
 
-    private final CompanyInformationAdapter adapter = CompanyInformationAdapter.getInstance(); // Renamed
-                                                                                               // adapter
+  public void deleteCompanyInformation(Long id) {
+    repository.delete(owned(id));
+  }
 
-    @Override
-    public DtoCompanyInformation saveCompanyInformation(DtoCompanyInformation dtoCompanyInformation) { // Renamed
-                                                                                                       // parameter
-        if (dtoCompanyInformation == null) {
-            throw new IllegalArgumentException("DtoCompanyInformation cannot be null");
-        }
-        CompanyInformation companyInformation = adapter.createEntity(dtoCompanyInformation); // Renamed
-                                                                                             // variable
-                                                                                             // and
-                                                                                             // used
-                                                                                             // new
-                                                                                             // adapter
-                                                                                             // name
+  public DtoCompanyInformation updateCompanyInformation(Long id, DtoCompanyInformation d) {
+    var e = owned(id);
+    adapter.updateEntity(d, e);
+    validate(adapter.toDto(e));
+    return adapter.toDto(repository.save(e));
+  }
 
-        if (dtoCompanyInformation.getCompanyUserId() != null) {
-            // Assuming CompanyUser repository exists and has findById.
-            // Ideally we should inject CompanyUserRepository here.
-            // But wait, the previous code didn't show CompanyUserRepository being available
-            // or imported.
-            // I need to make sure CompanyUserRepository exists and is injected.
-            // For now I will add the repository dependency.
-            companyUserRepository.findById(dtoCompanyInformation.getCompanyUserId())
-                    .ifPresent(companyInformation::setCompanyUser);
-        }
+  public List<DtoCompanyInformation> getAllCompanyInformation() {
+    return repository.findByCompanyUser_CompanyUserId(current.id()).stream()
+        .map(adapter::toDto)
+        .toList();
+  }
 
-        CompanyInformation savedCompanyInformation = companyInformationRepository.save(companyInformation); // Renamed
-                                                                                                            // variable
-        return adapter.toDto(savedCompanyInformation); // Used new adapter name and variable
-    }
-
-    @Override
-    public void deleteCompanyInformation(Long id) {
-        companyInformationRepository.deleteById(id);
-    }
-
-    @Override
-    public DtoCompanyInformation updateCompanyInformation(Long id, DtoCompanyInformation dto) {
-        if (dto == null) {
-            throw new IllegalArgumentException("DtoCompanyInformation cannot be null");
-        }
-        Optional<CompanyInformation> optional = companyInformationRepository.findById(id);
-        if (optional.isPresent()) {
-            CompanyInformation entity = optional.get();
-            adapter.updateEntity(dto, entity);
-            CompanyInformation updatedEntity = companyInformationRepository.save(entity);
-            return adapter.toDto(updatedEntity);
-        }
-        return null; // Or throw exception
-    }
-
-    @Override
-    public List<DtoCompanyInformation> getAllCompanyInformation() {
-        List<CompanyInformation> entities = companyInformationRepository.findAll();
-        List<DtoCompanyInformation> dtos = new ArrayList<>();
-        for (CompanyInformation entity : entities) {
-            dtos.add(adapter.toDto(entity));
-        }
-        return dtos;
-    }
+  private void validate(DtoCompanyInformation d) {
+    InputChecks.text(d.getCompanyName(), 200, true);
+    InputChecks.text(d.getCompanyPhoneNumber(), 32, false);
+    InputChecks.text(d.getCompanyAddress(), 1000, false);
+  }
 }

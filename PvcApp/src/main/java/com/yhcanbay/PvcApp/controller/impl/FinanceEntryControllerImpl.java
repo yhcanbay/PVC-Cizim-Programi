@@ -1,50 +1,44 @@
 package com.yhcanbay.PvcApp.controller.impl;
 
-import java.util.List;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
-import com.yhcanbay.PvcApp.controller.IFinanceEntryController;
-import com.yhcanbay.PvcApp.dto.DtoFinanceEntry;
-import com.yhcanbay.PvcApp.dto.DtoFinanceSummary;
+import com.yhcanbay.PvcApp.dto.*;
 import com.yhcanbay.PvcApp.service.IFinanceEntryService;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping(path = "/finance-entry")
-public class FinanceEntryControllerImpl implements IFinanceEntryController {
+@RequestMapping("/finance-entry")
+@RequiredArgsConstructor
+public class FinanceEntryControllerImpl {
+  private final IFinanceEntryService service;
 
-    @Autowired
-    private IFinanceEntryService financeEntryService;
+  @PostMapping("/save")
+  public DtoFinanceEntry create(@RequestBody WriteRequests.FinanceCreate d) {
+    return service.saveFinanceEntry(d.dto());
+  }
 
-    @Override
-    public DtoFinanceEntry saveFinanceEntry(DtoFinanceEntry dto) {
-        return financeEntryService.saveFinanceEntry(dto);
-    }
+  @PutMapping("/update/{id}")
+  public DtoFinanceEntry update(@PathVariable Long id, @RequestBody WriteRequests.FinanceUpdate d) {
+    return service.updateFinanceEntry(id, d.dto());
+  }
 
-    @Override
-    public DtoFinanceEntry updateFinanceEntry(Long id, DtoFinanceEntry dto) {
-        return financeEntryService.updateFinanceEntry(id, dto);
-    }
+  @DeleteMapping("/delete/{id}")
+  public void delete(@PathVariable Long id) {
+    service.deleteFinanceEntry(id);
+  }
 
-    @Override
-    public void deleteFinanceEntry(Long id) {
-        financeEntryService.deleteFinanceEntry(id);
-    }
+  @GetMapping("/getAll")
+  public List<DtoFinanceEntry> get0() {
+    return service.getAllFinanceEntries();
+  }
 
-    @Override
-    public List<DtoFinanceEntry> getAllFinanceEntries() {
-        return financeEntryService.getAllFinanceEntries();
-    }
+  @GetMapping("/report/year/{year}")
+  public DtoFinanceSummary get1(@PathVariable int year) {
+    return service.getYearlySummary(year);
+  }
 
-    @Override
-    public DtoFinanceSummary getYearlySummary(int year) {
-        return financeEntryService.getYearlySummary(year);
-    }
-
-    @Override
-    public DtoFinanceSummary getMonthlySummary(int year, int month) {
-        return financeEntryService.getMonthlySummary(year, month);
-    }
+  @GetMapping("/report/month/{year}/{month}")
+  public DtoFinanceSummary get2(@PathVariable int year, @PathVariable int month) {
+    return service.getMonthlySummary(year, month);
+  }
 }

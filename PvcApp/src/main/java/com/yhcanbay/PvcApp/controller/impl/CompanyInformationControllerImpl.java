@@ -1,39 +1,35 @@
 package com.yhcanbay.PvcApp.controller.impl;
 
-import java.util.List;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
-import com.yhcanbay.PvcApp.controller.ICompanyInformationController;
-import com.yhcanbay.PvcApp.dto.DtoCompanyInformation;
+import com.yhcanbay.PvcApp.dto.*;
 import com.yhcanbay.PvcApp.service.ICompanyInformationService;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping(path = "/company-information")
-public class CompanyInformationControllerImpl implements ICompanyInformationController {
+@RequestMapping("/company-information")
+@RequiredArgsConstructor
+public class CompanyInformationControllerImpl {
+  private final ICompanyInformationService service;
 
-    @Autowired
-    private ICompanyInformationService companyInformationService;
+  @PostMapping("/save")
+  public DtoCompanyInformation create(@RequestBody WriteRequests.CompanyInformationCreate d) {
+    return service.saveCompanyInformation(d.dto());
+  }
 
-    @Override
-    public DtoCompanyInformation saveCompanyInformation(DtoCompanyInformation dto) {
-        return companyInformationService.saveCompanyInformation(dto);
-    }
+  @PutMapping("/update/{id}")
+  public DtoCompanyInformation update(
+      @PathVariable Long id, @RequestBody WriteRequests.CompanyInformationUpdate d) {
+    return service.updateCompanyInformation(id, d.dto());
+  }
 
-    @Override
-    public void deleteCompanyInformation(Long id) {
-        companyInformationService.deleteCompanyInformation(id);
-    }
+  @DeleteMapping("/delete/{id}")
+  public void delete(@PathVariable Long id) {
+    service.deleteCompanyInformation(id);
+  }
 
-    @Override
-    public DtoCompanyInformation updateCompanyInformation(Long id, DtoCompanyInformation dto) {
-        return companyInformationService.updateCompanyInformation(id, dto);
-    }
-
-    @Override
-    public List<DtoCompanyInformation> getAllCompanyInformation() {
-        return companyInformationService.getAllCompanyInformation();
-    }
+  @GetMapping("/getAll")
+  public List<DtoCompanyInformation> get0() {
+    return service.getAllCompanyInformation();
+  }
 }

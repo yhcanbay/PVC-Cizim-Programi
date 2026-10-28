@@ -30,7 +30,7 @@ export function PriceListPage() {
             setPriceList(response.data);
             setError(null);
         } catch (err: any) {
-            console.error("Error loading price list:", err);
+            console.error("Error loading price list:");
             setError("Fiyat listesi yüklenirken hata oluştu.");
         } finally {
             setLoading(false);
@@ -110,7 +110,7 @@ export function PriceListPage() {
             setIsEditMode(false);
             alert("Değişiklikler başarıyla kaydedildi!");
         } catch (error) {
-            console.error("Error updating prices:", error);
+            console.error("Error updating prices:");
             alert("Fiyatlar güncellenirken hata oluştu!");
         } finally {
             setSaving(false);

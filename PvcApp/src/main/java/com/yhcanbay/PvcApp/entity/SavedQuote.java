@@ -1,13 +1,12 @@
 package com.yhcanbay.PvcApp.entity;
 
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
-
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -21,33 +20,39 @@ import lombok.NoArgsConstructor;
 @Builder
 public class SavedQuote {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long savedQuoteId;
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long savedQuoteId;
 
-    private Long jobId;
+  @jakarta.persistence.Column(nullable = false)
+  private Long jobId;
 
-    private Long customerId;
+  @jakarta.persistence.Column(nullable = false)
+  private Long customerId;
 
-    private String fileName;
+  private String fileName;
 
-    private String filePath;
+  private String filePath;
 
-    private LocalDateTime createdAt;
+  @jakarta.persistence.Column(nullable = false, length = 64)
+  private String fileSha256;
 
-    private String quoteTitle;
+  private LocalDateTime createdAt;
 
-    private BigDecimal subtotal;
+  private String quoteTitle;
 
-    private BigDecimal kdvAmount;
+  private BigDecimal subtotal;
 
-    private BigDecimal total;
+  private BigDecimal kdvAmount;
 
-    private Boolean includeDrawings;
+  private BigDecimal total;
 
-    private BigDecimal drawingScale;
+  private Boolean includeDrawings;
 
-    private Boolean drawingsOnSeparatePage;
+  private BigDecimal drawingScale;
 
-    private String note;
+  private Boolean drawingsOnSeparatePage;
+
+  @jakarta.persistence.Column(length = 2000)
+  private String note;
 }

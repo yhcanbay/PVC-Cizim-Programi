@@ -24,14 +24,14 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class Measure {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long measureId;
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long measureId;
 
-    @ManyToOne
-    @JoinColumn(name = "job_id")
-    private Job job;
+  @ManyToOne
+  @JoinColumn(name = "job_id", nullable = false)
+  private Job job;
 
-    @Column(name = "quantity")
-    private int quantity;
+  @Column(name = "quantity")
+  private int quantity;
 }

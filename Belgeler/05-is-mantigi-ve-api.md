@@ -218,7 +218,7 @@ Kullanici dark mode'da olsa bile:
 
 ```sql
 CREATE DATABASE pvc_app;
--- Baglanim: localhost:5432, kullanici: postgres, sifre: 1234
+-- Baglanim: localhost:5432, kullanici: postgres, sifre: <DB_PASSWORD>
 ```
 
 ### Adim 2: Backend Calistirma

@@ -31,7 +31,7 @@ export function CustomerDetailPage() {
             const jobResponse = await JobService.getByCustomerId(customerId);
             setJobs(jobResponse.data);
         } catch (error) {
-            console.error("Error loading data:", error);
+            console.error("Error loading data:");
         } finally {
             setLoading(false);
         }
@@ -54,7 +54,7 @@ export function CustomerDetailPage() {
             setNewJobAddress('');
             loadData(customer.customerId); // Reload to show new job
         } catch (error) {
-            console.error("Error creating job:", error);
+            console.error("Error creating job:");
             alert("İş oluşturulurken hata oluştu!");
         }
     };

@@ -1,6 +1,8 @@
 package com.yhcanbay.PvcApp.entity;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
@@ -18,14 +20,25 @@ import lombok.NoArgsConstructor;
 @Builder
 public class PriceList {
 
-    @Id
-    private String value;
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long priceListId;
 
-    private float price;
+  @jakarta.persistence.Column(nullable = false)
+  private String value;
 
-    private String unit;
+  private float price;
 
-    @ManyToOne
-    @JoinColumn(name = "company_user_id")
-    private CompanyUser companyUser;
+  private String unit;
+
+  @ManyToOne
+  @JoinColumn(name = "company_user_id", nullable = false)
+  private CompanyUser companyUser;
+
+  public PriceList(String value, float price, String unit, CompanyUser user) {
+    this.value = value;
+    this.price = price;
+    this.unit = unit;
+    this.companyUser = user;
+  }
 }

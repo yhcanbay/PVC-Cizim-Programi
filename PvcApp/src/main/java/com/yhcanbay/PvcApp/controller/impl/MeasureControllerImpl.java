@@ -1,44 +1,39 @@
 package com.yhcanbay.PvcApp.controller.impl;
 
-import java.util.List;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
-import com.yhcanbay.PvcApp.controller.IMeasureController;
-import com.yhcanbay.PvcApp.dto.DtoMeasure;
+import com.yhcanbay.PvcApp.dto.*;
 import com.yhcanbay.PvcApp.service.IMeasureService;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping(path = "/measure")
-public class MeasureControllerImpl implements IMeasureController {
+@RequestMapping("/measure")
+@RequiredArgsConstructor
+public class MeasureControllerImpl {
+  private final IMeasureService service;
 
-    @Autowired
-    private IMeasureService measureService;
+  @PostMapping("/save")
+  public DtoMeasure create(@RequestBody WriteRequests.MeasureCreate d) {
+    return service.saveMeasure(d.dto());
+  }
 
-    @Override
-    public DtoMeasure saveMeasure(DtoMeasure dtoMeasure) {
-        return measureService.saveMeasure(dtoMeasure);
-    }
+  @PutMapping("/update/{id}")
+  public DtoMeasure update(@PathVariable Long id, @RequestBody WriteRequests.MeasureUpdate d) {
+    return service.updateMeasure(id, d.dto());
+  }
 
-    @Override
-    public List<DtoMeasure> getAllMeasures() {
-        return measureService.getAllMeasures();
-    }
+  @DeleteMapping("/delete/{id}")
+  public void delete(@PathVariable Long id) {
+    service.deleteMeasure(id);
+  }
 
-    @Override
-    public List<DtoMeasure> getMeasuresByJobId(Long jobId) {
-        return measureService.getMeasuresByJobId(jobId);
-    }
+  @GetMapping("/getAll")
+  public List<DtoMeasure> get0() {
+    return service.getAllMeasures();
+  }
 
-    @Override
-    public void deleteMeasure(Long id) {
-        measureService.deleteMeasure(id);
-    }
-
-    @Override
-    public DtoMeasure updateMeasure(Long id, DtoMeasure dtoMeasure) {
-        return measureService.updateMeasure(id, dtoMeasure);
-    }
+  @GetMapping("/getByJobId/{jobId}")
+  public List<DtoMeasure> get1(@PathVariable Long jobId) {
+    return service.getMeasuresByJobId(jobId);
+  }
 }

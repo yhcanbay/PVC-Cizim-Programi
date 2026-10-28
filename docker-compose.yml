@@ -1,11 +1,11 @@
 services:
   db:
-    image: postgres:16
+    image: postgres:16@sha256:1beaa3084eee2676f20a9cd9928f0bf2c5bf674f8e49f81017912183d377c61c
     restart: unless-stopped
     environment:
-      - POSTGRES_DB=pvc_app
-      - POSTGRES_USER=${DB_USERNAME}
-      - POSTGRES_PASSWORD=${DB_PASSWORD}
+      POSTGRES_DB: pvc_app
+      POSTGRES_USER: ${DB_USERNAME:?Set DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set a strong DB_PASSWORD}
     volumes:
       - dbdata:/var/lib/postgresql/data
     healthcheck:
@@ -13,31 +13,46 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-
   backend:
     build: ./PvcApp
     restart: unless-stopped
     environment:
-      - DB_USERNAME=${DB_USERNAME}
-      - DB_PASSWORD=${DB_PASSWORD}
-      - JWT_SECRET=${JWT_SECRET}
-      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-http://localhost,http://127.0.0.1}
-      - INITIAL_ADMIN_USERNAME=${INITIAL_ADMIN_USERNAME:-admin}
-      - INITIAL_ADMIN_PASSWORD=${INITIAL_ADMIN_PASSWORD:-admin1234}
+      DB_URL: jdbc:postgresql://db:5432/pvc_app
+      DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Set a fresh Base64 JWT_SECRET}
+      PUBLIC_APP_ORIGIN: ${PUBLIC_APP_ORIGIN:?Set the HTTPS origin}
+      SAVED_QUOTES_DIR: /app/pvc-app-data/saved-quotes
+      INITIAL_ADMIN_USERNAME: ${INITIAL_ADMIN_USERNAME:-admin}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-}
+      LEGACY_BASELINE_APPROVED: ${LEGACY_BASELINE_APPROVED:-false}
     volumes:
       - pvc-quotes:/app/pvc-app-data/saved-quotes
     depends_on:
       db:
         condition: service_healthy
-
   frontend:
     build: ./ReactProject1
     restart: unless-stopped
-    ports:
-      - "80:80"
     depends_on:
       - backend
-
+  gateway:
+    image: caddy:2.11.7-alpine@sha256:eb4d35b7452d1ab6171fbdbe8d9275b2301dad6dad92115d91e19fb9b24d510f
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      PUBLIC_APP_ORIGIN: ${PUBLIC_APP_ORIGIN:?Set the HTTPS origin}
+      ACME_EMAIL: ${ACME_EMAIL:?Set certificate contact email}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - frontend
 volumes:
   dbdata:
   pvc-quotes:
+  caddy-data:
+  caddy-config:

@@ -1,55 +1,49 @@
 package com.yhcanbay.PvcApp.controller.impl;
 
-import com.yhcanbay.PvcApp.controller.IPvcMeasureController;
-import com.yhcanbay.PvcApp.dto.DtoCalculatingResult;
-import com.yhcanbay.PvcApp.dto.DtoJobQuote;
-import com.yhcanbay.PvcApp.dto.DtoPvcMeasure;
+import com.yhcanbay.PvcApp.dto.*;
 import com.yhcanbay.PvcApp.service.IPvcMeasureService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
 import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/rest/pvc-measure")
-public class PvcMeasureControllerImpl implements IPvcMeasureController {
+@RequiredArgsConstructor
+public class PvcMeasureControllerImpl {
+  private final IPvcMeasureService service;
 
-    @Autowired
-    private IPvcMeasureService pvcMeasureService;
+  @PostMapping("/save")
+  public DtoPvcMeasure create(@RequestBody WriteRequests.MeasureCreate d) {
+    return service.savePvcMeasure(d.dto());
+  }
 
-    @Override
-    public DtoPvcMeasure savePvcMeasure(DtoPvcMeasure dtoPvcMeasure) {
-        return pvcMeasureService.savePvcMeasure(dtoPvcMeasure);
-    }
+  @PutMapping("/update/{id}")
+  public DtoPvcMeasure update(@PathVariable Long id, @RequestBody WriteRequests.MeasureUpdate d) {
+    return service.updatePvcMeasure(id, d.dto());
+  }
 
-    @Override
-    public List<DtoPvcMeasure> getAllPvcMeasures() {
-        return pvcMeasureService.getAllPvcMeasures();
-    }
+  @DeleteMapping("/delete/{id}")
+  public void delete(@PathVariable Long id) {
+    service.deletePvcMeasure(id);
+  }
 
-    @Override
-    public List<DtoPvcMeasure> getPvcMeasuresByJobId(Long jobId) {
-        return pvcMeasureService.getPvcMeasuresByJobId(jobId);
-    }
+  @GetMapping("/getAll")
+  public List<DtoPvcMeasure> get0() {
+    return service.getAllPvcMeasures();
+  }
 
-    @Override
-    public void deletePvcMeasure(Long id) {
-        pvcMeasureService.deletePvcMeasure(id);
-    }
+  @GetMapping("/getByJobId/{jobId}")
+  public List<DtoPvcMeasure> get1(@PathVariable Long jobId) {
+    return service.getPvcMeasuresByJobId(jobId);
+  }
 
-    @Override
-    public DtoPvcMeasure updatePvcMeasure(Long id, DtoPvcMeasure dtoPvcMeasure) {
-        return pvcMeasureService.updatePvcMeasure(id, dtoPvcMeasure);
-    }
+  @GetMapping("/calculate/{id}")
+  public DtoCalculatingResult get2(@PathVariable Long id) {
+    return service.calculatePvcMeasure(id);
+  }
 
-    @Override
-    public DtoCalculatingResult calculateMeasure(Long id) {
-        return pvcMeasureService.calculatePvcMeasure(id);
-    }
-
-    @Override
-    public DtoJobQuote calculateJobQuote(Long jobId) {
-        return pvcMeasureService.calculateJobQuote(jobId);
-    }
+  @GetMapping("/calculate-job/{jobId}")
+  public DtoJobQuote get3(@PathVariable Long jobId) {
+    return service.calculateJobQuote(jobId);
+  }
 }

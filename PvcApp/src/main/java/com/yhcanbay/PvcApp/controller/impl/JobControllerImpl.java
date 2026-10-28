@@ -1,54 +1,49 @@
 package com.yhcanbay.PvcApp.controller.impl;
 
-import java.util.List;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
-import com.yhcanbay.PvcApp.controller.IJobController;
-import com.yhcanbay.PvcApp.dto.DtoJob;
+import com.yhcanbay.PvcApp.dto.*;
 import com.yhcanbay.PvcApp.service.IJobService;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping(path = "/job")
-public class JobControllerImpl implements IJobController {
+@RequestMapping("/job")
+@RequiredArgsConstructor
+public class JobControllerImpl {
+  private final IJobService jobService;
 
-    @Autowired
-    private IJobService jobService;
+  @PostMapping("/save")
+  public DtoJob create(@RequestBody WriteRequests.JobCreate d) {
+    return jobService.saveJob(d.dto());
+  }
 
-    @Override
-    public DtoJob saveJob(DtoJob dto) {
-        return jobService.saveJob(dto);
-    }
+  @PutMapping("/update/{id}")
+  public DtoJob update(@PathVariable Long id, @RequestBody WriteRequests.JobUpdate d) {
+    return jobService.updateJob(id, d.dto());
+  }
 
-    @Override
-    public void deleteJob(Long id) {
-        jobService.deleteJob(id);
-    }
+  @DeleteMapping("/delete/{id}")
+  public void delete(@PathVariable Long id) {
+    jobService.deleteJob(id);
+  }
 
-    @Override
-    public DtoJob updateJob(Long id, DtoJob dto) {
-        return jobService.updateJob(id, dto);
-    }
+  @GetMapping("/getAll")
+  public List<DtoJob> get0() {
+    return jobService.getAllJobs();
+  }
 
-    @Override
-    public List<DtoJob> getAllJobs() {
-        return jobService.getAllJobs();
-    }
+  @GetMapping("/getById/{id}")
+  public DtoJob get1(@PathVariable Long id) {
+    return jobService.getJobById(id);
+  }
 
-    @Override
-    public DtoJob getJobById(Long id) {
-        return jobService.getJobById(id);
-    }
+  @GetMapping("/getByJobName/{jobName}")
+  public List<DtoJob> get2(@PathVariable String jobName) {
+    return jobService.getJobsByJobName(jobName);
+  }
 
-    @Override
-    public List<DtoJob> getJobsByJobName(String jobName) {
-        return jobService.getJobsByJobName(jobName);
-    }
-
-    @Override
-    public List<DtoJob> getJobsByCustomerId(Long id) {
-        return jobService.getJobsByCustomerId(id);
-    }
+  @GetMapping("/getByCustomerId/{id}")
+  public List<DtoJob> get3(@PathVariable Long id) {
+    return jobService.getJobsByCustomerId(id);
+  }
 }

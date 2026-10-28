@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { AuthStore } from './services/auth';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { CustomerListPage } from './pages/CustomerListPage';
 import { CustomerDetailPage } from './pages/CustomerDetailPage';
@@ -13,6 +15,7 @@ import { LoginPage } from './pages/LoginPage';
 import { ProtectedRoute } from './components/ProtectedRoute';
 
 function App() {
+    useEffect(() => { void AuthStore.bootstrap(); }, []);
     return (
         <ThemeProvider>
             <Router>

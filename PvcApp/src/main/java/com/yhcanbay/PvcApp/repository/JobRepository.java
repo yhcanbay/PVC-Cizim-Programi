@@ -1,15 +1,16 @@
 package com.yhcanbay.PvcApp.repository;
 
-import java.util.List;
-
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
 import com.yhcanbay.PvcApp.entity.Job;
+import java.util.*;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-@Repository
 public interface JobRepository extends JpaRepository<Job, Long> {
-    List<Job> findByJobNameContainingIgnoreCase(String jobName);
+  List<Job> findByCustomer_CompanyUser_CompanyUserId(long owner);
 
-    List<Job> findByCustomer_CustomerId(Long id);
+  Optional<Job> findByJobIdAndCustomer_CompanyUser_CompanyUserId(long id, long owner);
+
+  List<Job> findByCustomer_CustomerIdAndCustomer_CompanyUser_CompanyUserId(long id, long owner);
+
+  List<Job> findByCustomer_CompanyUser_CompanyUserIdAndJobNameContainingIgnoreCase(
+      long owner, String name);
 }

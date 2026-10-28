@@ -1,7 +1,5 @@
 package com.yhcanbay.PvcApp.entity;
 
-import java.util.List;
-
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -11,6 +9,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -24,22 +23,23 @@ import lombok.NoArgsConstructor;
 @Builder
 public class Job {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long jobId;
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long jobId;
 
-    @ManyToOne()
-    @JoinColumn(name = "customer_id")
-    private Customer customer;
+  @ManyToOne()
+  @JoinColumn(name = "customer_id", nullable = false)
+  private Customer customer;
 
-    @OneToMany(mappedBy = "job", cascade = CascadeType.ALL)
-    private List<Measure> measures;
+  @OneToMany(mappedBy = "job", cascade = CascadeType.ALL)
+  private List<Measure> measures;
 
-    @ManyToOne
-    @JoinColumn(name = "state_name")
-    private State state;
+  @ManyToOne
+  @JoinColumn(name = "state_name")
+  private State state;
 
-    private String jobName;
+  private String jobName;
 
-    private String jobAddress;
+  @jakarta.persistence.Column(length = 1000)
+  private String jobAddress;
 }

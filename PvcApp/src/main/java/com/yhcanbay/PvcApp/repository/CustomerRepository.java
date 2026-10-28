@@ -1,14 +1,14 @@
 package com.yhcanbay.PvcApp.repository;
 
-import java.util.List;
-
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
 import com.yhcanbay.PvcApp.entity.Customer;
+import java.util.*;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-@Repository
 public interface CustomerRepository extends JpaRepository<Customer, Long> {
+  List<Customer> findByCompanyUser_CompanyUserId(long owner);
 
-    List<Customer> findByFirstNameContainingIgnoreCase(String firstName);
+  Optional<Customer> findByCustomerIdAndCompanyUser_CompanyUserId(long id, long owner);
+
+  List<Customer> findByCompanyUser_CompanyUserIdAndFirstNameContainingIgnoreCase(
+      long owner, String name);
 }

@@ -1,97 +1,59 @@
 package com.yhcanbay.PvcApp.service.impl;
 
 import com.yhcanbay.PvcApp.adapter.MeasureAdapter;
-import com.yhcanbay.PvcApp.dto.DtoMeasure;
-import com.yhcanbay.PvcApp.entity.Measure;
-import com.yhcanbay.PvcApp.repository.JobRepository;
+import com.yhcanbay.PvcApp.dto.*;
 import com.yhcanbay.PvcApp.repository.MeasureRepository;
+import com.yhcanbay.PvcApp.security.*;
 import com.yhcanbay.PvcApp.service.IMeasureService;
-import org.springframework.beans.factory.annotation.Autowired;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
+@Transactional
 public class MeasureServiceImpl implements IMeasureService {
+  private final MeasureRepository repository;
+  private final CurrentUser current;
+  private final Ownership ownership;
+  private final DrawingValidator validator;
+  private final MeasureAdapter adapter = MeasureAdapter.getInstance();
 
-    @Autowired
-    private MeasureRepository measureRepository;
+  public DtoMeasure saveMeasure(DtoMeasure d) {
+    if (!(d instanceof DtoPvcMeasure p)) throw ApiException.invalid();
+    validator.validate(p);
+    var e = adapter.createEntity(d);
+    e.setJob(ownership.job(d.getJobId()));
+    return adapter.toDto(repository.save(e));
+  }
 
-    @Autowired
-    private JobRepository jobRepository;
+  public List<DtoMeasure> getAllMeasures() {
+    return repository.findByJob_Customer_CompanyUser_CompanyUserId(current.id()).stream()
+        .map(adapter::toDto)
+        .toList();
+  }
 
-    private final MeasureAdapter adapter = MeasureAdapter.getInstance();
+  public List<DtoMeasure> getMeasuresByJobId(Long id) {
+    ownership.job(id);
+    return repository
+        .findByJob_JobIdAndJob_Customer_CompanyUser_CompanyUserId(id, current.id())
+        .stream()
+        .map(adapter::toDto)
+        .toList();
+  }
 
-    @Override
-    public DtoMeasure saveMeasure(DtoMeasure dtoMeasure) {
-        if (dtoMeasure == null) {
-            throw new IllegalArgumentException("DtoMeasure cannot be null");
-        }
-        Measure entity = adapter.createEntity(dtoMeasure);
+  public void deleteMeasure(Long id) {
+    repository.delete(ownership.measure(id));
+  }
 
-        if (dtoMeasure.getJobId() != null) {
-            jobRepository.findById(dtoMeasure.getJobId())
-                    .ifPresent(entity::setJob);
-        }
-
-        Measure savedEntity = measureRepository.save(entity);
-        return adapter.toDto(savedEntity);
-    }
-
-    @Override
-    public List<DtoMeasure> getAllMeasures() {
-        List<Measure> entities = measureRepository.findAll();
-        List<DtoMeasure> dtos = new ArrayList<>();
-        for (Measure entity : entities) {
-            dtos.add(adapter.toDto(entity));
-        }
-        return dtos;
-    }
-
-    @Override
-    public List<DtoMeasure> getMeasuresByJobId(Long jobId) {
-        if (jobId == null) {
-            throw new IllegalArgumentException();
-        }
-
-        List<Measure> measures = measureRepository.findByJob_JobId(jobId);
-
-        if (measures == null) {
-            throw new IllegalArgumentException();
-        }
-
-        List<DtoMeasure> dtos = new ArrayList<>();
-
-        for (Measure measure : measures) {
-            dtos.add(adapter.toDto(measure));
-        }
-
-        return dtos;
-    }
-
-    @Override
-    public void deleteMeasure(Long id) {
-        measureRepository.deleteById(id);
-    }
-
-    @Override
-    public DtoMeasure updateMeasure(Long id, DtoMeasure dtoMeasure) {
-        Optional<Measure> optional = measureRepository.findById(id);
-        if (optional.isPresent()) {
-            Measure entity = optional.get();
-            adapter.updateEntity(dtoMeasure, entity);
-
-            // Update Job if changed? Usually update doesn't change parent widely, but if
-            // needed:
-            if (dtoMeasure.getJobId() != null) {
-                jobRepository.findById(dtoMeasure.getJobId()).ifPresent(entity::setJob);
-            }
-
-            Measure updatedEntity = measureRepository.save(entity);
-            return adapter.toDto(updatedEntity);
-        }
-        return null;
-    }
+  public DtoMeasure updateMeasure(Long id, DtoMeasure d) {
+    var e = ownership.measure(id);
+    if (!(d instanceof DtoPvcMeasure p)) throw ApiException.invalid();
+    validator.validate(p);
+    if (d.getJobId() != null && !d.getJobId().equals(e.getJob().getJobId()))
+      throw ApiException.invalid();
+    adapter.updateEntity(d, e);
+    return adapter.toDto(repository.save(e));
+  }
 }
