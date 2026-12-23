@@ -41,7 +41,6 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo, onQuoteSave
             'SURME_KAHVERENGI': 'SÜRMELİ PROFİL (KAHVERENGİ)',
             'SURME_ANTRASIT': 'SÜRMELİ PROFİL (ANTRASİT)',
             // Other products
-            'DOGRAMA_PROFILI': 'DOĞRAMA PROFİLİ',
             'CIFT_ACILIM_AKSESUARI': 'ÇİFT AÇILIM AKSESUARI',
             'KAPI_PROFILI_BEYAZ': 'KAPI PROFİLİ (BEYAZ)',
             'KAPI_PROFILI_KAHVERENGI': 'KAPI PROFİLİ (KAHVERENGİ)',

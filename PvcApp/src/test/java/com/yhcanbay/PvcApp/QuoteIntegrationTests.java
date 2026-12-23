@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.yhcanbay.PvcApp.dto.*;
 import com.yhcanbay.PvcApp.entity.*;
+import com.yhcanbay.PvcApp.model.drawing.enums.*;
 import com.yhcanbay.PvcApp.repository.*;
 import com.yhcanbay.PvcApp.security.*;
 import com.yhcanbay.PvcApp.seeder.PriceListSeeder;
@@ -160,6 +161,68 @@ class QuoteIntegrationTests {
             "KAPI_PROFILI_KAHVERENGI", 321.5f,
             "KAPI_PROFILI_ANTRASIT", 321.5f),
         doorPrices());
+  }
+
+  Set<String> priceCodes() {
+    return new TreeSet<>(
+        jdbc.queryForList(
+            "select value from price_list where company_user_id = ?",
+            String.class,
+            firm.getCompanyUserId()));
+  }
+
+  @Test
+  void priceListHoldsExactlyTheCodesAQuoteCanUse() {
+    for (String series : List.of("WINAS_60", "WINAS_70", "SURME_SERISI"))
+      for (String colour : List.of("BEYAZ", "KAHVERENGI", "ANTRASIT"))
+        measure(
+            1,
+            DrawingCalculationTests.drawing(colour, DrawingCalculationTests.door("WC_SAGA"))
+                .replace("WINAS_70", series));
+    for (var opening : WindowOpeningType.values())
+      measure(
+          1,
+          DrawingCalculationTests.drawing(
+              "BEYAZ", DrawingCalculationTests.window(opening.name())));
+    for (var lock : DoorOpeningType.values())
+      measure(
+          1,
+          DrawingCalculationTests.drawing("BEYAZ", DrawingCalculationTests.door(lock.name())));
+    for (String glass :
+        List.of(
+            "TEK_CAM",
+            "CIFT_CAM",
+            "ISICAM",
+            "SINERJI_ISICAM",
+            "BUZLU_ISICAM",
+            "BUZLU_TEK_CAM",
+            "BUZLU_CIFT_CAM",
+            "LAMBIRI"))
+      measure(
+          1,
+          DrawingCalculationTests.drawing("BEYAZ", DrawingCalculationTests.window("VASISTAS"))
+              .replace("ISICAM", glass));
+
+    var used = new TreeSet<>(quoteQuantities().keySet());
+    // The quote form adds these two when the user asks for them.
+    used.addAll(List.of("MERMER", "SIVA_TAMIRI"));
+    assertEquals(used, priceCodes());
+  }
+
+  @Test
+  void migrationDeletesOnlyThePriceCodesWithoutEffect() throws Exception {
+    var usable = priceCodes();
+    for (String unused : List.of("WIN60", "WIN70", "SURME", "DOGRAMA_PROFILI"))
+      jdbc.update(
+          "insert into price_list(value, price, unit, company_user_id) values (?, 234, 'mtul', ?)",
+          unused,
+          firm.getCompanyUserId());
+    assertEquals(usable.size() + 4, priceCodes().size());
+    var connection =
+        org.springframework.jdbc.datasource.DataSourceUtils.getConnection(dataSource);
+    ScriptUtils.executeSqlScript(
+        connection, new ClassPathResource("db/migration/V6__Unused_price_codes.sql"));
+    assertEquals(usable, priceCodes());
   }
 
   DtoSavedQuote save(String subtotal, String tax, String total) throws Exception {
