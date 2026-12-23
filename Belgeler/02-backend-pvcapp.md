@@ -1,225 +1,96 @@
 # 02 - Backend: PvcApp (Spring Boot)
 
-Onceki: 01-genel-bakis-ve-mimari.md
-Sonraki: 03-frontend-reactproject1.md
+Önceki: [01 - Genel bakış](01-genel-bakis-ve-mimari.md) | Sonraki: [03 - Frontend](03-frontend-reactproject1.md)
 
----
-
-## Klasor ve Dosya Yapisi
+## Klasör yapısı
 
 ```
-PvcApp/
-  pom.xml                              <- Maven bagimliliklar
-  database_migration_color_prices.sql  <- Fiyat verisi SQL
-  pvc-app-data/saved-quotes/           <- PDF depolama dizini
-  src/main/java/com/yhcanbay/PvcApp/
-    adapter/        <- Entity <-> DTO donusum katmani
-    config/
-      AppConfig.java   <- BCrypt + AuthenticationProvider Bean
-      WebConfig.java   <- CORS + Spring Security filtre zinciri
-    controller/     <- REST endpoint tanimlari (interface)
-      impl/         <- Controller gerceklemeleri
-    dto/            <- Data Transfer Objects (API modelleri)
-    entity/         <- JPA entity siniflari (veritabani tablolari)
-    jwt/            <- JWT altyapisi (filter, service, request/response)
-    model/drawing/  <- Cizim hesaplama motoru (Composite Pattern)
-      enums/        <- SashType, WindowOpeningType, DoorOpeningType
-    repository/     <- Spring Data JPA repository arayuzleri
-    seeder/         <- Baslangic veri yukleyicileri
-    service/        <- Servis arayuzleri (interface)
-      impl/         <- Servis gerceklemeleri
-  src/main/resources/
-    application.properties  <- Veritabani, JWT, uygulama ayarlari
+PvcApp/src/main/
+  java/com/yhcanbay/PvcApp/
+    adapter/        entity <-> DTO dönüşümü
+    config/         Spring Security, CORS, parola ve Flyway ayarları
+    controller/     REST uçları (impl/ altında)
+    dto/            API modelleri; yazma istekleri WriteRequests içinde
+    entity/         JPA tabloları
+    jwt/            access token üretimi ve doğrulama filtresi
+    model/drawing/  çizim hesaplama motoru
+    repository/     Spring Data arayüzleri
+    security/       sahiplik, girdi, PDF, istek ve hız sınırı denetimleri
+    seeder/         ilk yönetici, iş durumları ve başlangıç fiyatları
+    service/        servis arayüzleri ve impl/ gerçeklemeleri
+  java/db/migration/       Java ile yazılmış Flyway geçişi (V3)
+  resources/db/migration/  SQL geçişleri
 ```
 
----
+## Veritabanı
 
-## Entity Modeli (Veritabani Tablolari)
+Şemayı Flyway yönetir; Hibernate yalnızca doğrular (`ddl-auto=validate`). **Yeni tablo, sütun veya veri düzeltmesi yeni bir `V<n>__Aciklama.sql` dosyası ister.** Uygulanmış bir geçiş dosyası değiştirilmez.
 
-### CompanyUser (Sirket Kullanicisi)
-Spring Security UserDetails implement eder.
+| Geçiş | İçerik |
+|---|---|
+| V1 | Eski şema |
+| V2 | Firma izolasyonu, oturumlar, fiyat listesine firma bazlı tekillik |
+| V3 | Eski teklif PDF'lerinin doğrulanması |
+| V4 | Bütünlük kısıtları (eksi veya sonsuz fiyat yasağı gibi) |
+| V5 | Kapı profili fiyatının üç renge ayrılması |
+| V6 | Hesaplamada kullanılmayan dört fiyat kodunun silinmesi |
 
-Alanlar: companyUserId (PK), username, password (BCrypt)
-Iliskiler:
-  - CompanyInformation (1:1) - sirket adi, telefon, adres
-  - Customer (1:N)           - sirkete ait musteriler
-  - PriceList (1:N)          - sirkete ozgu fiyat listesi
-  - RefreshToken (1:N)       - aktif refresh tokenlar
-
-### Customer (Musteri)
-Alanlar: customerId (PK), firstName, lastName, phoneNumber, companyUser (FK)
-Iliskiler:
-  - Job (1:N) - musteriye ait isler
-
-### Job (Is / Proje)
-Alanlar: jobId (PK), jobName, jobAddress, customer (FK), state (FK)
-Iliskiler:
-  - Measure (1:N) - ise ait olcüler
-
-### State (Is Durumu)
-Sabit degerler: TEKLIF_VERILDI, ONAYLANDI
-
-### Measure (Soyut Olcu)
-Alanlar: measureId (PK), quantity (adet), job (FK)
-Alt sinif:
-  PvcMeasure: en (int, mm), boy (int, mm), drawingData (TEXT - JSON)
-
-### PriceList (Fiyat Listesi)
-Alanlar: value (urun kodu), price (BigDecimal), unit, companyUser (FK)
-Ornek: ('WIN60_BEYAZ', 234.00, 'mtul', 1)
-
-### SavedQuote (Kaydedilen Teklif PDF)
-Alanlar: savedQuoteId, jobId, customerId, fileName, filePath,
-         createdAt, quoteTitle, subtotal, kdvAmount, total,
-         includeDrawings, drawingScale, drawingsOnSeparatePage, note
-
-### RefreshToken
-Alanlar: tokenId, token (UUID string), expireDate, user (FK CompanyUser)
-
-### Iliski Ozeti
+### Tablolar
 
 ```
-CompanyUser --1:1-- CompanyInformation
-CompanyUser --1:N-- Customer
-CompanyUser --1:N-- PriceList
-Customer    --1:N-- Job
-Job         --N:1-- State
-Job         --1:N-- Measure (PvcMeasure)
-CompanyUser --1:N-- RefreshToken
+company_user --1:1-- company_information
+             --1:N-- price_list
+             --1:N-- finance_entry  --N:1-- job (isteğe bağlı)
+             --1:N-- customer --1:N-- job --1:N-- measure (pvc_measure)
+             --1:N-- auth_session --1:N-- refresh_token
+job          --N:1-- state
+saved_quote  iş ve müşteri numarasını tutar
 ```
 
----
+| Tablo | Önemli alanlar |
+|---|---|
+| `company_user` | kullanıcı adı, BCrypt parola, rol (`SYSTEM_ADMIN` / `COMPANY_USER`), etkinlik, parola değiştirme zorunluluğu |
+| `customer` | ad, soyad, telefon |
+| `job` | iş adı, adres, durum (`TEKLIF_VERILDI` / `ONAYLANDI`) |
+| `measure` + `pvc_measure` | adet; en ve boy (mm), `drawing_data` (çizimin JSON hâli) |
+| `price_list` | ürün kodu, birim fiyat, birim; kod her firmada tektir |
+| `finance_entry` | gelir/gider türü, kategori, tutar, tarih, açıklama |
+| `saved_quote` | dosya yolu, SHA-256 özeti, ara toplam, KDV, toplam, çizim ayarları |
+| `auth_session`, `refresh_token` | oturumlar; token'ın yalnızca özeti saklanır |
 
-## Guvenlik ve JWT
+## Servisler
 
-### Giris Akisi
-```
-POST /authenticate { username, password }
-  -> AuthenticationProvider kimlik dogrular
-  -> JwtService.generateToken(user)  -> accessToken (15 dk)
-  -> createRefreshToken(user)        -> refreshToken (24 saat, UUID string)
-  -> Yanit: { accessToken, refreshToken, userId }
-```
+Her servis bir arayüz ve `impl/` altındaki gerçeklemesinden oluşur. `AuthService` ayrı bir arayüz kullanmaz.
 
-### Korumal i Istek
-```
-HTTP Istegi
-  -> JwtAuthenticationFilter.doFilterInternal()
-  -> Header'dan "Bearer <token>" ceker
-  -> JwtService ile token dogrular + kullanici ceker
-  -> SecurityContext'e set eder
-  -> Controller calisir
-```
+| Servis | Sorumluluk |
+|---|---|
+| `AuthService` | giriş, oturum yenileme, çıkış, parola değişimi |
+| `CustomerServiceImpl`, `JobServiceImpl` | müşteri ve iş kayıtları; silmede bağlı teklif PDF'leri de kaldırılır |
+| `MeasureServiceImpl` | ölçü ve çizim kayıtları |
+| `PvcMeasureServiceImpl` | çizimden miktar hesabı ve iş teklifi ([04](04-cizim-motoru.md)) |
+| `PriceListServiceImpl` | firmanın fiyat listesi |
+| `SavedQuoteServiceImpl` | teklif PDF'lerini saklama, indirme, silme |
+| `FinanceEntryServiceImpl` | gelir-gider kayıtları, aylık ve yıllık özet |
+| `CompanyInformationServiceImpl` | tekliflerde görünen firma bilgisi |
 
-### Token Yenileme
-```
-POST /refresh { refreshToken }
-  -> RefreshToken DB'de bulunur, süresi kontrol edilir
-  -> Yeni accessToken uretilir
-  -> Yanit: { accessToken }
-```
+Kayıtlara `Ownership` ve `CurrentUser` üzerinden erişilir. Başka firmanın kaydı istendiğinde yanıt 404'tür; yeni bir uç eklerken aynı yol izlenmelidir.
 
-### Giris Yapma (Logout)
-```
-POST /logout/{username}
-  -> refresh_token tablosundan kullanicinin tokenlari silinir
-  -> Istemci tarafinda localStorage temizlenir
-```
+## Teklif PDF'lerinin saklanması
 
-### CORS Ayarlari (WebConfig.java)
-```java
-allowedOrigins: localhost:5173, 127.0.0.1:5173, localhost:3000
-allowedMethods: GET, POST, PUT, DELETE, OPTIONS
-allowCredentials: true
-```
+- Dosya `SAVED_QUOTES_DIR` altında `company-{id}/job-{id}/{uuid}.pdf` yoluna yazılır. Veritabanındaki yol görelidir.
+- En fazla 25 MiB, gerçek ve etkin içerik taşımayan PDF kabul edilir.
+- Ara toplam + KDV = toplam olmalı ve KDV oranı 0, 1, 10 veya 20 olmalıdır. Aksi hâlde kayıt reddedilir.
+- İndirmede dosyanın SHA-256 özeti kontrol edilir.
 
----
+## Güvenlik
 
-## Servis Katmani
+Oturum, CSRF, hız sınırı, hata kodları ve hesap yönetimi [06 - Güvenlik, kurulum ve veri geçişi](06-guvenlik-ve-gecis.md) belgesinde tanımlıdır.
 
-Her servis bir interface + impl ciftiyle yazilmistir:
+## Testler
 
-| Interface                | Impl                          | Sorumluluk                          |
-|--------------------------|-------------------------------|-------------------------------------|
-| IAuthService             | AuthService                   | Giris, kayit, token yenileme        |
-| ICustomerService         | CustomerServiceImpl           | Musteri CRUD                        |
-| IJobService              | JobServiceImpl                | Is CRUD, durum degistirme           |
-| IMeasureService          | MeasureServiceImpl            | Olcu CRUD                           |
-| IPvcMeasureService       | PvcMeasureServiceImpl         | PVC olcu + HESAPLAMA MOTORU         |
-| ISavedQuoteService       | SavedQuoteServiceImpl         | PDF kaydetme/okuma/silme            |
-| IPriceListService        | PriceListServiceImpl          | Fiyat listesi okuma/guncelleme      |
-| ICompanyInformationService| CompanyInformationServiceImpl | Sirket bilgisi CRUD                |
-| ICompanyUserService      | CompanyUserServiceImpl        | Kullanici bilgisi okuma             |
+| Sınıf | Veritabanı |
+|---|---|
+| `DrawingCalculationTests`, `SecurityValidationTests` | gerekmez |
+| `QuoteIntegrationTests`, `SecurityIntegrationTests` | yalnızca `TEST_DB_URL` verilince çalışır |
 
----
-
-## Adapter Katmani
-
-Her entity icin bir Adapter sinifi vardir. Singleton pattern kullanilmistir.
-
-Metodlar:
-- toDto(entity) -> DTO
-- createEntity(dto) -> yeni entity
-- updateEntity(dto, entity) -> mevcut entity guncelle
-
-Ornek: PvcMeasureAdapter, CustomerAdapter, JobAdapter...
-
----
-
-## Teklif Kaydetme Servisi (SavedQuoteServiceImpl)
-
-PDF dosyalari disk uzerinde guvenceli sekilde saklanir.
-
-```
-Dizin yapisi:
-  pvc-app-data/saved-quotes/job-{jobId}/
-    teklif-job-{jobId}-{yyyyMMdd-HHmmss}-{uuid8karakter}.pdf
-
-Guvenlik kontrolleri:
-  1. Dosya turu kontrolu: application/pdf MIME + .pdf uzantisi
-  2. Path traversal saldirisi tespiti: normalize + parent kontrol
-  3. UUID ile benzersiz dosya adi
-
-Veritabanina kaydedilen metadata:
-  jobId, customerId, fileName, filePath, createdAt,
-  quoteTitle, subtotal, kdvAmount, total,
-  includeDrawings, drawingScale, drawingsOnSeparatePage, note
-```
-
----
-
-## Veritabani Yapılandirmasi (application.properties)
-
-```properties
-spring.datasource.url=jdbc:postgresql://localhost:5432/pvc_app
-spring.datasource.username=postgres
-spring.datasource.password=<DB_PASSWORD>
-spring.jpa.hibernate.ddl-auto=update
-spring.jpa.show-sql=true
-spring.datasource.hikari.minimum-idle=5
-spring.datasource.hikari.maximum-pool-size=20
-jwt.secret=${JWT_SECRET}
-jwt.expiration=900000
-jwt.refresh.expiration=86400000
-app.saved-quotes-dir=pvc-app-data/saved-quotes
-```
-
-NOT: jwt.secret degeri production ortaminda mutlaka ortam degiskeni ile saglanmalidir.
-
----
-
-## Renk Bazli Fiyat Verisi (database_migration_color_prices.sql)
-
-```sql
-INSERT INTO price_list (value, price, unit, company_user_id) VALUES
-  ('WIN60_BEYAZ',      234.00, 'mtul', 1),
-  ('WIN60_KAHVERENGI', 250.00, 'mtul', 1),
-  ('WIN60_ANTRASIT',   260.00, 'mtul', 1),
-  ('WIN70_BEYAZ',      244.00, 'mtul', 1),
-  ('WIN70_KAHVERENGI', 260.00, 'mtul', 1),
-  ('WIN70_ANTRASIT',   270.00, 'mtul', 1),
-  ('SURME_BEYAZ',      234.00, 'mtul', 1),
-  ('SURME_KAHVERENGI', 250.00, 'mtul', 1),
-  ('SURME_ANTRASIT',   260.00, 'mtul', 1);
-```
-
+`TEST_DB_URL` boş ve ayrı bir test veritabanını göstermelidir. Ayrıntılar 06 numaralı belgededir.

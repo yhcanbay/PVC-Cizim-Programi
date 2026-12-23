@@ -11,7 +11,7 @@ Gorsel cizim editoru ile backend hesaplama motorunun nasil calıstigini.
 ## Composite Pattern - Genel Bakis
 
 Her iki katmanda (frontend TypeScript + backend Java) ayni agac yapisi kullanilir.
-Frontend JSON olarak serializе eder, backend ayni yapiyi deserializе edip recursive hesaplama yapar.
+Frontend JSON olarak serialize eder, backend ayni yapiyi deserialize edip recursive hesaplama yapar.
 
 Frontend (TypeScript):
 ```
@@ -77,8 +77,8 @@ pvc_measure.drawing_data alani TEXT tipindedir ve asagidaki gibi JSON icerir:
         "id": "...",
         "tip": "DOLGU",
         "dolguTipi": "ISICAM",
-        "genislik": 560,
-        "yukseklik": 1460
+        "genislik": 600,
+        "yukseklik": 1500
       }
     },
     "parca2": {
@@ -97,6 +97,7 @@ Onemli notlar:
 - Her bilesenin benzersiz UUID'si vardir (secim mekanizmasi icin)
 - splitOffset varsa oran'a gore oncelik tasiır
 - Backend Jackson ile frontend'in ayni alan adlarini kullanir (tip, genislik, yukseklik, icerik...)
+- Kanat ve dolgu, icinde bulundugu alanin tam olcusunu tasir; profil payi bilincli olarak dusulmez
 
 ---
 
@@ -124,10 +125,8 @@ DrawingPage
             Kol ikonu (pencere kolu / kapi kolu)
             Ic icin renderParca(icerik) cagirilir
           eger tip === 'DOLGU' -> renderDolgu()
-            Seffaf cam alani (transparent fill)
-            Steel blue outline (#4682B4)
-            Lambiri ise: yatay cizgiler
-            Boyut etiketi: "en x yuk mm"
+            Dolgu tipine gore renk ve desen, uzerinde tipin adi
+            Tiklaninca onFillClick
 
     Layer (boyut oklari)
       DimensionArrows
@@ -135,7 +134,7 @@ DrawingPage
         Ic oklar: her kayit parcasinin boyutu
 ```
 
-Ornek: 1200x1500mm pencere -> canvas'ta 384x480px gosterim (aspect ratio: 1200/1500 = 0.8)
+Cizim en fazla 480x384 piksele sigdirilir. Ornek: 1200x1500 mm pencere -> 307x384 px
 
 ---
 
@@ -174,10 +173,11 @@ Profil serisi mapping:
 Pencere ise:
 ```
 windowOpeningType.calculateAccessories(result):
-  SAGA_TEK / SOLA_TEK  -> ispanyolet sayisi++, dograma profili ekle
+  SAGA_TEK / SOLA_TEK  -> ispanyolet sayisi++
   SAGA_CIFT / SOLA_CIFT -> cift acilim aksesuari sayisi++
   VASISTAS             -> vasistas aksesuari sayisi++
-Kanat profil cevresi hesaplanir (dograma profili + profil serisine gore)
+Kanat profil cevresi kasanin serisi ve rengine gore eklenir:
+  result.<SERI>_<RENK> += (en*2+yuk*2)/1000
 ```
 
 Kapi ise:
@@ -217,7 +217,8 @@ dolguTipi'ne gore:
   BUZLU_TEK_CAM  -> result.BUZLU_TEK_CAM += alan
   BUZLU_CIFT_CAM -> result.BUZLU_CIFT_CAM += alan
   LAMBIRI        -> result.LAMBIRI += alan
-  BOS            -> hicbir seye eklenmez
+  BOS            -> hicbir seye eklenmez (yeni alanlar bos baslar)
+  CAM            -> eski, turu belirsiz dolgu; fiyatlanmaz
 ```
 
 ---
@@ -234,19 +235,19 @@ PvcMeasureServiceImpl.calculateJobQuote(jobId):
    b. Her deger olcunun quantity (adet) ile carpilir
    c. totalQuantities Map'e eklenir (Map<String, Float>)
 
-3. totalQuantities'teki her urun icin:
-   a. PriceList'ten birim fiyat cekilir
-   b. DtoQuoteItem olusturulur: urunAdi, miktar, birim, birimFiyat, toplamFiyat
+3. MONTAJ_MALZEMESI = toplam profil uzunlugu / 10 (yuvarlanir), NAKLIYE = 1
 
-4. DtoJobQuote olusturulur:
-   - jobId, jobName, customerName
-   - items listesi
-   - subtotal = tum urunlerin toplamlari
-   - kdvRate (varsayilan %20)
-   - kdvAmount = subtotal * kdvRate
-   - total = subtotal + kdvAmount
-   - quoteDate = bugun
+4. Miktari sifirdan buyuk her urun icin DtoQuoteItem olusturulur:
+   urun kodu, miktar ve fiyat listesindeki birim. Fiyat alanlari 0 gider.
+
+5. DtoJobQuote olusturulur:
+   - jobId, jobName, customerName, items, quoteDate
+   - kdvRate = 20 (baslangic degeri)
+   - subtotal, kdvAmount ve total 0 gider
 ```
+
+Birim fiyatlari, mermer ve siva tamirini, KDV'yi ve toplamlari arayuz hesaplar
+(JobDetailPage, src/utils/money.ts). Kurallar: 05-is-mantigi-ve-api.md
 
 ---
 
@@ -263,7 +264,7 @@ Profil alanlari (metre):
 Cam alanlari (m2):
 - TEK_CAM, CIFT_CAM, ISI_CAM
 - BUZLU_ISI_CAM, BUZLU_TEK_CAM, BUZLU_CIFT_CAM
-- LAMBIRI, SINERJI_CAM
+- LAMBIRI, SINERJI_CAM (teklifte ve fiyat listesinde kodu SINERJI)
 
 Aksesuar alanlari (adet):
 - TEK_ACILIM_ISPANYOLET, CIFT_ACILIM_AKSESUARI
@@ -271,7 +272,7 @@ Aksesuar alanlari (adet):
 - KILITLI_KAPI_KILIDI, BALKON_KILIDI, WC_KILIDI, IC_KAPI_KILIDI
 
 Diger:
-- MONTAJ_MALZEMESI, SIVA_TAMIRI, MERMER, NAKLIYE
+- MONTAJ_MALZEMESI, SIVA_TAMIRI, MERMER, NAKLIYE (cizimden hesaplanmaz, burada hep 0)
 
 Context alanlari (ic kullanim):
 - currentProfileType  -> mevcut hesaplama profilini gectirmek icin
@@ -298,22 +299,22 @@ replaceComponentById(root, targetId, newComponent) -> ICizimParcasi
 ```
 
 ### Secim mekanizmasi
-- selectedId state'i secili bilesenin UUID'sini tutar
+- selectedArea state'i secili dolgunun UUID'sini ve olcusunu tutar
 - WindowRenderer'da her Dolgu'ya tiklama onFillClick callback'ini cagirir
-- DrawingPage secili bilesenin ozelliklerini hesaplar (width, height, tip)
+- Yalnizca dolgular secilebilir; hizli dolgu modu aciksa tiklanan alan dogrudan degisir
 - RightSidePanel secili alana gore farkli aksiyonlar gosterir
 
 ### Kayit (Bolme) ekleme
 ```
 Kullanici "Yatay Bol" -> RightSidePanel'den mesafe girer (mm)
 onSplitSubmit(distance):
-  1. Secili alan Dolgu veya Kanat olmali
+  1. Secili alan Dolgu olmali
   2. splitOffset = distance (mm)
   3. oran = distance / toplam_boyut  (fallback)
   4. parca1 = yeni Dolgu (yukari/sola)
   5. parca2 = yeni Dolgu (asagi/saga)
   6. createKayit(yon, oran, p1, p2, splitOffset)
   7. replaceComponentById(root, selectedId, kayit)
-  8. windowData state guncellenir
+  8. commitDrawing(yeniCizim) cizimi gecmise ekler (Geri Al / Ileri Al)
 ```
 

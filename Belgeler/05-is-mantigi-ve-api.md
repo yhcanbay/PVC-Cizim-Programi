@@ -1,290 +1,116 @@
-# 05 - Is Mantigi, API Endpointleri ve Notlar
+# 05 - İş Mantığı ve API
 
-Onceki: 04-cizim-motoru.md
-Son belge.
+Önceki: [04 - Çizim motoru](04-cizim-motoru.md) | Sonraki: [06 - Güvenlik, kurulum ve veri geçişi](06-guvenlik-ve-gecis.md)
 
----
+## Fiyatlandırma kuralları
 
-## Tam Kullanim Akisi Diyagrami
+- **Profil:** Kasa, kayıt ve pencere kanadı çevresi seri ve renge göre fiyatlanır (`WIN70_ANTRASIT` gibi).
+- **Kapı kanadı:** Kendi profil kodlarını kullanır ve kasanın rengine göre fiyatlanır (`KAPI_PROFILI_<RENK>`).
+- **Cam ve lambiri:** Alan dış ölçüden hesaplanır; profil payı **bilinçli olarak** düşülmez.
+- **Montaj malzemesi:** Toplam profil uzunluğunun onda biri, tam sayıya yuvarlanır.
+- **Nakliye:** Her teklifte 1 adet.
+- **Mermer ve sıva tamiri:** Kullanıcı isterse m² girerek ekler.
+- **Adet:** Ölçünün adedi bütün miktarları çarpar.
+- **KDV:** Kullanıcı %0, %1, %10 veya %20 seçer; başlangıç değeri %20'dir.
+- **Elle toplam:** Genel toplam değiştirilirse ara toplam ve KDV geriye doğru hesaplanır, belgeye ek satır yazılmaz.
+- **Yuvarlama:** Her satır kuruşa yuvarlanır; ara toplam yuvarlanmış satırların toplamıdır.
 
-```
-Giris (/login)
-  |
-  v
-Ana Sayfa (/) - CustomerListPage
-  |
-  |-- Yeni Musteri Ekle (modal)
-  |
-  +-- Musteri Sec -> /customer/:id - CustomerDetailPage
-        |
-        |-- Yeni Is Ekle (modal: is adi, adres)
-        |
-        +-- Is Sec -> /job/:id - JobDetailPage
-              |
-              |-- Yeni Olcu Ekle -> /drawing/:jobId
-              |       |
-              |       |-- Boyut Giris Modali (en x boy mm)
-              |       |-- Cizim Editoru
-              |       |     Kasa tipi/seri/renk sec
-              |       |     Alan sec -> Yatay/Dikey Bol
-              |       |     Kanat Ekle (pencere/kapi tipi)
-              |       |     Cam Tipi Sec
-              |       +-- Kaydet -> PvcMeasure (drawingData JSON)
-              |
-              |-- Mevcut Olcuyu Duzenle -> /drawing/:jobId/:measureId
-              |
-              |-- Adet Degistir (+ / - butonlar)
-              |
-              +-- Teklif Olustur
-                    |
-                    |-- calculateJobQuote(jobId) -> DtoJobQuote
-                    |-- Mermer / Siva Tamiri secenekleri
-                    |-- Not gir
-                    |-- QuoteDocument goruntule
-                    |-- KDV orani sec
-                    |-- Yazdir (react-to-print)
-                    +-- PDF Kaydet -> /job/:id/saved-quotes
-```
+KDV oranları iki yerde tanımlıdır ve aynı kalmalıdır: arayüzde `src/utils/money.ts`, backend'de `SavedQuoteServiceImpl`.
 
----
+## Ürün kodları
 
-## Tum API Endpointleri
+Yeni firmaya bu 31 kod başlangıç fiyatıyla eklenir. Listede yalnızca bir teklifte kullanılabilen kodlar bulunur; bunu `QuoteIntegrationTests` denetler.
 
-### Kimlik Dogrulama (Public - JWT gerektirmez)
+| Kod | Ürün | Birim |
+|---|---|---|
+| `WIN60_BEYAZ`, `WIN60_KAHVERENGI`, `WIN60_ANTRASIT` | Win60 profili | mtül |
+| `WIN70_BEYAZ`, `WIN70_KAHVERENGI`, `WIN70_ANTRASIT` | Win70 profili | mtül |
+| `SURME_BEYAZ`, `SURME_KAHVERENGI`, `SURME_ANTRASIT` | Sürme profili | mtül |
+| `KAPI_PROFILI_BEYAZ`, `KAPI_PROFILI_KAHVERENGI`, `KAPI_PROFILI_ANTRASIT` | Kapı kanadı profili | mtül |
+| `TEK_CAM`, `CIFT_CAM`, `ISI_CAM`, `SINERJI` | Camlar | m² |
+| `BUZLU_TEK_CAM`, `BUZLU_CIFT_CAM`, `BUZLU_ISI_CAM` | Buzlu camlar | m² |
+| `LAMBIRI` | Lambiri | m² |
+| `TEK_ACILIM_ISPANYOLET` | Tek açılım ispanyoleti | adet |
+| `CIFT_ACILIM_AKSESUARI` | Çift açılım aksesuarı | adet |
+| `VASISTAS_AKSESUARI` | Vasistas aksesuarı | adet |
+| `KILITLI_KAPI_KILIDI`, `BALKON_KILIDI`, `WC_KILIDI`, `IC_KAPI_KILIDI` | Kapı kilitleri | adet |
+| `MONTAJ_MALZEMESI` | Montaj malzemesi | takım |
+| `NAKLIYE` | Nakliye | adet |
+| `MERMER`, `SIVA_TAMIRI` | Mermer, sıva tamiri | m² |
 
-| Method | URL                    | Aciklama                                         |
-|--------|------------------------|--------------------------------------------------|
-| POST   | /authenticate          | Giris -> {accessToken, refreshToken, userId}     |
-| POST   | /register              | Yeni kullanici kaydi                             |
-| POST   | /refresh               | {refreshToken} ile yeni accessToken al           |
-| POST   | /logout/{username}     | Cikis (refresh token DB'den silinir)             |
+## API uçları
 
-### Musteri (Korumal i)
+Tarayıcı bütün uçlara `/api` önekiyle ulaşır. Aşağıdaki yollar backend'deki hâlleridir. Giriş, yenileme, çıkış ve `/auth/csrf` dışındaki uçlar oturum ister; bütün yazma istekleri CSRF başlığı taşır. Ayrıntılar ve hata kodları [06](06-guvenlik-ve-gecis.md) numaralı belgededir.
 
-| Method | URL                                | Aciklama              |
-|--------|------------------------------------|-----------------------|
-| GET    | /customer/getAll                   | Tum musteriler        |
-| GET    | /customer/getById/{id}             | ID ile musteri        |
-| GET    | /customer/getByFirstName/{name}    | Isme gore ara         |
-| POST   | /customer/save                     | Yeni musteri ekle     |
-| PUT    | /customer/update/{id}              | Musteri guncelle      |
-| DELETE | /customer/delete/{id}              | Musteri sil           |
+### Oturum
 
-### Is (Korumal i)
+| Yöntem | Yol | Açıklama |
+|---|---|---|
+| GET | `/auth/csrf` | CSRF token'ı |
+| POST | `/authenticate` | Giriş; yenileme token'ı çerezle döner |
+| POST | `/refresh` | Çerezle yeni access token |
+| POST | `/logout` | Geçerli oturumu kapatır |
+| GET | `/auth/me` | Oturumdaki kullanıcı |
+| PUT | `/auth/password` | Parola değişimi |
 
-| Method | URL                                | Aciklama              |
-|--------|------------------------------------|-----------------------|
-| GET    | /job/getAll                        | Tum isler             |
-| GET    | /job/getById/{id}                  | ID ile is             |
-| GET    | /job/getByCustomerId/{id}          | Musterinin isleri     |
-| GET    | /job/getByJobName/{name}           | Is adina gore ara     |
-| POST   | /job/save                          | Yeni is olustur       |
-| PUT    | /job/update/{id}                   | Is guncelle (durum)   |
-| DELETE | /job/delete/{id}                   | Is sil                |
+### Hesap yönetimi (yalnızca `SYSTEM_ADMIN`)
 
-### Olcu (Korumal i)
+| Yöntem | Yol | Açıklama |
+|---|---|---|
+| GET | `/admin/company-users` | Hesaplar |
+| POST | `/admin/company-users` | Yeni firma hesabı |
+| PATCH | `/admin/company-users/{id}/status` | Hesabı açma veya kapatma |
 
-| Method | URL                                | Aciklama              |
-|--------|------------------------------------|-----------------------|
-| GET    | /measure/getAll                    | Tum olcüler           |
-| GET    | /measure/getByJobId/{jobId}        | Ise ait olcüler       |
-| POST   | /measure/save                      | Yeni olcu kaydet      |
-| PUT    | /measure/update/{id}               | Olcu guncelle (adet)  |
-| DELETE | /measure/delete/{id}               | Olcu sil              |
+Dışarıdan kayıt yoktur; `/register` 410 döner.
 
-### PVC Hesaplama (Korumal i)
+### Kayıtlar
 
-| Method | URL                                        | Aciklama                  |
-|--------|--------------------------------------------|---------------------------|
-| GET    | /rest/pvc-measure/calculate/{id}           | Tek olcu hesapla          |
-| GET    | /rest/pvc-measure/calculate-job/{jobId}    | Is icin teklif hesapla    |
+`/customer`, `/job`, `/measure`, `/priceList`, `/company-information` ve `/finance-entry` aynı düzeni izler:
 
-### Fiyat Listesi (Korumal i)
+| Yöntem | Yol |
+|---|---|
+| GET | `/{kaynak}/getAll` |
+| POST | `/{kaynak}/save` |
+| PUT | `/{kaynak}/update/{id}` |
+| DELETE | `/{kaynak}/delete/{id}` |
 
-| Method | URL                                | Aciklama              |
-|--------|------------------------------------|-----------------------|
-| GET    | /priceList/getAll                  | Fiyat listesi         |
-| PUT    | /priceList/update/{value}          | Fiyat guncelle        |
+`/priceList` güncelleme ve silmede `{id}` yerine ürün kodunu alır.
 
-### Kaydedilen Teklif (Korumal i)
+Ek okuma uçları:
 
-| Method | URL                                    | Aciklama                     |
-|--------|----------------------------------------|------------------------------|
-| POST   | /saved-quote/save                      | PDF kaydet (multipart/form-data)|
-| GET    | /saved-quote/getByJobId/{jobId}        | Ise ait teklifler            |
-| GET    | /saved-quote/download/{id}             | PDF indir (blob)             |
-| DELETE | /saved-quote/delete/{id}               | Teklif sil                   |
+| Yöntem | Yol | Açıklama |
+|---|---|---|
+| GET | `/customer/getById/{id}` | Müşteri |
+| GET | `/customer/getByFirstName/{firstName}` | Ada göre arama |
+| GET | `/job/getById/{id}` | İş |
+| GET | `/job/getByCustomerId/{id}` | Müşterinin işleri |
+| GET | `/job/getByJobName/{jobName}` | İş adına göre arama |
+| GET | `/measure/getByJobId/{jobId}` | İşin ölçüleri |
+| GET | `/finance-entry/report/year/{year}` | Yıllık özet |
+| GET | `/finance-entry/report/month/{year}/{month}` | Aylık özet |
 
-### Sirket Bilgisi (Korumal i)
+### Hesaplama ve teklif
 
-| Method | URL                                        | Aciklama                  |
-|--------|--------------------------------------------|---------------------------|
-| GET    | /company-information/getAll                | Sirket bilgisi            |
-| POST   | /company-information/save                  | Sirket bilgisi ekle       |
-| PUT    | /company-information/update/{id}           | Sirket bilgisi guncelle   |
+| Yöntem | Yol | Açıklama |
+|---|---|---|
+| GET | `/rest/pvc-measure/calculate/{id}` | Tek ölçünün malzeme miktarları |
+| GET | `/rest/pvc-measure/calculate-job/{jobId}` | İşin teklif kalemleri |
+| POST | `/saved-quote/save` | Teklif PDF'ini kaydetme (multipart) |
+| GET | `/saved-quote/getByJobId/{jobId}` | İşin kayıtlı teklifleri |
+| GET | `/saved-quote/download/{savedQuoteId}` | PDF |
+| DELETE | `/saved-quote/delete/{savedQuoteId}` | Kayıtlı teklifi silme |
 
----
+`/rest/pvc-measure` altında ayrıca `/measure` ile aynı kayıt uçları vardır; arayüz bunları kullanmaz.
 
-## Fiyatlandirma ve Teklif Sistemi
+## Tasarım kararları
 
-### Urun Kodu -> Turkce Ad Eslesmeleri
+- **Çizim JSON olarak saklanır:** Çizim yapısı değiştiğinde veritabanı şeması değişmez. Arayüz ve backend aynı ağaç yapısını kullanır.
+- **`splitOffset` ve `oran`:** Bölme yeri milimetre olarak `splitOffset` ile tutulur. Yoksa `oran` kullanılır.
+- **Kayıtlı teklif değişmez:** Kaydedilen teklif PDF olarak arşivlenir. Fiyat listesi veya ölçüler sonradan değişse de aynı kalır.
 
-| Urun Kodu              | Turkce Adi                     | Birim |
-|------------------------|--------------------------------|-------|
-| WIN60_BEYAZ            | WIN60 PROFILI (BEYAZ)          | mtul  |
-| WIN60_KAHVERENGI       | WIN60 PROFILI (KAHVERENGI)     | mtul  |
-| WIN60_ANTRASIT         | WIN60 PROFILI (ANTRASIT)       | mtul  |
-| WIN70_BEYAZ            | WIN70 PROFILI (BEYAZ)          | mtul  |
-| WIN70_KAHVERENGI       | WIN70 PROFILI (KAHVERENGI)     | mtul  |
-| WIN70_ANTRASIT         | WIN70 PROFILI (ANTRASIT)       | mtul  |
-| SURME_BEYAZ            | SURMELI PROFIL (BEYAZ)         | mtul  |
-| SURME_KAHVERENGI       | SURMELI PROFIL (KAHVERENGI)    | mtul  |
-| SURME_ANTRASIT         | SURMELI PROFIL (ANTRASIT)      | mtul  |
-| KAPI_PROFILI_BEYAZ     | KAPI PROFILI (BEYAZ)           | mtul  |
-| KAPI_PROFILI_KAHVERENGI | KAPI PROFILI (KAHVERENGI)     | mtul  |
-| KAPI_PROFILI_ANTRASIT  | KAPI PROFILI (ANTRASIT)        | mtul  |
-| DOGRAMA_PROFILI        | DOGRAMA PROFILI                | mtul  |
-| TEK_CAM                | TEK CAM                        | m2    |
-| CIFT_CAM               | CIFT CAM                       | m2    |
-| ISI_CAM                | ISI CAM                        | m2    |
-| BUZLU_ISI_CAM          | BUZLU ISI CAM                  | m2    |
-| BUZLU_TEK_CAM          | BUZLU TEK CAM                  | m2    |
-| BUZLU_CIFT_CAM         | BUZLU CIFT CAM                 | m2    |
-| LAMBIRI                | LAMBIRI                        | m2    |
-| SINERJI                | SINERJI                        | m2    |
-| TEK_ACILIM_ISPANYOLET  | TEK ACILIM ISPANYOLET          | adet  |
-| CIFT_ACILIM_AKSESUARI  | CIFT ACILIM AKSESUARI          | adet  |
-| VASISTAS_AKSESUARI     | VASISTAS AKSESUARI             | adet  |
-| KILITLI_KAPI_KILIDI    | KILITLI KAPI KILIDI            | adet  |
-| BALKON_KILIDI          | BALKON KILIDI                  | adet  |
-| WC_KILIDI              | WC KILIDI                      | adet  |
-| IC_KAPI_KILIDI         | IC KAPI KILIDI                 | adet  |
-| MONTAJ_MALZEMESI       | MONTAJ MALZEMESI               | -     |
-| MERMER                 | MERMER                         | m2    |
-| SIVA_TAMIRI            | SIVA TAMIRI                    | m2    |
-| NAKLIYE                | NAKLIYE                        | -     |
+## Bilinen sınırlar
 
-### KDV Hesabi
-
-subtotal  = Sum(birim_fiyat * miktar) -- her urun icin
-kdvAmount = subtotal * kdvRate       -- kullanici %0/%1/%10/%20 secer
-total     = subtotal + kdvAmount
-
-Cam alani bilincli olarak kasanin dis olcusunden hesaplanir; profil payi dusulmez.
-Genel toplam elle degistirilirse ara toplam ve KDV geriye dogru hesaplanir, belgeye ek satir yazilmaz.
-
----
-
-## Onemli Tasarim Kararlari
-
-### 1. Composite Pattern - Her Iki Katmanda Ayni Yapi
-Frontend ve backend ayni JSON yapisini kullanir. Frontend serialize eder,
-backend deserialize edip recursive hesapla() cagirir.
-Bu sayede iki taraf tamamen senkron calisir, ekstra donusum gerekmez.
-
-### 2. drawingData - TEXT Sutunu
-PVC olcusunun cizim verisi TEXT tipinde JSON olarak saklanir.
-Avantaji: Cizim yapisi degistiginde veritabani sema degisikligine gerek kalmaz.
-
-### 3. Renk Bazli Profil Fiyatlandirmasi
-WIN60_BEYAZ, WIN60_KAHVERENGI gibi kombinasyon urun kodlari kullanilir.
-Ayni profil tipinin farkli renklerinin farkli fiyatlandirilmasini saglar.
-
-### 4. PDF - Dosya Sistemi Deposu
-Teklifler veritabaninda degil disk uzerinde PDF olarak saklanir.
-Metadata (dosya adi, yol, tutarlar) DB'de tutulur.
-Buyuk binary verilerin DB'ye yuklenmesini onler.
-
-### 5. splitOffset vs. oran
-Kayit bileseninin bolme noktasi:
-- splitOffset (mm): Kenardan mesafe - oncelikli kullanilir
-- oran (0.0-1.0): Oran - splitOffset yoksa fallback olarak kullanilir
-
-### 6. UUID ile Bilesen Kimlig i
-Her ICizimParcasi bilesenine UUID atanir.
-- React render'inda kararli key'ler saglar
-- Secim mekanizmasinin dogru calismasi garantilenir
-
-### 7. forceLightMode
-DrawingPage her zaman beyaz arkaplanda render edilir (Konva canvas icin).
-Kullanici dark mode'da olsa bile:
-- DrawingPage acildiginda: forceLightMode() cagrilir
-- DrawingPage kapandiginda: restoreTheme() ile eski tema geri gelir
-
-### 8. Token Guvenlik - Cift Katman
-- ProtectedRoute: Rota seviyesinde istemci tarafli kontrol (JWT exp kontrolu)
-- Axios interceptor: API cagrisi seviyesinde otomatik token yenileme
-
----
-
-## Gelistirme Ortami Kurulumu
-
-### Adim 1: PostgreSQL Veritabani
-
-```sql
-CREATE DATABASE pvc_app;
--- Baglanim: localhost:5432, kullanici: postgres, sifre: <DB_PASSWORD>
-```
-
-### Adim 2: Backend Calistirma
-
-```powershell
-cd c:\Yazilim\React_Ders\PvcApp
-.\mvnw spring-boot:run
-# Backend: http://localhost:8080
-# Ilk calistirmada tablolar otomatik olusur (ddl-auto=update)
-```
-
-### Adim 3: Fiyat Verisi Yukleme (ilk kurulum)
-
-```powershell
-# PostgreSQL'e baglan ve calistir:
-psql -U postgres -d pvc_app -f database_migration_color_prices.sql
-```
-
-### Adim 4: Frontend Calistirma
-
-```powershell
-cd c:\Yazilim\React_Ders\ReactProject1
-npm install      # ilk kurulum
-npm run dev
-# Frontend: http://localhost:5173
-```
-
-### Adim 5: Yeni Kullanici Olusturma
-
-```http
-POST http://localhost:8080/register
-Content-Type: application/json
-
-{ "username": "sirket_kullanici", "password": "sifre" }
-```
-
----
-
-## Bilinen Kisitlamalar ve Notlar
-
-1. CORS: Sadece localhost:5173 ve localhost:3000'e izin verilir.
-   Production'da WebConfig.java guncellenmeli.
-
-2. JWT Secret: application.properties'te hardcoded.
-   Production'da ortam degiskeni kullanilmali.
-
-3. PDF Yolu: pvc-app-data/ goreli yoldur.
-   Production'da mutlak yol yapılandırılmalı.
-
-4. TypeScript: ts_errors.log dosyasi bazi geici TypeScript hatalarinin
-   yoksayildigini gosterir. Bazi API yanitlari 'any' tipiyle islenir.
-
-5. Tek Sirket Modeli: Her kullanici kendi musteri/is/fiyat listesine sahiptir.
-   companyUserId ile izolasyon saglanir.
-
-6. Eski Bilesen Kalintilari: ActionPanel.tsx ve LeftControlPanel.tsx eski versiyonlardir.
-   Aktif olarak RightSidePanel.tsx kullanilmaktadir.
-
-7. App.jsx / main.jsx Kalintilari: src/ icinde hem .tsx hem .jsx dosyalari var.
-   Aktif giris noktasi main.tsx ve App.tsx'dir.
-
-8. Material UI: @mui/material bagimliligı mevcuttur ancak buyuk olcude
-   Vanilla CSS ve inline stil tercih edilmistir.
-
+- Birim fiyat ve KDV hesabı tarayıcıda yapılır. Backend yalnızca toplamların tutarlılığını ve KDV oranını denetler.
+- Fiyat listesi ve miktarlar `float` olarak tutulur.
+- Çizimde yalnızca dolgu alanları seçilebilir; eklenen kanat veya kayıt **Geri Al** ile kaldırılır.
+- Müşteri ve iş bilgileri arayüzden düzenlenemez veya silinemez; API bunu destekler.

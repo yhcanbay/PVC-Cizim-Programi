@@ -1,51 +1,44 @@
-# PVC Yonetim Sistemi - Proje Ozeti (Ana Dizin)
+# PVC Yönetim Sistemi - Proje Özeti (Ana Dizin)
 
-Gelistirici: yhcanbay | Tarih: Eylul 2026
+PVC ve alüminyum doğrama işletmeleri için müşteri ve iş takibi, görsel pencere/kapı çizimi ve teklif hazırlama uygulaması.
 
-Bu proje, PVC ve aluminyum dograma isletmeleri icin gelistirilmis tam yigin (full-stack)
-musteri ve is takip + gorsel cizim editoru + teklif olusturma sistemidir.
+## Belgeler
 
----
+| No | Belge | İçerik |
+|---|---|---|
+| 01 | [Genel bakış ve mimari](Belgeler/01-genel-bakis-ve-mimari.md) | Amaç, kullanım akışı, mimari, teknolojiler |
+| 02 | [Backend](Belgeler/02-backend-pvcapp.md) | Spring Boot yapısı, tablolar, servisler, testler |
+| 03 | [Frontend](Belgeler/03-frontend-reactproject1.md) | Sayfalar, bileşenler, oturum, komutlar |
+| 04 | [Çizim motoru](Belgeler/04-cizim-motoru.md) | Çizim ağacı, görüntüleme ve hesaplama |
+| 05 | [İş mantığı ve API](Belgeler/05-is-mantigi-ve-api.md) | Fiyatlandırma kuralları, ürün kodları, API uçları |
+| 06 | [Güvenlik, kurulum ve veri geçişi](Belgeler/06-guvenlik-ve-gecis.md) | Yerel geliştirme, yayın, hesap yönetimi, oturum |
+| 07 | [Güvenlik doğrulama raporu](Belgeler/07-guvenlik-dogrulama.md) | 29 Ekim 2026 kontrol sonuçları |
 
-## Belge Dizini
+## Yerelde çalıştırma
 
-| No | Dosya | Icerik |
-|----|-------|--------|
-| 1 | Belgeler/01-genel-bakis-ve-mimari.md  | Projenin amaci, kullanim senaryosu, sistem mimarisi, teknoloji yigini |
-| 2 | Belgeler/02-backend-pvcapp.md         | Spring Boot yapisi, entity modeli, guvenlik, servisler, veritabani |
-| 3 | Belgeler/03-frontend-reactproject1.md | React/Vite yapisi, sayfalar, bilesенler, tip sistemi, tema |
-| 4 | Belgeler/04-cizim-motoru.md           | Composite Pattern, JSON veri yapisi, render ve hesaplama akisi |
-| 5 | Belgeler/05-is-mantigi-ve-api.md      | API endpointleri, fiyatlandirma, tasarim kararlari, kurulum |
+- Backend: `http://127.0.0.1:8080`. Veritabanı ve ortam ayarları [06](Belgeler/06-guvenlik-ve-gecis.md) numaralı belgenin "Yerel geliştirme" bölümündedir.
+- Arayüz: `ReactProject1` içinde `npm ci`, ardından `npm run dev`. Adres `http://127.0.0.1:5173`.
 
----
-
-## Hizli Baslangic
-
-- Backend   : http://localhost:8080  (Spring Boot 4 + PostgreSQL)
-- Frontend  : http://localhost:5173  (React 19 + Vite 7)
-- Veritabani: pvc_app (PostgreSQL 14+, sifre: <DB_PASSWORD>)
-
-## Proje Kok Yapisi
+## Klasörler
 
 ```
 React_Ders/
-  PvcApp/            <- Spring Boot Backend (Java 21, Maven)
-  ReactProject1/     <- React 19 + Vite 7 + TypeScript Frontend
-  pvc-app-data/      <- Kaydedilen PDF teklifleri (dosya sistemi)
-  Belgeler/          <- Bu proje ozet belgeleri
-  proje-ozet.md      <- bu dosya (ana dizin)
-  database_migration_color_prices.sql  <- Fiyat verisi SQL migration
+  PvcApp/          Spring Boot backend (Java 21, Maven)
+  ReactProject1/   React + Vite + TypeScript arayüzü
+  Belgeler/        proje belgeleri
+  deploy/          Caddy ayarı
+  tools/           hesap yönetimi ve bağımlılık tarama betikleri
+  pvc-app-data/    eski teklif PDF'leri (Git'e eklenmez)
 ```
 
-## Temel Kavramlar Sozlugu
+## Temel kavramlar
 
-| Turkce | Ingilizce | Aciklama |
-|--------|-----------|----------|
-| Kasa   | Frame     | Ana pencere/kapi cercevesi (profil tipi, seri, renk icerir) |
-| Kayit  | Slat      | Yatay veya dikey bolme profili |
-| Kanat  | Sash      | Acilir pencere veya kapi kanadi |
-| Dolgu  | Filling   | Cam veya lambiri alani |
-| Olcu   | Measure   | Bir pencere/kapi olcusu (en x boy mm + adet) |
-| Is     | Job       | Musteriye ait proje/siparis |
-| Teklif | Quote     | Hesaplanan malzeme + fiyat dokumani |
-
+| Türkçe (arayüz) | İngilizce (backend) | Açıklama |
+|---|---|---|
+| Kasa | Frame | Ana pencere/kapı çerçevesi; seri, tip ve renk taşır |
+| Kayıt | Slat | Yatay veya dikey bölme profili |
+| Kanat | Sash | Açılır pencere veya kapı kanadı |
+| Dolgu | Filling | Cam veya lambiri alanı |
+| Ölçü | Measure | Bir pencere/kapı: en × boy (mm) ve adet |
+| İş | Job | Müşteriye ait proje/sipariş |
+| Teklif | Quote | Malzeme ve fiyat dökümü |

@@ -1,16 +1,21 @@
-# React + Vite
+# ReactProject1
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+PVC Yönetim Sistemi'nin React + Vite + TypeScript arayüzü.
 
-Currently, two official plugins are available:
+```powershell
+npm ci
+npm run dev
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Uygulama `http://127.0.0.1:5173` adresinde açılır ve `/api` isteklerini `localhost:8080` üzerindeki backend'e iletir. Backend yalnızca bu adresten gelen istekleri kabul ettiği için `http://localhost:5173` buraya yönlendirilir.
 
-## React Compiler
+Değişiklikten sonra çalıştırılacak kontroller:
 
-The React Compiler is not enabled on this template. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```powershell
+npm run typecheck
+npm run lint
+npm run test:ui
+npm run build
+```
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Sayfalar, bileşenler ve oturum yapısı [03 - Frontend](../Belgeler/03-frontend-reactproject1.md) belgesinde anlatılır.

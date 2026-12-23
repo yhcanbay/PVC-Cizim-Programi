@@ -1,131 +1,62 @@
-# 01 - Genel Bakis ve Sistem Mimarisi
+# 01 - Genel Bakış ve Sistem Mimarisi
 
-Ana dizin: proje-ozet.md
-Sonraki: 02-backend-pvcapp.md
+Ana dizin: [proje-ozet.md](../proje-ozet.md) | Sonraki: [02 - Backend](02-backend-pvcapp.md)
 
----
+## Projenin amacı
 
-## Projenin Amaci
+PVC ve alüminyum doğrama işletmelerinin günlük iş akışını dijitalleştirir. Firma sahibi:
 
-PVC Yonetim Sistemi, PVC ve aluminyum dograma isletmelerinin gunluk is akisini
-dijitallestirir. Bir dograma ustasi veya firma sahibi bu sistemi kullanarak:
+- müşterilerini ve müşteriye ait işleri kaydeder,
+- işin pencere ve kapılarını ölçüsüyle birlikte görsel olarak çizer,
+- gereken profil, cam ve aksesuar miktarını otomatik hesaplatır,
+- fiyat teklifi hazırlar, yazdırır ve PDF olarak arşivler,
+- gelir ve giderlerini takip eder.
 
-- Musterilerini kayit alabilir
-- Her musteri icin is (proje) acabilir
-- Her ise ait pencere/kapi olculerini girebilir ve gorsel olarak cizebilir
-- Sisteme cizilen her pencerenin hangi profil, cam, aksesuar gerektirdigini otomatik hesaplatabilir
-- Hazir teklif belgesi olusturabilir ve PDF olarak kaydedebilir
+Her kullanıcı bağımsız bir firmadır ve yalnızca kendi kayıtlarını görür.
 
----
+## Temel kullanım akışı
 
-## Temel Kullanim Akisi
+1. **Giriş:** Hesabı sistem yöneticisi açar. İlk girişte parola değiştirilir.
+2. **Müşteri:** Ad, soyad ve telefon girilir.
+3. **İş:** Müşteriye iş adı ve adresiyle iş açılır. Durumu `TEKLIF_VERILDI` ile başlar, sonra `ONAYLANDI` yapılabilir.
+4. **Ölçü ve çizim:** En ve boy (mm), profil serisi, kasa tipi ve renk seçilir; bölme, kanat ve dolgu eklenir.
+5. **Teklif:** Backend miktarları hesaplar, arayüz firmanın fiyat listesini uygular, KDV oranı seçilir.
+6. **Arşiv:** Teklif PDF olarak kaydedilir ve işin sayfasından yeniden açılır.
 
-1. Kullanici Girisi      - username / password ile JWT token alinir
-2. Musteri Olusturma    - Ad, soyad, telefon bilgileri girilir
-3. Is Olusturma         - Musteriye ait proje (is adi, adresi, durumu: TEKLIF_VERILDI)
-4. Olcu Girisi          - Pencere/kapi boyutlari (en x boy mm, adet)
-5. Cizim Editorü        - Gorsel editorde kasa tipi, bolme, kanat ve cam secilir
-6. Otomatik Hesaplama   - Backend; profil metresi, cam alani, aksesuar adetini hesaplar
-7. Teklif Olusturma     - Fiyat listesinden birim fiyatlar cekilir, KDV eklenir
-8. PDF Kaydetme         - Teklif belgesi PDF olarak sunucuya yuklenir, tekrar acilabilir
-
----
-
-## Sistem Mimarisi
+## Sistem mimarisi
 
 ```
-+----------------------------------------------------------+
-|              React Frontend  (Vite SPA)                  |
-|  localhost:5173                                          |
-|                                                          |
-|  [Login] [Musteri Listesi] [Musteri Detay] [Is Detay]   |
-|  [Cizim Editoru] [Fiyat Listesi] [Kaydedilen Teklifler] |
-+-------------------------+--------------------------------+
-                          |  HTTP REST + JWT Bearer Token
-                          |  axios -> http://localhost:8080
-                          v
-+----------------------------------------------------------+
-|            Spring Boot Backend  (PvcApp)                 |
-|  localhost:8080                                          |
-|                                                          |
-|  Controllers -> Services -> Repositories -> PostgreSQL   |
-|                                                          |
-|  Ozel Modul: Cizim Hesaplama Motoru (Composite Pattern) |
-|  Ozel Modul: PDF Kayit Servisi (Dosya Sistemi)          |
-+-------------------------+--------------------------------+
-                          |  JPA / Hibernate
-                          v
-+----------------------------------------------------------+
-|                  PostgreSQL Veritabani                   |
-|  pvc_app veritabani, public semasi                       |
-|  Tablolar: company_user, customer, job, measure,         |
-|            pvc_measure, price_list, saved_quote,         |
-|            refresh_token, state, company_information     |
-+----------------------------------------------------------+
-                          |  Dosya Sistemi
-                          v
-+----------------------------------------------------------+
-|  pvc-app-data/saved-quotes/                              |
-|  job-{id}/teklif-job-{id}-{tarih}-{uuid}.pdf            |
-+----------------------------------------------------------+
+Tarayıcı
+   |  yerelde  http://127.0.0.1:5173   (Vite geliştirme sunucusu)
+   |  yayında  https://alan-adı        (Caddy, sonra Nginx)
+   v
+React uygulaması (ReactProject1)
+   |  /api/...  aynı adres üzerinden vekille iletilir
+   v
+Spring Boot (PvcApp), 8080
+   |-- PostgreSQL           kayıtlar
+   +-- SAVED_QUOTES_DIR     teklif PDF'leri (dosya sistemi)
 ```
 
----
+Backend yalnızca `PUBLIC_APP_ORIGIN` adresinden gelen istekleri kabul eder. Yerelde bu adres `http://127.0.0.1:5173`'tür. `http://localhost:5173` tarayıcı için ayrı bir adres sayıldığından geliştirme sunucusu onu doğru adrese yönlendirir.
 
-## Teknoloji Yigini Ozeti
+## Teknolojiler
 
-### Backend (PvcApp)
+Kesin sürümler için `PvcApp/pom.xml` ve `ReactProject1/package.json` esastır.
 
-| Bilesен             | Versiyon / Kutüphane          |
-|---------------------|-------------------------------|
-| Dil                 | Java 21                       |
-| Framework           | Spring Boot 4.0.2             |
-| ORM                 | Spring Data JPA + Hibernate   |
-| Guvenlik            | Spring Security + JWT 0.11.5  |
-| Veritabani          | PostgreSQL                    |
-| Kod Kolayligi       | Lombok                        |
-| JSON                | Jackson Databind              |
-| Dogrulama           | Spring Boot Validation        |
-| Build               | Maven (mvnw wrapper)          |
+| Katman | Kullanılan |
+|---|---|
+| Backend | Java 21, Spring Boot 4.0, Spring Security, Spring Data JPA (Hibernate), Lombok |
+| Veritabanı | PostgreSQL; şema değişiklikleri Flyway ile |
+| Oturum | JWT (jjwt) ve HttpOnly yenileme çerezi |
+| PDF denetimi | Apache PDFBox |
+| Arayüz | React 19, TypeScript 5.9, Vite 7, React Router 7, Axios |
+| Çizim | Konva, react-konva |
+| Teklif çıktısı | html2pdf.js (kaydetme), react-to-print (yazdırma) |
+| Stil | `index.css` içindeki CSS değişkenleri ve bileşen içi stiller |
+| Test | JUnit 5, Playwright |
+| Yayın | Docker Compose, Caddy, Nginx |
 
-### Frontend (ReactProject1)
+## Kurulum
 
-| Bilesен             | Versiyon / Kutüphane          |
-|---------------------|-------------------------------|
-| Cerceve             | React 19.1.1                  |
-| Dil                 | TypeScript 5.9.3              |
-| Build Araci         | Vite 7.1.7                   |
-| Routing             | React Router DOM v7.12.0      |
-| HTTP Istemci        | Axios 1.13.2                  |
-| Canvas/Cizim        | Konva 10.2 + React-Konva 19.2 |
-| PDF Olusturma       | html2pdf.js 0.14.0            |
-| Baski               | react-to-print 3.2.0          |
-| UUID                | uuid 13.0.0                   |
-| CSS                 | Vanilla CSS + CSS Degiskenleri|
-
----
-
-## Calisma Ortami Gereksinimleri
-
-- Java 21+
-- Node.js 18+
-- PostgreSQL 14+
-- Maven (mvnw ile otomatik)
-
-## Veritabani Baglantisi
-
-```
-Host     : localhost
-Port     : 5432
-Database : pvc_app
-Username : postgres
-Password : <DB_PASSWORD>
-Schema   : public
-```
-
-## JWT Konfigurasyonu
-
-- Access Token suresi  : 900000 ms (15 dakika)
-- Refresh Token suresi : 86400000 ms (24 saat)
-- CORS izin verilen    : localhost:5173, 127.0.0.1:5173, localhost:3000
-
+Yerel geliştirme, yayın ve mevcut verilerin geçişi [06 - Güvenlik, kurulum ve veri geçişi](06-guvenlik-ve-gecis.md) belgesindedir.
