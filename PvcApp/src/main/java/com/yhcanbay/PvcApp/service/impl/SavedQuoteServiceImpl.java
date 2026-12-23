@@ -24,6 +24,11 @@ import org.springframework.web.multipart.MultipartFile;
 @RequiredArgsConstructor
 @Transactional
 public class SavedQuoteServiceImpl implements ISavedQuoteService {
+  /** Keep in step with KDV_RATES in the frontend's utils/money.ts. */
+  private static final List<BigDecimal> VAT_RATES =
+      List.of(
+          BigDecimal.ZERO, new BigDecimal("0.01"), new BigDecimal("0.10"), new BigDecimal("0.20"));
+
   private final SavedQuoteRepository repository;
   private final Ownership ownership;
   private final CurrentUser current;
@@ -60,10 +65,11 @@ public class SavedQuoteServiceImpl implements ISavedQuoteService {
     InputChecks.money(total);
     if (subtotal.add(tax).subtract(total).abs().compareTo(new BigDecimal("0.01")) > 0)
       throw ApiException.invalid();
-    if (tax.subtract(subtotal.multiply(new BigDecimal("0.20")))
-            .abs()
-            .compareTo(new BigDecimal("0.01"))
-        > 0) throw ApiException.invalid();
+    if (VAT_RATES.stream()
+        .noneMatch(
+            rate ->
+                tax.subtract(subtotal.multiply(rate)).abs().compareTo(new BigDecimal("0.01")) <= 0))
+      throw ApiException.invalid();
     if (scale != null && (scale.signum() <= 0 || scale.compareTo(BigDecimal.TEN) > 0))
       throw ApiException.invalid();
     if (file == null || file.isEmpty()) throw ApiException.invalid();

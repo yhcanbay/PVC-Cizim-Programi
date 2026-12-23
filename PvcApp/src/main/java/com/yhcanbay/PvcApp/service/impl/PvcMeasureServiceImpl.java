@@ -155,7 +155,9 @@ public class PvcMeasureServiceImpl implements IPvcMeasureService {
               .SURME_ANTRASIT(0f)
               // Other fields
               .CIFT_ACILIM_AKSESUARI(0f)
-              .KAPI_PROFILI(0f)
+              .KAPI_PROFILI_BEYAZ(0f)
+              .KAPI_PROFILI_KAHVERENGI(0f)
+              .KAPI_PROFILI_ANTRASIT(0f)
               .KILITLI_KAPI_KILIDI(0f)
               .BALKON_KILIDI(0f)
               .WC_KILIDI(0f)
@@ -222,7 +224,12 @@ public class PvcMeasureServiceImpl implements IPvcMeasureService {
       totalQuantities.merge("SURME_ANTRASIT", result.getSURME_ANTRASIT() * quantity, Float::sum);
       totalQuantities.merge(
           "CIFT_ACILIM_AKSESUARI", result.getCIFT_ACILIM_AKSESUARI() * quantity, Float::sum);
-      totalQuantities.merge("KAPI_PROFILI", result.getKAPI_PROFILI() * quantity, Float::sum);
+      totalQuantities.merge(
+          "KAPI_PROFILI_BEYAZ", result.getKAPI_PROFILI_BEYAZ() * quantity, Float::sum);
+      totalQuantities.merge(
+          "KAPI_PROFILI_KAHVERENGI", result.getKAPI_PROFILI_KAHVERENGI() * quantity, Float::sum);
+      totalQuantities.merge(
+          "KAPI_PROFILI_ANTRASIT", result.getKAPI_PROFILI_ANTRASIT() * quantity, Float::sum);
       totalQuantities.merge(
           "KILITLI_KAPI_KILIDI", result.getKILITLI_KAPI_KILIDI() * quantity, Float::sum);
       totalQuantities.merge("BALKON_KILIDI", result.getBALKON_KILIDI() * quantity, Float::sum);
@@ -258,7 +265,9 @@ public class PvcMeasureServiceImpl implements IPvcMeasureService {
     totalProfileLength += totalQuantities.getOrDefault("SURME_BEYAZ", 0f);
     totalProfileLength += totalQuantities.getOrDefault("SURME_KAHVERENGI", 0f);
     totalProfileLength += totalQuantities.getOrDefault("SURME_ANTRASIT", 0f);
-    totalProfileLength += totalQuantities.getOrDefault("KAPI_PROFILI", 0f);
+    totalProfileLength += totalQuantities.getOrDefault("KAPI_PROFILI_BEYAZ", 0f);
+    totalProfileLength += totalQuantities.getOrDefault("KAPI_PROFILI_KAHVERENGI", 0f);
+    totalProfileLength += totalQuantities.getOrDefault("KAPI_PROFILI_ANTRASIT", 0f);
 
     // Montaj malzemesi is 1/10th of total profile length, rounded to whole number
     float montajMalzemesiQuantity = Math.round(totalProfileLength / 10f);
@@ -288,7 +297,9 @@ public class PvcMeasureServiceImpl implements IPvcMeasureService {
             "SURME_BEYAZ",
             "SURME_KAHVERENGI",
             "SURME_ANTRASIT",
-            "KAPI_PROFILI",
+            "KAPI_PROFILI_BEYAZ",
+            "KAPI_PROFILI_KAHVERENGI",
+            "KAPI_PROFILI_ANTRASIT",
             // Accessories
             "TEK_ACILIM_ISPANYOLET",
             "CIFT_ACILIM_AKSESUARI",

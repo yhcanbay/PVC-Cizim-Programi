@@ -64,10 +64,24 @@ public class Sash implements IObject {
             doorTypeEnum.calculateAccessories(dtoCalculatingResult);
         }
 
-        // Add wing profile for doors: perimeter in meters
+        // Add wing profile for doors: perimeter in meters, priced by the colour of the parent Frame
         float wingPerimeter = (width * 2 + height * 2) / 1000f;
-        dtoCalculatingResult.setKAPI_PROFILI(
-                dtoCalculatingResult.getKAPI_PROFILI() + wingPerimeter);
+        String profileColor = dtoCalculatingResult.getCurrentProfileColor();
+
+        switch (profileColor != null ? profileColor : "BEYAZ") {
+            case "KAHVERENGI":
+                dtoCalculatingResult.setKAPI_PROFILI_KAHVERENGI(
+                        dtoCalculatingResult.getKAPI_PROFILI_KAHVERENGI() + wingPerimeter);
+                break;
+            case "ANTRASIT":
+                dtoCalculatingResult.setKAPI_PROFILI_ANTRASIT(
+                        dtoCalculatingResult.getKAPI_PROFILI_ANTRASIT() + wingPerimeter);
+                break;
+            default:
+                dtoCalculatingResult.setKAPI_PROFILI_BEYAZ(
+                        dtoCalculatingResult.getKAPI_PROFILI_BEYAZ() + wingPerimeter);
+                break;
+        }
 
         return dtoCalculatingResult;
     }

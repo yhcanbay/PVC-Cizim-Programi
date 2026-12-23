@@ -18,14 +18,14 @@ public enum WindowOpeningType {
         }
     },
 
-    SAGA_CIFT_ACILIM {
+    SAGA_CIFT {
         @Override
         public void calculateAccessories(DtoCalculatingResult result) {
             result.setCIFT_ACILIM_AKSESUARI(result.getCIFT_ACILIM_AKSESUARI() + 1);
         }
     },
 
-    SOLA_CIFT_ACILIM {
+    SOLA_CIFT {
         @Override
         public void calculateAccessories(DtoCalculatingResult result) {
             result.setCIFT_ACILIM_AKSESUARI(result.getCIFT_ACILIM_AKSESUARI() + 1);

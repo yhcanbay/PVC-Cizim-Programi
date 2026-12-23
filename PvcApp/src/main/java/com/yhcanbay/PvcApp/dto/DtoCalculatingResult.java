@@ -26,7 +26,9 @@ public class DtoCalculatingResult {
 
     private float CIFT_ACILIM_AKSESUARI;
 
-    private float KAPI_PROFILI;
+    private float KAPI_PROFILI_BEYAZ;
+    private float KAPI_PROFILI_KAHVERENGI;
+    private float KAPI_PROFILI_ANTRASIT;
 
     private float KILITLI_KAPI_KILIDI;
 
