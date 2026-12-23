@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class DtoCalculatingResult {
 
-    // Profile types - Color Based (replacing single WIN60, WIN70, SURME)
+    // Profiles are measured and priced per colour
     private float WIN60_BEYAZ;
     private float WIN60_KAHVERENGI;
     private float WIN60_ANTRASIT;
@@ -56,7 +56,7 @@ public class DtoCalculatingResult {
 
     private float MONTAJ_MALZEMESI;
 
-    private float SINERJI_CAM; // Fixed: was SINERJI
+    private float SINERJI_CAM; // Priced under the code SINERJI
 
     private float SIVA_TAMIRI;
 

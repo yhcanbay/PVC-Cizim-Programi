@@ -8,9 +8,7 @@ import com.yhcanbay.PvcApp.entity.CompanyUser;
 import com.yhcanbay.PvcApp.entity.FinanceEntry;
 import com.yhcanbay.PvcApp.entity.FinanceEntryType;
 import com.yhcanbay.PvcApp.entity.Job;
-import com.yhcanbay.PvcApp.repository.CompanyUserRepository;
 import com.yhcanbay.PvcApp.repository.FinanceEntryRepository;
-import com.yhcanbay.PvcApp.repository.JobRepository;
 import com.yhcanbay.PvcApp.service.IFinanceEntryService;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -27,10 +25,6 @@ public class FinanceEntryServiceImpl implements IFinanceEntryService {
   @Autowired private com.yhcanbay.PvcApp.security.Ownership ownership;
 
   @Autowired private FinanceEntryRepository financeEntryRepository;
-
-  @Autowired private CompanyUserRepository companyUserRepository;
-
-  @Autowired private JobRepository jobRepository;
 
   private final FinanceEntryAdapter adapter = FinanceEntryAdapter.getInstance();
 

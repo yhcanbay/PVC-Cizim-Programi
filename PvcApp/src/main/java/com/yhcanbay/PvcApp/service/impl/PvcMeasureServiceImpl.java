@@ -11,7 +11,6 @@ import com.yhcanbay.PvcApp.entity.Job;
 import com.yhcanbay.PvcApp.entity.PriceList;
 import com.yhcanbay.PvcApp.entity.PvcMeasure;
 import com.yhcanbay.PvcApp.model.drawing.Frame;
-import com.yhcanbay.PvcApp.repository.JobRepository;
 import com.yhcanbay.PvcApp.repository.PriceListRepository;
 import com.yhcanbay.PvcApp.repository.PvcMeasureRepository;
 import com.yhcanbay.PvcApp.service.IPvcMeasureService;
@@ -33,8 +32,6 @@ public class PvcMeasureServiceImpl implements IPvcMeasureService {
   @Autowired private com.yhcanbay.PvcApp.security.DrawingValidator validator;
 
   @Autowired private PvcMeasureRepository pvcMeasureRepository;
-
-  @Autowired private JobRepository jobRepository;
 
   @Autowired private PriceListRepository priceListRepository;
 
@@ -316,7 +313,6 @@ public class PvcMeasureServiceImpl implements IPvcMeasureService {
             "BUZLU_ISI_CAM",
             "BUZLU_CIFT_CAM",
             "BUZLU_TEK_CAM",
-            "SINERJI_CAM",
             "LAMBIRI",
             // Services/Other
             "MONTAJ_MALZEMESI",

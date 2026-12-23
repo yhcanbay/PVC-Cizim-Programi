@@ -3,7 +3,6 @@ package com.yhcanbay.PvcApp.model.drawing;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.yhcanbay.PvcApp.dto.DtoCalculatingResult;
-import com.yhcanbay.PvcApp.repository.PriceListRepository;
 
 import lombok.Builder;
 import lombok.Data;
@@ -35,8 +34,6 @@ public class Frame implements IObject {
 
     @JsonProperty("icerik")
     private IObject contents;
-
-    private PriceListRepository priceListRepository;
 
     @Override
     public DtoCalculatingResult hesapla(DtoCalculatingResult dtoCalculatingResult) {
