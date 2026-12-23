@@ -1,39 +1,32 @@
-import { Dolgu, ICizimParcasi, Kanat, Kasa, Kayit } from '../types';
-
-type FrameOptions = Pick<Kasa, 'profilRengi' | 'profilSerisi' | 'profilTipi'>;
+import type { CizimIcerigi, FrameOptions, Kasa } from '../types';
 
 /** Thrown when a split has no room left for two parts of at least 1 mm. */
 class TooSmallError extends Error { }
 
-function fit(part: ICizimParcasi, width: number, height: number): ICizimParcasi {
+function fit(part: CizimIcerigi, width: number, height: number): CizimIcerigi {
     const size = { genislik: width, yukseklik: height };
 
     if (part.tip === 'KAYIT') {
-        const kayit = part as Kayit;
-        const vertical = kayit.yon === 'DIKEY';
-        const oldLength = vertical ? kayit.genislik : kayit.yukseklik;
+        const vertical = part.yon === 'DIKEY';
+        const oldLength = vertical ? part.genislik : part.yukseklik;
         const length = vertical ? width : height;
         if (length < 2) throw new TooSmallError();
 
-        const ratio = kayit.splitOffset !== undefined ? kayit.splitOffset / oldLength : kayit.oran;
+        const ratio = part.splitOffset !== undefined ? part.splitOffset / oldLength : part.oran;
         const splitOffset = Math.min(length - 1, Math.max(1, Math.round(length * ratio)));
         const rest = length - splitOffset;
         return {
-            ...kayit,
+            ...part,
             ...size,
             splitOffset,
             oran: splitOffset / length,
-            parca1: vertical ? fit(kayit.parca1, splitOffset, height) : fit(kayit.parca1, width, splitOffset),
-            parca2: vertical ? fit(kayit.parca2, rest, height) : fit(kayit.parca2, width, rest),
-        } as Kayit;
+            parca1: vertical ? fit(part.parca1, splitOffset, height) : fit(part.parca1, width, splitOffset),
+            parca2: vertical ? fit(part.parca2, rest, height) : fit(part.parca2, width, rest),
+        };
     }
 
-    if (part.tip === 'KANAT') {
-        const kanat = part as Kanat;
-        return { ...kanat, ...size, icerik: fit(kanat.icerik, width, height) } as Kanat;
-    }
-
-    return { ...part, ...size } as Dolgu;
+    if (part.tip === 'KANAT') return { ...part, ...size, icerik: fit(part.icerik, width, height) };
+    return { ...part, ...size };
 }
 
 /**
@@ -45,9 +38,7 @@ export function resizeWindow(kasa: Kasa, width: number, height: number, options:
     try {
         return {
             ...kasa,
-            profilRengi: options.profilRengi,
-            profilSerisi: options.profilSerisi,
-            profilTipi: options.profilTipi,
+            ...options,
             genislik: width,
             yukseklik: height,
             icerik: fit(kasa.icerik, width, height),

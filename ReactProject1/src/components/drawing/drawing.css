@@ -1,0 +1,513 @@
+/* The drawing page always uses the light theme, so its colours are fixed. */
+
+.drawing-page {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.drawing-page.mobile {
+  flex-direction: column;
+}
+
+.drawing-page button {
+  cursor: pointer;
+}
+
+.drawing-page button:disabled {
+  cursor: not-allowed;
+}
+
+.drawing-main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background-color: #f0f0f0;
+}
+
+/* Title, save and exit */
+
+.drawing-header {
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px;
+  border-bottom: 1px solid #dddddd;
+  background-color: #ffffff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.drawing-header h1 {
+  margin: 0;
+  color: #333333;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.drawing-header h1 span {
+  color: #666666;
+  font-weight: normal;
+}
+
+.drawing-header-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.drawing-header-actions button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 4px;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.drawing-header-actions .save { background-color: #28a745; }
+.drawing-header-actions .exit { background-color: #dc3545; }
+
+/* Size, undo and redo */
+
+.drawing-info-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 20px;
+  border-bottom: 1px solid #dee2e6;
+  background-color: #e9ecef;
+}
+
+.drawing-info-dimensions span {
+  margin-right: 20px;
+  color: #555555;
+  font-size: 14px;
+}
+
+.drawing-info-bar button {
+  padding: 4px 8px;
+  border: 1px solid #cccccc;
+  border-radius: 3px;
+  background-color: #ffffff;
+  color: #333333;
+  font-size: 12px;
+}
+
+.drawing-info-bar button:disabled {
+  background-color: #e0e0e0;
+}
+
+.drawing-info-bar .drawing-info-dimensions button {
+  border: none;
+  background-color: #6c757d;
+  color: #ffffff;
+}
+
+.drawing-history-actions button + button {
+  margin-left: 5px;
+}
+
+/* Drawing and zoom */
+
+.drawing-canvas-area {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow: auto;
+}
+
+.drawing-paper {
+  padding: 10px;
+  border-radius: 4px;
+  background-color: #ffffff;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+.drawing-zoom {
+  position: absolute;
+  z-index: 100;
+  right: 20px;
+  bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px;
+  border-radius: 8px;
+  background-color: #ffffff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+.drawing-zoom button {
+  width: 30px;
+  height: 30px;
+  border: 1px solid #dddddd;
+  border-radius: 4px;
+  background-color: #f8f9fa;
+  font-size: 16px;
+}
+
+.drawing-zoom .reset {
+  width: auto;
+  margin-left: 5px;
+  padding: 0 10px;
+  background-color: #e9ecef;
+  font-size: 12px;
+}
+
+.drawing-zoom span {
+  min-width: 50px;
+  color: #333333;
+  font-weight: bold;
+  text-align: center;
+}
+
+/* Quick fill */
+
+.fill-palette {
+  flex-shrink: 0;
+  width: 200px;
+  height: 100%;
+  padding: 20px;
+  border-right: 1px solid #e0e0e0;
+  overflow: hidden auto;
+  background-color: #ffffff;
+}
+
+.fill-palette h3 {
+  margin: 0 0 20px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #2196f3;
+  color: #333333;
+  font-size: 16px;
+  white-space: nowrap;
+}
+
+.fill-palette-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fill-palette button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px;
+  border: 2px solid #e0e0e0;
+  border-radius: 6px;
+  background-color: #f5f5f5;
+  color: #333333;
+  font-size: 14px;
+  text-align: left;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.fill-palette button[aria-pressed='true'] {
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.fill-palette-hint {
+  margin-top: 20px;
+  padding: 10px;
+  border-radius: 4px;
+  background-color: #e3f2fd;
+  color: #0d47a1;
+  font-size: 12px;
+}
+
+.fill-palette.compact {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  padding: 8px 10px;
+  border-right: none;
+  border-bottom: 1px solid #e0e0e0;
+  overflow: auto hidden;
+}
+
+.fill-palette.compact h3 {
+  margin: 0 4px 0 0;
+  padding-bottom: 0;
+  border-bottom: none;
+  font-size: 13px;
+}
+
+.fill-palette.compact .fill-palette-options {
+  flex-direction: row;
+  gap: 8px;
+}
+
+.fill-palette.compact button {
+  min-width: 104px;
+  padding: 9px 10px;
+  font-size: 12px;
+}
+
+/* Actions for the selected area */
+
+.edit-panel {
+  width: 300px;
+  height: 100%;
+  padding: 20px;
+  border-left: 1px solid #e0e0e0;
+  overflow-y: auto;
+  background-color: #ffffff;
+}
+
+.edit-panel.idle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #999999;
+  font-size: 16px;
+  text-align: center;
+}
+
+.edit-panel-hand {
+  margin-bottom: 20px;
+  font-size: 40px;
+}
+
+.edit-panel h3 {
+  margin: 0 0 20px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #2196f3;
+  color: #333333;
+  font-size: 18px;
+}
+
+.edit-panel-area {
+  margin-bottom: 15px;
+  color: #666666;
+}
+
+.edit-panel-actions + .edit-panel-actions {
+  margin-top: 20px;
+}
+
+.edit-panel-actions button {
+  display: block;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 12px;
+  border: none;
+  border-radius: 4px;
+  background-color: #2196f3;
+  color: #ffffff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  font-size: 14px;
+  font-weight: bold;
+  transition: transform 0.1s;
+}
+
+.edit-panel-actions button:active { transform: scale(0.98); }
+.edit-panel-actions.sash button { background-color: #4caf50; }
+.edit-panel-actions.fill button { background-color: #ff9800; }
+
+.edit-panel-label {
+  display: block;
+  margin-bottom: 8px;
+  color: #333333;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.edit-panel-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.edit-panel-choices button {
+  padding: 10px;
+  border: 1px solid #dddddd;
+  border-radius: 4px;
+  background-color: #fafafa;
+  color: inherit;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  transition: all 0.2s;
+}
+
+.edit-panel-choices button[aria-pressed='true'] {
+  border-color: #2196f3;
+  background-color: #e3f2fd;
+  color: #1565c0;
+  font-weight: bold;
+}
+
+.edit-panel-distance {
+  display: block;
+}
+
+.edit-panel-distance input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #dddddd;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.edit-panel-distance small {
+  display: block;
+  margin: 5px 0 20px;
+  color: #666666;
+  font-size: 12px;
+}
+
+.drawing-form-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.drawing-form-actions button {
+  flex: 1;
+  padding: 12px;
+  border: 1px solid #dddddd;
+  border-radius: 4px;
+  background-color: #f5f5f5;
+  color: #666666;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.drawing-form-actions button[type='submit'] {
+  border: none;
+  background-color: #2196f3;
+  color: #ffffff;
+}
+
+/* Size and profile of the frame */
+
+.drawing-dialog {
+  backdrop-filter: none;
+}
+
+.drawing-dialog .modal-content {
+  width: min(480px, calc(100vw - 32px));
+  max-width: none;
+  padding: clamp(20px, 5vw, 40px);
+  border-radius: 8px;
+  background-color: #ffffff;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.drawing-dialog h2 {
+  margin-bottom: 24px;
+  color: #333333;
+}
+
+.drawing-dialog-note {
+  margin: 0 0 20px;
+  color: #555555;
+  font-size: 14px;
+}
+
+.drawing-dialog .field-label {
+  color: #555555;
+  font-weight: bold;
+}
+
+.drawing-dialog .field input,
+.drawing-dialog .field select {
+  border-color: #cccccc;
+  border-radius: 4px;
+  background-color: #ffffff;
+  color: #000000;
+}
+
+.drawing-dialog .field input:focus,
+.drawing-dialog .field select:focus {
+  border-color: var(--primary-color);
+}
+
+.drawing-dialog .drawing-form-actions {
+  margin-top: 30px;
+}
+
+.drawing-dialog .drawing-form-actions button {
+  padding: 14px;
+  border: 2px solid #cccccc;
+  background-color: #ffffff;
+  color: #555555;
+  font-size: 16px;
+}
+
+.drawing-dialog .drawing-form-actions button[type='submit'] {
+  border: none;
+  background-color: #4caf50;
+  color: #ffffff;
+}
+
+.drawing-dialog .drawing-form-actions button[type='submit']:hover {
+  background-color: #45a049;
+}
+
+/* Phones */
+
+.mobile .drawing-main {
+  width: 100%;
+}
+
+.mobile .drawing-header,
+.mobile .drawing-info-bar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.mobile .drawing-header h1 {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile .drawing-header-actions,
+.mobile .drawing-history-actions,
+.mobile .drawing-info-dimensions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mobile .drawing-canvas-area {
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 12px 12px 82px;
+}
+
+.mobile .edit-panel {
+  position: fixed;
+  z-index: 100;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  max-height: 50vh;
+  border-top: 1px solid var(--border-color);
+  border-left: none;
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.mobile .edit-panel.idle {
+  display: none;
+}

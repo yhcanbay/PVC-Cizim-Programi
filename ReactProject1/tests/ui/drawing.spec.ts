@@ -19,13 +19,54 @@ async function pointOnRightGlass(page: Page) {
 }
 
 test('kayıtlı çizimi düzenlemek adedi ve çizimi korur', async ({ page }) => {
-    const { updates, dialogs } = await openSavedDrawing(page);
+    const { updates } = await openSavedDrawing(page);
     await save(page);
     await expect(page).toHaveURL(/\/job\/5$/);
     expect(updates).toHaveLength(1);
     expect(updates[0].quantity).toBe(4);
     expect(JSON.parse(updates[0].drawingData)).toEqual(drawing);
-    expect(dialogs).toEqual(['Çizim başarıyla güncellendi!']);
+    await expect(page.getByRole('status')).toContainText('Çizim başarıyla güncellendi!');
+});
+
+test('seçilen alan bölünür, dolgusu art arda değiştirilir ve kanat eklenir', async ({ page }) => {
+    const { updates } = await openSavedDrawing(page);
+    const right = await pointOnRightGlass(page);
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+
+    await page.mouse.click(right.x, right.y);
+    await expect(page.getByText('900 x 1200')).toBeVisible();
+    await page.getByRole('button', { name: /Yatay Böl/ }).click();
+    await page.locator('input[type=number]').fill('1200');
+    await button('Uygula').click();
+    await expect(undo(page)).toBeDisabled();
+    await page.locator('input[type=number]').fill('300');
+    await button('Uygula').click();
+    await expect(undo(page)).toBeEnabled();
+
+    await page.mouse.click(right.x, right.y);
+    await expect(page.getByText('900 x 900')).toBeVisible();
+    await page.getByRole('button', { name: /Dolgu Değiştir/ }).click();
+    const panel = page.locator('.edit-panel');
+    for (const name of ['Tek Cam', 'Buzlu Çift']) {
+        await panel.getByRole('button', { name, exact: true }).click();
+        await button('Güncelle').click();
+    }
+    await button('İptal').click();
+    await save(page);
+    await expect(page).toHaveURL(/\/job\/5$/);
+    const { icerik } = JSON.parse(updates[0].drawingData);
+    expect(icerik.parca1).toEqual(drawing.icerik.parca1);
+    expect(icerik.parca2).toMatchObject({ tip: 'KAYIT', yon: 'YATAY', splitOffset: 300, parca1: { dolguTipi: 'BOS' }, parca2: { yukseklik: 900, dolguTipi: 'BUZLU_CIFT_CAM' } });
+
+    await page.goto('/drawing/5/11');
+    await expect(dimensions(page)).toContainText('1500 mm');
+    await page.mouse.click(right.x, right.y);
+    await page.getByRole('button', { name: /Kapı Kanadı Ekle/ }).click();
+    await button('İç Sola').click();
+    await button('Ekle').click();
+    await save(page);
+    await expect.poll(() => updates.length).toBe(2);
+    expect(JSON.parse(updates[1].drawingData).icerik.parca2).toMatchObject({ tip: 'KANAT', kanatTipi: 'KAPI', kapiTipi: 'IC_SOLA', icerik: { dolguTipi: 'BOS' } });
 });
 
 test('ölçü değiştirmek çizimi korur ve geri alınabilir', async ({ page }) => {
@@ -76,12 +117,12 @@ test('kayıtlı çizimde ilk işlem geri alınabilir', async ({ page }) => {
 });
 
 test('yüklenemeyen çizimin yerine boş çizim açılmaz', async ({ page }) => {
-    const { dialogs, updates } = await mockApi(page, { measuresFail: true });
+    const { updates } = await mockApi(page, { measuresFail: true });
     // Left over from a new drawing that was abandoned with the browser's back button.
     await page.addInitScript(() => sessionStorage.setItem('windowDimensions', '{"width":900,"height":900}'));
     await page.goto('/drawing/5/11');
     await expect(page).toHaveURL(/\/job\/5$/);
-    expect(dialogs).toContain('Çizim yüklenirken hata oluştu.');
+    await expect(page.getByRole('alert')).toContainText('Çizim yüklenirken hata oluştu.');
     expect(updates).toEqual([]);
 });
 

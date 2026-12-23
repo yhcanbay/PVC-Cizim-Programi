@@ -28,6 +28,15 @@ export type ProfilSerisi = 'WINAS_60' | 'WINAS_70' | 'SURME_SERISI';
  */
 export type ProfilTipi = 'L_KASA' | 'ORTA_KASA' | 'PERVAZLI_KASA';
 
+/** What the user chooses for the frame besides its size. */
+export type FrameOptions = Pick<Kasa, 'profilRengi' | 'profilSerisi' | 'profilTipi'>;
+
+/** The fillings that can be chosen. */
+export type DolguTipi = 'TEK_CAM' | 'CIFT_CAM' | 'ISICAM' | 'SINERJI_ISICAM' | 'BUZLU_ISICAM' | 'BUZLU_TEK_CAM' | 'BUZLU_CIFT_CAM' | 'LAMBIRI' | 'BOS';
+
+/** Everything that can be inside a frame. */
+export type CizimIcerigi = Kayit | Kanat | Dolgu;
+
 /**
  * Frame - Main window frame
  * Kasa - Ana pencere kasası
@@ -37,7 +46,7 @@ export interface Kasa extends ICizimParcasi {
     profilSerisi: ProfilSerisi;
     profilTipi: ProfilTipi;
     profilRengi: ProfilRengi;
-    icerik: ICizimParcasi;
+    icerik: CizimIcerigi;
 }
 
 /**
@@ -49,8 +58,8 @@ export interface Kayit extends ICizimParcasi {
     yon: 'YATAY' | 'DIKEY';
     oran: number; // 0.0 - 1.0, 0.5 means center (fallback if splitOffset not provided)
     splitOffset?: number; // Distance in mm from left (for DIKEY) or top (for YATAY) edge
-    parca1: ICizimParcasi;
-    parca2: ICizimParcasi;
+    parca1: CizimIcerigi;
+    parca2: CizimIcerigi;
 }
 
 /**
@@ -198,7 +207,7 @@ export interface Kanat extends ICizimParcasi {
     kanatTipi: KanatTipi;
     pencereAcilimTipi?: PencereAcilimTipi;
     kapiTipi?: KapiTipi;
-    icerik: ICizimParcasi;
+    icerik: CizimIcerigi;
 }
 
 /**
@@ -207,7 +216,7 @@ export interface Kanat extends ICizimParcasi {
  */
 export interface Dolgu extends ICizimParcasi {
     tip: 'DOLGU';
-    dolguTipi: 'TEK_CAM' | 'CIFT_CAM' | 'ISICAM' | 'SINERJI_ISICAM' | 'BUZLU_ISICAM' | 'BUZLU_TEK_CAM' | 'BUZLU_CIFT_CAM' | 'LAMBIRI' | 'BOS';
+    dolguTipi: DolguTipi;
 }
 
 /**

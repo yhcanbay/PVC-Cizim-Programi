@@ -1,5 +1,5 @@
 import type { DtoPvcMeasure, Kasa } from '../../types';
-import { DrawingThumbnail } from '../DrawingThumbnail';
+import { DrawingThumbnail } from '../drawing/DrawingThumbnail';
 import type { DrawingOptions } from './QuoteToolbar';
 
 export interface DrawnMeasure {

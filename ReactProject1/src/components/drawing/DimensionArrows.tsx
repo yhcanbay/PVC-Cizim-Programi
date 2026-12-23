@@ -1,6 +1,6 @@
 import React from 'react';
 import { Layer, Arrow, Text, Line } from 'react-konva';
-import { ICizimParcasi, Kayit } from '../types';
+import { ICizimParcasi, Kayit } from '../../types';
 
 interface DimensionArrowsProps {
     windowWidth: number;    // mm cinsinden

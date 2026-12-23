@@ -1,9 +1,9 @@
 import React from 'react';
 import { Rect, Group, Line, Text, Path, Image as KonvaImage } from 'react-konva';
-import { ICizimParcasi, Kasa, Kayit, Kanat, Dolgu, Position, ProfilRengi } from '../types';
-import menteseIcon from '../assets/mentese.png';
-import kapiKoluIcon from '../assets/kapi_kolu.png';
-import pencereKoluIcon from '../assets/pencere_kolu.png';
+import { ICizimParcasi, Kasa, Kayit, Kanat, Dolgu, Position, ProfilRengi } from '../../types';
+import menteseIcon from '../../assets/mentese.png';
+import kapiKoluIcon from '../../assets/kapi_kolu.png';
+import pencereKoluIcon from '../../assets/pencere_kolu.png';
 
 interface WindowRendererProps {
     parca: ICizimParcasi;

@@ -1,69 +1,44 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
 type Theme = 'light' | 'dark';
 
 interface ThemeContextType {
     theme: Theme;
     toggleTheme: () => void;
-    forceLightMode: () => void;
-    restoreTheme: () => void;
+    setLightForced: (forced: boolean) => void;
 }
 
-const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
+const ThemeContext = createContext<ThemeContextType | null>(null);
 
-export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    // Initialize theme from localStorage or system preference, default to 'light'
-    const [theme, setTheme] = useState<Theme>(() => {
-        const savedTheme = localStorage.getItem('theme');
-        return (savedTheme === 'dark' || savedTheme === 'light') ? savedTheme : 'light';
-    });
+export function ThemeProvider({ children }: { children: ReactNode }) {
+    // What the user chose; a page can show the light theme without changing the choice.
+    const [preferred, setPreferred] = useState<Theme>(() => localStorage.getItem('theme') === 'dark' ? 'dark' : 'light');
+    const [lightForced, setLightForced] = useState(false);
+    const theme = lightForced ? 'light' : preferred;
 
-    // Track if we are in a forced mode (e.g. DrawingPage)
-    // We store the "user preferred" theme separately so we can restore it
-    const [userPreferredTheme, setUserPreferredTheme] = useState<Theme>(theme);
+    useEffect(() => localStorage.setItem('theme', preferred), [preferred]);
+    useEffect(() => { document.body.classList.toggle('dark-mode', theme === 'dark'); }, [theme]);
 
-    useEffect(() => {
-        // Sync with localStorage
-        localStorage.setItem('theme', userPreferredTheme);
-    }, [userPreferredTheme]);
-
-    useEffect(() => {
-        // Apply theme class to body
-        if (theme === 'dark') {
-            document.body.classList.add('dark-mode');
-        } else {
-            document.body.classList.remove('dark-mode');
-        }
-    }, [theme]);
-
-    const toggleTheme = () => {
-        const newTheme = userPreferredTheme === 'light' ? 'dark' : 'light';
-        setUserPreferredTheme(newTheme);
-        setTheme(newTheme);
-    };
-
-    const forceLightMode = () => {
-        // Remember the user's choice, but set actual theme to light
-        // (If we were already in light mode, this is a no-op visually, but important logic)
-        setTheme('light');
-    };
-
-    const restoreTheme = () => {
-        // Restore to what the user actually wants
-        setTheme(userPreferredTheme);
-    };
+    const toggleTheme = () => setPreferred(preferred === 'light' ? 'dark' : 'light');
 
     return (
-        <ThemeContext.Provider value={{ theme, toggleTheme, forceLightMode, restoreTheme }}>
+        <ThemeContext.Provider value={{ theme, toggleTheme, setLightForced }}>
             {children}
         </ThemeContext.Provider>
     );
-};
+}
 
-export const useTheme = () => {
+export function useTheme() {
     const context = useContext(ThemeContext);
-    if (context === undefined) {
-        throw new Error('useTheme must be used within a ThemeProvider');
-    }
+    if (!context) throw new Error('useTheme must be used within a ThemeProvider');
     return context;
-};
+}
+
+/** Shows the light theme as long as the calling page is open. */
+export function useForcedLightMode() {
+    const { setLightForced } = useTheme();
+    useEffect(() => {
+        setLightForced(true);
+        return () => setLightForced(false);
+    }, [setLightForced]);
+}

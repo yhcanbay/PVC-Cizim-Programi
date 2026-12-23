@@ -34,8 +34,7 @@ export async function mockApi(page: Page, { measuresFail = false, pricingFails =
     const measure = { measureId: 11, jobId: 5, quantity: 4, en: 1500, boy: 1200, drawingData: JSON.stringify(drawing) };
     const calls: string[] = [];
     const updates: { quantity: number; en: number; boy: number; drawingData: string }[] = [];
-    const dialogs: string[] = [];
-    page.on('dialog', dialog => { dialogs.push(dialog.message()); void dialog.accept(); });
+    page.on('dialog', dialog => void dialog.accept());
 
     // Browsers do not expose multipart bodies to tests, so record the text fields of the saved quote.
     await page.addInitScript(() => {
@@ -86,5 +85,5 @@ export async function mockApi(page: Page, { measuresFail = false, pricingFails =
         return json(request.method() === 'GET' ? [] : {});
     });
 
-    return { calls, updates, dialogs };
+    return { calls, updates };
 }
