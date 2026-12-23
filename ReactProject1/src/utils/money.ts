@@ -1,11 +1,8 @@
-/** Keep in step with VAT_RATES in the backend's SavedQuoteServiceImpl. */
-export const KDV_RATES = [0, 1, 10, 20] as const;
-
 const currency = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export const formatCurrency = (amount: number) => currency.format(amount);
 
-/** Rounds to kuruş, so printed rows add up to the printed total. */
+/** Rounds to kuruş. */
 export const roundMoney = (amount: number) => Math.round((amount + Number.EPSILON) * 100) / 100;
 
 /**
@@ -31,23 +28,4 @@ export function parseMoney(text: string): number | null {
     if (fraction && !/^\d+$/.test(fraction)) return null;
 
     return roundMoney(Number(`${whole.replace(/[.,]/g, '')}.${fraction || '0'}`));
-}
-
-export interface QuoteTotals {
-    subtotal: number;
-    kdvAmount: number;
-    total: number;
-}
-
-export function totalsFromSubtotal(subtotal: number, kdvRate: number): QuoteTotals {
-    const net = roundMoney(subtotal);
-    const kdvAmount = roundMoney(net * kdvRate / 100);
-    return { subtotal: net, kdvAmount, total: roundMoney(net + kdvAmount) };
-}
-
-/** Works back from a total the user typed by hand. */
-export function totalsFromTotal(total: number, kdvRate: number): QuoteTotals {
-    const gross = roundMoney(total);
-    const subtotal = roundMoney(gross / (1 + kdvRate / 100));
-    return { subtotal, kdvAmount: roundMoney(gross - subtotal), total: gross };
 }

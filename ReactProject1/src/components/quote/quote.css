@@ -1,0 +1,311 @@
+/* Above the sheet, not printed */
+
+.quote-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.quote-drawing-options {
+  display: flex;
+  flex: 1 1 520px;
+  align-items: center;
+  gap: 14px;
+  max-width: 760px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background-color: var(--card-bg);
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+.quote-scale {
+  display: flex;
+  flex: 1 1 300px;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+.quote-scale input {
+  flex: 1;
+  min-width: 140px;
+  cursor: pointer;
+}
+
+.quote-scale-value {
+  min-width: 48px;
+  color: var(--text-secondary);
+  text-align: right;
+}
+
+.quote-separate-page {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.quote-separate-page input {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.quote-kdv {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+.quote-kdv select {
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background-color: var(--card-bg);
+  color: var(--text-main);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.quote-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The printed A4 sheet: black on white in both themes */
+
+.quote-page {
+  width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto;
+  padding: 10mm;
+  background: #ffffff;
+  color: #000000;
+  font-family: Arial, sans-serif;
+  box-shadow: var(--shadow-md);
+}
+
+.quote-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.quote-head h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: bold;
+  text-transform: uppercase;
+}
+
+.quote-contact {
+  margin-top: 5px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.quote-contact div + div {
+  margin-top: 2px;
+}
+
+.quote-meta {
+  font-size: 14px;
+  text-align: right;
+}
+
+.quote-meta div + div {
+  margin-top: 5px;
+}
+
+.quote-title {
+  margin: 25px 0 20px;
+  font-size: 20px;
+  font-weight: bold;
+  text-align: center;
+  text-decoration: underline;
+}
+
+.quote-table {
+  width: 100%;
+  margin-bottom: 20px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.quote-table thead tr {
+  border-bottom: 2px solid #000000;
+  background-color: #f3f4f6;
+}
+
+.quote-table tbody tr {
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.quote-table th {
+  padding: 8px;
+  font-weight: bold;
+  text-align: left;
+}
+
+.quote-table td {
+  padding: 5px 8px;
+}
+
+.quote-table .number {
+  text-align: right;
+}
+
+.quote-table .unit {
+  text-align: center;
+}
+
+.quote-row-total {
+  font-weight: 600;
+}
+
+.quote-table .editable-amount {
+  min-width: 80px;
+}
+
+.quote-currency {
+  margin-left: 4px;
+}
+
+.quote-summary {
+  width: 300px;
+  margin: 30px 0 0 auto;
+}
+
+.quote-summary > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.quote-summary strong {
+  font-weight: 600;
+}
+
+.quote-summary > .quote-total {
+  margin-top: 5px;
+  padding: 12px 0;
+  border-top: 2px solid #000000;
+  border-bottom: none;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.quote-total > div {
+  display: flex;
+  align-items: center;
+  font-size: 18px;
+}
+
+.quote-total .editable-amount {
+  min-width: 100px;
+  padding: 4px;
+}
+
+.editable-amount {
+  display: inline-block;
+  padding: 2px;
+  border: 1px solid transparent;
+  line-height: 1.2;
+  text-align: right;
+  outline: none;
+}
+
+.quote-drawings-section {
+  margin-top: 8mm;
+  break-before: auto;
+  page-break-before: auto;
+}
+
+.quote-drawings-section.separate-page {
+  margin-top: 14mm;
+  break-before: page;
+  page-break-before: always;
+}
+
+.quote-drawings-section h2 {
+  margin-bottom: 20px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #333333;
+  font-size: 18px;
+}
+
+.quote-drawings-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 5mm;
+  margin-top: 5mm;
+}
+
+.drawing-card {
+  flex: 0 0 auto;
+  border: 0.3mm solid #dddddd;
+  padding: 4mm;
+  border-radius: 2mm;
+  background-color: #f9f9f9;
+  box-sizing: border-box;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.drawing-card-title {
+  margin-bottom: 3mm;
+  font-size: 10pt;
+  font-weight: 700;
+}
+
+.drawing-canvas {
+  position: absolute;
+  left: -10000px;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.drawing-image img {
+  display: block;
+  object-fit: contain;
+  margin: 0 auto;
+}
+
+.drawing-card-size {
+  margin-top: 3mm;
+  font-size: 9pt;
+  color: #666666;
+}
+
+.drawing-card-quantity {
+  margin-top: 1mm;
+  font-size: 10pt;
+  font-weight: 700;
+  color: #333333;
+}
+
+@media print {
+  body {
+    background: #ffffff;
+  }
+
+  .quote-page {
+    margin: 0;
+    box-shadow: none;
+  }
+}

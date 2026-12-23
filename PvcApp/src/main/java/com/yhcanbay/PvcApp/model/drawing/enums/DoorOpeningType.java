@@ -1,56 +1,20 @@
 package com.yhcanbay.PvcApp.model.drawing.enums;
 
-import com.yhcanbay.PvcApp.dto.DtoCalculatingResult;
+import com.yhcanbay.PvcApp.model.Product;
 
 public enum DoorOpeningType {
-    BALKON_SAGA {
-        @Override
-        public void calculateAccessories(DtoCalculatingResult result) {
-            result.setBALKON_KILIDI(result.getBALKON_KILIDI() + 1);
-        }
-    },
-    BALKON_SOLA {
-        @Override
-        public void calculateAccessories(DtoCalculatingResult result) {
-            result.setBALKON_KILIDI(result.getBALKON_KILIDI() + 1);
-        }
-    },
-    KILITLI_SAGA {
-        @Override
-        public void calculateAccessories(DtoCalculatingResult result) {
-            result.setKILITLI_KAPI_KILIDI(result.getKILITLI_KAPI_KILIDI() + 1);
-        }
-    },
-    KILITLI_SOLA {
-        @Override
-        public void calculateAccessories(DtoCalculatingResult result) {
-            result.setKILITLI_KAPI_KILIDI(result.getKILITLI_KAPI_KILIDI() + 1);
-        }
-    },
-    IC_SAGA {
-        @Override
-        public void calculateAccessories(DtoCalculatingResult result) {
-            result.setIC_KAPI_KILIDI(result.getIC_KAPI_KILIDI() + 1);
-        }
-    },
-    IC_SOLA {
-        @Override
-        public void calculateAccessories(DtoCalculatingResult result) {
-            result.setIC_KAPI_KILIDI(result.getIC_KAPI_KILIDI() + 1);
-        }
-    },
-    WC_SAGA {
-        @Override
-        public void calculateAccessories(DtoCalculatingResult result) {
-            result.setWC_KILIDI(result.getWC_KILIDI() + 1);
-        }
-    },
-    WC_SOLA {
-        @Override
-        public void calculateAccessories(DtoCalculatingResult result) {
-            result.setWC_KILIDI(result.getWC_KILIDI() + 1);
-        }
-    };
+  BALKON_SAGA(Product.BALKON_KILIDI),
+  BALKON_SOLA(Product.BALKON_KILIDI),
+  KILITLI_SAGA(Product.KILITLI_KAPI_KILIDI),
+  KILITLI_SOLA(Product.KILITLI_KAPI_KILIDI),
+  IC_SAGA(Product.IC_KAPI_KILIDI),
+  IC_SOLA(Product.IC_KAPI_KILIDI),
+  WC_SAGA(Product.WC_KILIDI),
+  WC_SOLA(Product.WC_KILIDI);
 
-    public abstract void calculateAccessories(DtoCalculatingResult result);
+  public final Product lock;
+
+  DoorOpeningType(Product lock) {
+    this.lock = lock;
+  }
 }

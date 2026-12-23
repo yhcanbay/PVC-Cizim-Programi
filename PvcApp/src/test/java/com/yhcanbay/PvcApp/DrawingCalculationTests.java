@@ -2,11 +2,13 @@ package com.yhcanbay.PvcApp;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yhcanbay.PvcApp.dto.*;
+import com.yhcanbay.PvcApp.model.*;
 import com.yhcanbay.PvcApp.model.drawing.Frame;
 import com.yhcanbay.PvcApp.model.drawing.enums.WindowOpeningType;
 import com.yhcanbay.PvcApp.security.DrawingValidator;
+import java.math.BigDecimal;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.*;
@@ -31,26 +33,25 @@ class DrawingCalculationTests {
     return "\"kanatTipi\":\"KAPI\",\"kapiTipi\":\"" + type + "\"";
   }
 
-  static DtoCalculatingResult calculate(String drawing) throws Exception {
-    return new ObjectMapper()
-        .readValue(drawing, Frame.class)
-        .hesapla(new DtoCalculatingResult());
+  static void assertQuantity(Materials materials, Product product, String expected) {
+    assertEquals(0, new BigDecimal(expected).compareTo(materials.of(product)), product.name());
   }
 
   @ParameterizedTest
   @CsvSource({
-    "SAGA_TEK,1,0,0",
-    "SOLA_TEK,1,0,0",
-    "SAGA_CIFT,0,1,0",
-    "SOLA_CIFT,0,1,0",
-    "VASISTAS,0,0,1"
+    "SAGA_TEK,TEK_ACILIM_ISPANYOLET",
+    "SOLA_TEK,TEK_ACILIM_ISPANYOLET",
+    "SAGA_CIFT,CIFT_ACILIM_AKSESUARI",
+    "SOLA_CIFT,CIFT_ACILIM_AKSESUARI",
+    "VASISTAS,VASISTAS_AKSESUARI"
   })
-  void everyWindowOpeningCountsItsAccessory(
-      String opening, float single, float doubleOpening, float vasistas) throws Exception {
-    var result = calculate(drawing("BEYAZ", window(opening)));
-    assertEquals(single, result.getTEK_ACILIM_ISPANYOLET());
-    assertEquals(doubleOpening, result.getCIFT_ACILIM_AKSESUARI());
-    assertEquals(vasistas, result.getVASISTAS_AKSESUARI());
+  void everyWindowOpeningCountsItsAccessory(String opening, Product accessory) throws Exception {
+    var materials = Frame.measure(drawing("BEYAZ", window(opening)));
+    assertQuantity(materials, accessory, "1");
+    // Frame and sash.
+    assertQuantity(materials, Product.WIN70_BEYAZ, "12");
+    assertEquals(
+        Set.of(Product.WIN70_BEYAZ, accessory, Product.ISI_CAM), materials.asMap().keySet());
   }
 
   @ParameterizedTest
@@ -67,19 +68,45 @@ class DrawingCalculationTests {
   }
 
   @ParameterizedTest
-  @CsvSource({"BEYAZ,6,0,0", "KAHVERENGI,0,6,0", "ANTRASIT,0,0,6"})
-  void doorProfileIsCountedInTheFrameColour(
-      String colour, float white, float brown, float anthracite) throws Exception {
-    var result = calculate(drawing(colour, door("BALKON_SAGA")));
-    assertEquals(white, result.getKAPI_PROFILI_BEYAZ());
-    assertEquals(brown, result.getKAPI_PROFILI_KAHVERENGI());
-    assertEquals(anthracite, result.getKAPI_PROFILI_ANTRASIT());
-    assertEquals(1, result.getBALKON_KILIDI());
+  @CsvSource({
+    "BEYAZ,WIN70_BEYAZ,KAPI_PROFILI_BEYAZ",
+    "KAHVERENGI,WIN70_KAHVERENGI,KAPI_PROFILI_KAHVERENGI",
+    "ANTRASIT,WIN70_ANTRASIT,KAPI_PROFILI_ANTRASIT"
+  })
+  void doorProfileIsCountedInTheFrameColour(String colour, Product frame, Product door)
+      throws Exception {
+    var materials = Frame.measure(drawing(colour, door("BALKON_SAGA")));
+    assertQuantity(materials, frame, "6");
+    assertQuantity(materials, door, "6");
+    assertQuantity(materials, Product.BALKON_KILIDI, "1");
+    assertEquals(
+        Set.of(frame, door, Product.BALKON_KILIDI, Product.ISI_CAM), materials.asMap().keySet());
+  }
+
+  @ParameterizedTest
+  @CsvSource({"DIKEY,2", "YATAY,1"})
+  void aSlatAddsItsLength(String direction, String metres) throws Exception {
+    String fill =
+        "{\"id\":\"%s\",\"tip\":\"DOLGU\",\"genislik\":500,\"yukseklik\":1000,\"dolguTipi\":\"%s\"}";
+    var materials =
+        Frame.measure(
+            """
+            {"id":"frame","tip":"KASA","genislik":1000,"yukseklik":2000,
+             "profilSerisi":"SURME_SERISI","profilRengi":"BEYAZ","icerik":
+              {"id":"slat","tip":"KAYIT","genislik":1000,"yukseklik":2000,"yon":"%s","oran":0.5,
+               "parca1":%s,"parca2":%s}}
+            """
+                .formatted(direction, fill.formatted("a", "LAMBIRI"), fill.formatted("b", "BOS")));
+    assertQuantity(
+        materials, Product.SURME_BEYAZ, new BigDecimal(metres).add(new BigDecimal(6)).toString());
+    assertQuantity(materials, Product.LAMBIRI, "0.5");
+    assertEquals(Set.of(Product.SURME_BEYAZ, Product.LAMBIRI), materials.asMap().keySet());
   }
 
   /** Confirmed business rule: glass is priced from the outer size, without deducting profiles. */
   @Test
   void glassAreaUsesTheOuterSize() throws Exception {
-    assertEquals(2f, calculate(drawing("BEYAZ", window("SAGA_TEK"))).getISI_CAM());
+    assertQuantity(
+        Frame.measure(drawing("BEYAZ", window("SAGA_TEK"))), Product.ISI_CAM, "2");
   }
 }

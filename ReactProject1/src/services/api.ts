@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { accessToken, csrfHeaders, renewSession, rejectAccessToken, AuthStore } from './auth';
-import type { DtoCustomer, DtoJob, DtoPvcMeasure, DtoCompanyInformation, DtoPriceList, DtoFinanceEntry } from '../types';
+import type { DtoCustomer, DtoJob, DtoPvcMeasure, DtoCompanyInformation, DtoPriceList, DtoFinanceEntry, DtoJobQuote, QuotePricing } from '../types';
 export const api = axios.create({ baseURL: '/api', withCredentials: true });
 api.interceptors.request.use(async config => {
     const token = accessToken();
@@ -55,7 +55,16 @@ export const MeasureService = {
     delete: (id: number) => api.delete(`/measure/delete/${id}`),
     update: (id: number, data: Partial<DtoPvcMeasure>) => api.put(`/measure/update/${id}`, measureInput(data)),
     getByJobId: (jobId: number) => api.get(`/measure/getByJobId/${jobId}`),
-    calculateJobQuote: (jobId: number) => api.get(`/rest/pvc-measure/calculate-job/${jobId}`),
+    /** Marble and plaster are areas in m². */
+    calculateJobQuote: (jobId: number, params: { kdvRate?: number; marble?: number; plaster?: number }) =>
+        api.get<DtoJobQuote>(`/rest/pvc-measure/calculate-job/${jobId}`, { params }),
+    /** Prices the rows on screen. A total typed by hand is kept and the subtotal and VAT are worked back from it. */
+    priceQuote: ({ items, kdvRate }: Pick<QuotePricing, 'items' | 'kdvRate'>, total: number | null) =>
+        api.post<QuotePricing>('/rest/pvc-measure/price-quote', {
+            items: items.map(({ productName, quantity, unit, unitPrice }) => ({ productName, quantity, unit, unitPrice })),
+            kdvRate,
+            total,
+        }),
 };
 
 export const CompanyInformationService = {

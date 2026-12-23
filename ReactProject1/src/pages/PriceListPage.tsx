@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PriceListService } from '../services/api';
 import { DtoPriceList } from '../types';
-
-
+import { roundMoney } from '../utils/money';
+import { productName } from '../utils/products';
 
 type SortColumn = 'name' | 'unit' | null;
 type SortDirection = 'asc' | 'desc';
@@ -53,8 +53,8 @@ export function PriceListPage() {
             let compareValue = 0;
 
             if (sortColumn === 'name') {
-                const nameA = getProductDisplayName(a.value);
-                const nameB = getProductDisplayName(b.value);
+                const nameA = productName(a.value);
+                const nameB = productName(b.value);
                 compareValue = nameA.localeCompare(nameB, 'tr-TR');
             } else if (sortColumn === 'unit') {
                 const unitA = a.unit || '';
@@ -99,7 +99,7 @@ export function PriceListPage() {
             const updates = Object.entries(editedPrices).map(async ([value, price]) => {
                 const originalItem = priceList.find(p => p.value === value);
                 if (originalItem) {
-                    return PriceListService.update(value, { ...originalItem, price });
+                    return PriceListService.update(value, { ...originalItem, price: roundMoney(price) });
                 }
                 return Promise.resolve();
             });
@@ -115,45 +115,6 @@ export function PriceListPage() {
         } finally {
             setSaving(false);
         }
-    };
-
-    const getProductDisplayName = (value: string): string => {
-        const nameMap: { [key: string]: string } = {
-            // Color-based Profiles
-            'WIN60_BEYAZ': 'Win60 Profili (Beyaz)',
-            'WIN60_KAHVERENGI': 'Win60 Profili (Kahverengi)',
-            'WIN60_ANTRASIT': 'Win60 Profili (Antrasit)',
-            'WIN70_BEYAZ': 'Win70 Profili (Beyaz)',
-            'WIN70_KAHVERENGI': 'Win70 Profili (Kahverengi)',
-            'WIN70_ANTRASIT': 'Win70 Profili (Antrasit)',
-            'SURME_BEYAZ': 'Sürmeli Profil (Beyaz)',
-            'SURME_KAHVERENGI': 'Sürmeli Profil (Kahverengi)',
-            'SURME_ANTRASIT': 'Sürmeli Profil (Antrasit)',
-            // Other products
-            'CIFT_ACILIM_AKSESUARI': 'Çift Açılım Aksesuarı',
-            'KAPI_PROFILI_BEYAZ': 'Kapı Profili (Beyaz)',
-            'KAPI_PROFILI_KAHVERENGI': 'Kapı Profili (Kahverengi)',
-            'KAPI_PROFILI_ANTRASIT': 'Kapı Profili (Antrasit)',
-            'KILITLI_KAPI_KILIDI': 'Kilitli Kapı Kilidi',
-            'BALKON_KILIDI': 'Balkon Kilidi',
-            'WC_KILIDI': 'WC Kilidi',
-            'IC_KAPI_KILIDI': 'İç Kapı Kilidi',
-            'VASISTAS_AKSESUARI': 'Vasıtaş Aksesuarı',
-            'TEK_CAM': 'Tek Cam',
-            'CIFT_CAM': 'Çift Cam',
-            'TEK_ACILIM_ISPANYOLET': 'Tek Açılım İspanyolet',
-            'ISI_CAM': 'Isı Cam',
-            'BUZLU_ISI_CAM': 'Buzlu Isı Cam',
-            'BUZLU_TEK_CAM': 'Buzlu Tek Cam',
-            'LAMBIRI': 'Lambiri',
-            'MONTAJ_MALZEMESI': 'Montaj Malzemesi',
-            'SINERJI': 'Sinerji',
-            'SIVA_TAMIRI': 'Sıva Tamiri',
-            'BUZLU_CIFT_CAM': 'Buzlu Çift Cam',
-            'MERMER': 'Mermer',
-            'NAKLIYE': 'Nakliye',
-        };
-        return nameMap[value] || value;
     };
 
     const SortButton = ({ column, label }: { column: SortColumn; label: string }) => {
@@ -357,7 +318,7 @@ export function PriceListPage() {
                                             }}
                                         >
                                             <td style={{ padding: '16px 24px', borderBottom: '1px solid var(--border-color)', color: 'var(--text-main)', fontWeight: '500' }}>
-                                                {getProductDisplayName(item.value)}
+                                                {productName(item.value)}
                                             </td>
                                             <td style={{ padding: '16px 24px', borderBottom: '1px solid var(--border-color)', color: 'var(--text-secondary)' }}>
                                                 <span style={{ padding: '4px 8px', backgroundColor: 'rgba(59, 130, 246, 0.1)', color: 'var(--primary-color)', borderRadius: '4px', fontSize: '14px', fontWeight: '500' }}>

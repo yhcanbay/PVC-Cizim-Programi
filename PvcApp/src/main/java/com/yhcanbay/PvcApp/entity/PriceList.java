@@ -7,6 +7,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -27,7 +28,8 @@ public class PriceList {
   @jakarta.persistence.Column(nullable = false)
   private String value;
 
-  private float price;
+  @jakarta.persistence.Column(nullable = false, precision = 15, scale = 2)
+  private BigDecimal price;
 
   private String unit;
 
@@ -35,7 +37,7 @@ public class PriceList {
   @JoinColumn(name = "company_user_id", nullable = false)
   private CompanyUser companyUser;
 
-  public PriceList(String value, float price, String unit, CompanyUser user) {
+  public PriceList(String value, BigDecimal price, String unit, CompanyUser user) {
     this.value = value;
     this.price = price;
     this.unit = unit;

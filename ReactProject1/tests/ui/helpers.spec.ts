@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { formatCurrency, KDV_RATES, parseMoney, totalsFromSubtotal, totalsFromTotal } from '../../src/utils/money';
+import { formatCurrency, parseMoney } from '../../src/utils/money';
 import { resizeWindow } from '../../src/utils/resizeWindow';
 import type { Dolgu, ICizimParcasi, Kanat, Kasa, Kayit } from '../../src/types';
 import { drawing } from './mockApi';
@@ -16,22 +16,6 @@ test('para girişi Türkçe ve düz yazımı aynı değere çevirir', () => {
     for (const [text, amount] of valid) expect(parseMoney(text), text).toBe(amount);
     for (const text of ['', 'abc', '-5', '1.2.3', '12,34,5', '12.34,5', '1.250.5', '5 adet']) expect(parseMoney(text), text).toBeNull();
     for (const amount of [0, 0.05, 999.99, 1000, 1250.5, 1234567.89]) expect(parseMoney(formatCurrency(amount))).toBe(amount);
-});
-
-test('her KDV oranında ara toplam, KDV ve toplam kuruşu kuruşuna tutar', () => {
-    const cents = (amount: number) => Math.round(amount * 100);
-    for (const rate of KDV_RATES) {
-        for (const amount of [0, 0.01, 1263.6000000000001, 8333.335, 99999.99]) {
-            for (const totals of [totalsFromSubtotal(amount, rate), totalsFromTotal(amount, rate)]) {
-                expect(cents(totals.subtotal) + cents(totals.kdvAmount)).toBe(cents(totals.total));
-                for (const value of Object.values(totals)) expect(String(value)).toMatch(/^\d+(\.\d{1,2})?$/);
-                // The backend accepts a difference of at most one kuruş.
-                expect(Math.abs(totals.kdvAmount - totals.subtotal * rate / 100)).toBeLessThanOrEqual(0.01);
-            }
-        }
-    }
-    expect(totalsFromSubtotal(1000, 10)).toEqual({ subtotal: 1000, kdvAmount: 100, total: 1100 });
-    expect(totalsFromTotal(10000, 20)).toEqual({ subtotal: 8333.33, kdvAmount: 1666.67, total: 10000 });
 });
 
 /** The rules the backend enforces on every saved drawing. */

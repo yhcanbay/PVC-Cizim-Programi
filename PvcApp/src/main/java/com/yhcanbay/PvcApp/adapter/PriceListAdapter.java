@@ -61,9 +61,7 @@ public class PriceListAdapter implements IBasicAdapter<PriceList, DtoPriceList> 
             return;
         }
         Optional.ofNullable(dto.getValue()).ifPresent(entity::setValue);
-        if (dto.getPrice() != 0.0f) {
-            entity.setPrice(dto.getPrice());
-        }
+        Optional.ofNullable(dto.getPrice()).ifPresent(entity::setPrice);
         Optional.ofNullable(dto.getUnit()).ifPresent(entity::setUnit);
         if (dto.getCompanyUserId() != null) {
             CompanyUser companyUser = new CompanyUser();

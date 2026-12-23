@@ -1,43 +1,17 @@
 package com.yhcanbay.PvcApp.model.drawing.enums;
 
-import com.yhcanbay.PvcApp.dto.DtoCalculatingResult;
+import com.yhcanbay.PvcApp.model.Product;
 
 public enum WindowOpeningType {
+  SAGA_TEK(Product.TEK_ACILIM_ISPANYOLET),
+  SOLA_TEK(Product.TEK_ACILIM_ISPANYOLET),
+  SAGA_CIFT(Product.CIFT_ACILIM_AKSESUARI),
+  SOLA_CIFT(Product.CIFT_ACILIM_AKSESUARI),
+  VASISTAS(Product.VASISTAS_AKSESUARI);
 
-    SAGA_TEK {
-        @Override
-        public void calculateAccessories(DtoCalculatingResult result) {
-            result.setTEK_ACILIM_ISPANYOLET(result.getTEK_ACILIM_ISPANYOLET() + 1);
-        }
-    },
+  public final Product accessory;
 
-    SOLA_TEK {
-        @Override
-        public void calculateAccessories(DtoCalculatingResult result) {
-            result.setTEK_ACILIM_ISPANYOLET(result.getTEK_ACILIM_ISPANYOLET() + 1);
-        }
-    },
-
-    SAGA_CIFT {
-        @Override
-        public void calculateAccessories(DtoCalculatingResult result) {
-            result.setCIFT_ACILIM_AKSESUARI(result.getCIFT_ACILIM_AKSESUARI() + 1);
-        }
-    },
-
-    SOLA_CIFT {
-        @Override
-        public void calculateAccessories(DtoCalculatingResult result) {
-            result.setCIFT_ACILIM_AKSESUARI(result.getCIFT_ACILIM_AKSESUARI() + 1);
-        }
-    },
-
-    VASISTAS {
-        @Override
-        public void calculateAccessories(DtoCalculatingResult result) {
-            result.setVASISTAS_AKSESUARI(result.getVASISTAS_AKSESUARI() + 1);
-        }
-    };
-
-    public abstract void calculateAccessories(DtoCalculatingResult result);
+  WindowOpeningType(Product accessory) {
+    this.accessory = accessory;
+  }
 }

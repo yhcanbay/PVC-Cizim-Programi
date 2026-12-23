@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.yhcanbay.PvcApp.dto.*;
 import com.yhcanbay.PvcApp.entity.*;
+import com.yhcanbay.PvcApp.model.*;
+import com.yhcanbay.PvcApp.model.QuotePricing.Row;
 import com.yhcanbay.PvcApp.model.drawing.enums.*;
 import com.yhcanbay.PvcApp.repository.*;
 import com.yhcanbay.PvcApp.security.*;
@@ -57,6 +59,7 @@ class QuoteIntegrationTests {
   @Autowired CustomerRepository customers;
   @Autowired JobRepository jobs;
   @Autowired PriceListRepository prices;
+  @Autowired IPriceListService priceList;
   @Autowired PriceListSeeder seeder;
   @Autowired IMeasureService measures;
   @Autowired IPvcMeasureService calculations;
@@ -101,9 +104,13 @@ class QuoteIntegrationTests {
             .build());
   }
 
-  Map<String, Float> quoteQuantities() {
-    return calculations.calculateJobQuote(jobId).getItems().stream()
-        .collect(Collectors.toMap(DtoQuoteItem::getProductName, DtoQuoteItem::getQuantity));
+  QuotePricing quote() {
+    return calculations.calculateJobQuote(jobId, 20, null, null).pricing();
+  }
+
+  Map<Product, Float> quoteQuantities() {
+    return quote().items().stream()
+        .collect(Collectors.toMap(Row::productName, row -> row.quantity().floatValue()));
   }
 
   Map<String, Float> doorPrices() {
@@ -122,7 +129,7 @@ class QuoteIntegrationTests {
   void quoteCountsDoubleOpeningAccessoriesPerUnit() {
     measure(
         4, DrawingCalculationTests.drawing("BEYAZ", DrawingCalculationTests.window("SAGA_CIFT")));
-    assertEquals(4f, quoteQuantities().get("CIFT_ACILIM_AKSESUARI"));
+    assertEquals(4f, quoteQuantities().get(Product.CIFT_ACILIM_AKSESUARI));
   }
 
   @Test
@@ -132,11 +139,11 @@ class QuoteIntegrationTests {
     measure(
         1, DrawingCalculationTests.drawing("BEYAZ", DrawingCalculationTests.door("KILITLI_SOLA")));
     var quantities = quoteQuantities();
-    assertEquals(12f, quantities.get("KAPI_PROFILI_ANTRASIT"));
-    assertEquals(6f, quantities.get("KAPI_PROFILI_BEYAZ"));
-    assertFalse(quantities.containsKey("KAPI_PROFILI_KAHVERENGI"));
+    assertEquals(12f, quantities.get(Product.KAPI_PROFILI_ANTRASIT));
+    assertEquals(6f, quantities.get(Product.KAPI_PROFILI_BEYAZ));
+    assertFalse(quantities.containsKey(Product.KAPI_PROFILI_KAHVERENGI));
     // 18 m of frame and 18 m of door profile; one assembly kit per 10 m.
-    assertEquals(4f, quantities.get("MONTAJ_MALZEMESI"));
+    assertEquals(4f, quantities.get(Product.MONTAJ_MALZEMESI));
     assertEquals(
         Set.of("KAPI_PROFILI_BEYAZ", "KAPI_PROFILI_KAHVERENGI", "KAPI_PROFILI_ANTRASIT"),
         doorPrices().keySet());
@@ -203,9 +210,11 @@ class QuoteIntegrationTests {
           DrawingCalculationTests.drawing("BEYAZ", DrawingCalculationTests.window("VASISTAS"))
               .replace("ISICAM", glass));
 
-    var used = new TreeSet<>(quoteQuantities().keySet());
-    // The quote form adds these two when the user asks for them.
-    used.addAll(List.of("MERMER", "SIVA_TAMIRI"));
+    var quote = calculations.calculateJobQuote(jobId, 20, BigDecimal.ONE, BigDecimal.ONE);
+    var used =
+        quote.pricing().items().stream()
+            .map(row -> row.productName().name())
+            .collect(Collectors.toCollection(TreeSet::new));
     assertEquals(used, priceCodes());
   }
 
@@ -223,6 +232,84 @@ class QuoteIntegrationTests {
     ScriptUtils.executeSqlScript(
         connection, new ClassPathResource("db/migration/V6__Unused_price_codes.sql"));
     assertEquals(usable, priceCodes());
+  }
+
+  @Test
+  void quoteUsesTheFirmsPricesAndAddsMarbleAndPlaster() {
+    measure(1, DrawingCalculationTests.drawing("BEYAZ", DrawingCalculationTests.window("VASISTAS")));
+    priceList.updatePriceList(
+        "MERMER", DtoPriceList.builder().price(new BigDecimal("199.9")).build());
+    priceList.deletePriceList("SIVA_TAMIRI");
+    var quote =
+        calculations.calculateJobQuote(jobId, 10, new BigDecimal("1.5"), new BigDecimal("2"));
+    assertEquals(List.of(0, 1, 10, 20), quote.kdvRates());
+    assertEquals(
+        List.of(
+            "WIN70_BEYAZ 2928.00",
+            "VASISTAS_AKSESUARI 234.00",
+            "ISI_CAM 468.00",
+            "MONTAJ_MALZEMESI 234.00",
+            "NAKLIYE 234.00",
+            "MERMER 299.85",
+            // Not on the price list any more: shown at zero, so the user can fill it in.
+            "SIVA_TAMIRI 0.00"),
+        quote.pricing().items().stream()
+            .map(row -> row.productName() + " " + row.totalPrice())
+            .toList());
+    QuotePricingTests.assertAmounts(quote.pricing(), "4397.85", "439.79", "4837.64");
+  }
+
+  @Test
+  void changesOnAQuoteArePricedWithoutSaving() {
+    var items =
+        List.of(
+            new WriteRequests.QuoteItem(
+                Product.TEK_CAM, new BigDecimal("2.5"), "m2", new BigDecimal("100")));
+    var change = new WriteRequests.QuoteChange(items, 20, null);
+    QuotePricingTests.assertAmounts(calculations.priceQuote(change), "250.00", "50.00", "300.00");
+    var typed = new WriteRequests.QuoteChange(items, 20, new BigDecimal("270"));
+    QuotePricingTests.assertAmounts(calculations.priceQuote(typed), "225.00", "45.00", "270.00");
+    assertThrows(ApiException.class, () -> calculations.calculateJobQuote(jobId, 18, null, null));
+    for (var wrong :
+        List.of(
+            new WriteRequests.QuoteChange(items, 18, null),
+            new WriteRequests.QuoteChange(items, null, null),
+            new WriteRequests.QuoteChange(null, 20, null),
+            new WriteRequests.QuoteChange(items, 20, new BigDecimal("-1")),
+            new WriteRequests.QuoteChange(Collections.nCopies(32, items.get(0)), 20, null)))
+      assertThrows(ApiException.class, () -> calculations.priceQuote(wrong));
+  }
+
+  @Test
+  void migrationKeepsPricesAsTheyWereTyped() throws Exception {
+    jdbc.execute("alter table price_list drop constraint price_nonnegative_finite");
+    jdbc.execute("alter table price_list alter column price type real");
+    jdbc.execute(
+        "alter table price_list add constraint price_nonnegative_finite check(price >= 0"
+            + " and price not in ('NaN'::real,'Infinity'::real,'-Infinity'::real))");
+    var typed = Map.of("TEK_CAM", "199.9", "CIFT_CAM", "12345.67", "ISI_CAM", "0.07", "MERMER", "234");
+    typed.forEach(
+        (code, price) ->
+            jdbc.update(
+                "update price_list set price = ?::real where company_user_id = ? and value = ?",
+                price,
+                firm.getCompanyUserId(),
+                code));
+    ScriptUtils.executeSqlScript(
+        org.springframework.jdbc.datasource.DataSourceUtils.getConnection(dataSource),
+        new ClassPathResource("db/migration/V7__Exact_prices.sql"));
+    typed.forEach(
+        (code, price) ->
+            assertEquals(
+                new BigDecimal(price).setScale(2),
+                jdbc.queryForObject(
+                    "select price from price_list where company_user_id = ? and value = ?",
+                    BigDecimal.class,
+                    firm.getCompanyUserId(),
+                    code)));
+    assertThrows(
+        org.springframework.dao.DataIntegrityViolationException.class,
+        () -> jdbc.update("update price_list set price = -1"));
   }
 
   DtoSavedQuote save(String subtotal, String tax, String total) throws Exception {

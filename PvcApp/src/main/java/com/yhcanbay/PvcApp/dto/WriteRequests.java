@@ -1,5 +1,9 @@
 package com.yhcanbay.PvcApp.dto;
 
+import com.yhcanbay.PvcApp.model.Product;
+import java.math.BigDecimal;
+import java.util.List;
+
 public final class WriteRequests {
   private WriteRequests() {}
 
@@ -72,17 +76,23 @@ public final class WriteRequests {
     }
   }
 
-  public record PriceCreate(String value, Float price, String unit) {
+  public record PriceCreate(String value, BigDecimal price, String unit) {
     public DtoPriceList dto() {
       return DtoPriceList.builder().value(value).price(required(price)).unit(unit).build();
     }
   }
 
-  public record PriceUpdate(String value, Float price, String unit) {
+  public record PriceUpdate(String value, BigDecimal price, String unit) {
     public DtoPriceList dto() {
       return DtoPriceList.builder().value(value).price(required(price)).unit(unit).build();
     }
   }
+
+  public record QuoteItem(
+      Product productName, BigDecimal quantity, String unit, BigDecimal unitPrice) {}
+
+  /** The rows on screen, and the total if the user typed one by hand. */
+  public record QuoteChange(List<QuoteItem> items, Integer kdvRate, BigDecimal total) {}
 
   public record MeasureCreate(
       Long jobId, Integer quantity, Integer en, Integer boy, String drawingData) {

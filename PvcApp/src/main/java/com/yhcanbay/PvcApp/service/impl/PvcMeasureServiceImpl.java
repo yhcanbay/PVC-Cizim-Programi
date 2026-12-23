@@ -1,362 +1,168 @@
 package com.yhcanbay.PvcApp.service.impl;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yhcanbay.PvcApp.adapter.PvcMeasureAdapter;
-import com.yhcanbay.PvcApp.dto.DtoCalculatingResult;
-import com.yhcanbay.PvcApp.dto.DtoJobQuote;
-import com.yhcanbay.PvcApp.dto.DtoPvcMeasure;
-import com.yhcanbay.PvcApp.dto.DtoQuoteItem;
-import com.yhcanbay.PvcApp.entity.Job;
+import com.yhcanbay.PvcApp.dto.*;
 import com.yhcanbay.PvcApp.entity.PriceList;
 import com.yhcanbay.PvcApp.entity.PvcMeasure;
+import com.yhcanbay.PvcApp.model.*;
 import com.yhcanbay.PvcApp.model.drawing.Frame;
 import com.yhcanbay.PvcApp.repository.PriceListRepository;
 import com.yhcanbay.PvcApp.repository.PvcMeasureRepository;
+import com.yhcanbay.PvcApp.security.*;
 import com.yhcanbay.PvcApp.service.IPvcMeasureService;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@org.springframework.transaction.annotation.Transactional
+@RequiredArgsConstructor
+@Transactional
 public class PvcMeasureServiceImpl implements IPvcMeasureService {
-  @Autowired private com.yhcanbay.PvcApp.security.CurrentUser current;
-  @Autowired private com.yhcanbay.PvcApp.security.Ownership ownership;
-  @Autowired private com.yhcanbay.PvcApp.security.DrawingValidator validator;
-
-  @Autowired private PvcMeasureRepository pvcMeasureRepository;
-
-  @Autowired private PriceListRepository priceListRepository;
-
+  private final PvcMeasureRepository measures;
+  private final PriceListRepository prices;
+  private final CurrentUser current;
+  private final Ownership ownership;
+  private final DrawingValidator validator;
   private final PvcMeasureAdapter adapter = PvcMeasureAdapter.getInstance();
 
-  @Override
-  public DtoPvcMeasure savePvcMeasure(DtoPvcMeasure dtoPvcMeasure) {
-    if (dtoPvcMeasure == null) {
-      throw new IllegalArgumentException("DtoPvcMeasure cannot be null");
-    }
-    validator.validate(dtoPvcMeasure);
-    PvcMeasure entity = adapter.createEntity(dtoPvcMeasure);
-    entity.setJob(ownership.job(dtoPvcMeasure.getJobId()));
+  private PvcMeasure owned(Long id) {
+    return measures
+        .findByMeasureIdAndJob_Customer_CompanyUser_CompanyUserId(id, current.id())
+        .orElseThrow(ApiException::missing);
+  }
 
-    PvcMeasure savedEntity = pvcMeasureRepository.save(entity);
-    return adapter.toDto(savedEntity);
+  private List<PvcMeasure> ofJob(Long jobId) {
+    return measures.findByJob_JobIdAndJob_Customer_CompanyUser_CompanyUserId(jobId, current.id());
+  }
+
+  @Override
+  public DtoPvcMeasure savePvcMeasure(DtoPvcMeasure dto) {
+    validator.validate(dto);
+    var entity = adapter.createEntity(dto);
+    entity.setJob(ownership.job(dto.getJobId()));
+    return adapter.toDto(measures.save(entity));
   }
 
   @Override
   public List<DtoPvcMeasure> getAllPvcMeasures() {
-    List<PvcMeasure> entities =
-        pvcMeasureRepository.findByJob_Customer_CompanyUser_CompanyUserId(current.id());
-    List<DtoPvcMeasure> dtos = new ArrayList<>();
-    for (PvcMeasure entity : entities) {
-      dtos.add(adapter.toDto(entity));
-    }
-    return dtos;
+    return measures.findByJob_Customer_CompanyUser_CompanyUserId(current.id()).stream()
+        .map(adapter::toDto)
+        .toList();
   }
 
   @Override
   public List<DtoPvcMeasure> getPvcMeasuresByJobId(Long jobId) {
     ownership.job(jobId);
-    if (jobId == null) {
-      throw new IllegalArgumentException();
-    }
-
-    List<PvcMeasure> measures =
-        pvcMeasureRepository.findByJob_JobIdAndJob_Customer_CompanyUser_CompanyUserId(
-            jobId, current.id());
-
-    if (measures == null) {
-      throw new IllegalArgumentException();
-    }
-
-    List<DtoPvcMeasure> dtos = new ArrayList<>();
-
-    for (PvcMeasure measure : measures) {
-      dtos.add(adapter.toDto(measure));
-    }
-
-    return dtos;
+    return ofJob(jobId).stream().map(adapter::toDto).toList();
   }
 
   @Override
   public void deletePvcMeasure(Long id) {
-    pvcMeasureRepository.delete(
-        pvcMeasureRepository
-            .findByMeasureIdAndJob_Customer_CompanyUser_CompanyUserId(id, current.id())
-            .orElseThrow(com.yhcanbay.PvcApp.security.ApiException::missing));
+    measures.delete(owned(id));
   }
 
   @Override
-  public DtoPvcMeasure updatePvcMeasure(Long id, DtoPvcMeasure dtoPvcMeasure) {
-    Optional<PvcMeasure> optional =
-        Optional.of(
-            pvcMeasureRepository
-                .findByMeasureIdAndJob_Customer_CompanyUser_CompanyUserId(id, current.id())
-                .orElseThrow(com.yhcanbay.PvcApp.security.ApiException::missing));
-    if (optional.isPresent()) {
-      PvcMeasure entity = optional.get();
-      validator.validate(dtoPvcMeasure);
-      if (dtoPvcMeasure.getJobId() != null
-          && !dtoPvcMeasure.getJobId().equals(entity.getJob().getJobId()))
-        throw com.yhcanbay.PvcApp.security.ApiException.invalid();
-      adapter.updateEntity(dtoPvcMeasure, entity);
-
-      if (dtoPvcMeasure.getJobId() != null) {
-        entity.setJob(ownership.job(dtoPvcMeasure.getJobId()));
-      }
-
-      PvcMeasure updatedEntity = pvcMeasureRepository.save(entity);
-      return adapter.toDto(updatedEntity);
-    }
-    return null;
+  public DtoPvcMeasure updatePvcMeasure(Long id, DtoPvcMeasure dto) {
+    var entity = owned(id);
+    validator.validate(dto);
+    if (dto.getJobId() != null && !dto.getJobId().equals(entity.getJob().getJobId()))
+      throw ApiException.invalid();
+    adapter.updateEntity(dto, entity);
+    return adapter.toDto(measures.save(entity));
   }
 
   @Override
-  public DtoCalculatingResult calculatePvcMeasure(Long id) {
-    Optional<PvcMeasure> optional =
-        Optional.of(
-            pvcMeasureRepository
-                .findByMeasureIdAndJob_Customer_CompanyUser_CompanyUserId(id, current.id())
-                .orElseThrow(com.yhcanbay.PvcApp.security.ApiException::missing));
+  public Map<Product, BigDecimal> calculatePvcMeasure(Long id) {
+    return materials(owned(id)).asMap();
+  }
 
-    if (optional.isEmpty()) {
-      throw new IllegalArgumentException("PvcMeasure not found with id: " + id);
-    }
-
-    PvcMeasure pvcMeasure = optional.get();
-    ObjectMapper objectMapper = new ObjectMapper();
-    String drawingJson = pvcMeasure.getDrawingData();
-    validator.validate(adapter.toDto(pvcMeasure));
-
+  private Materials materials(PvcMeasure measure) {
+    validator.validate(adapter.toDto(measure));
     try {
-      Frame frame = objectMapper.readValue(drawingJson, Frame.class);
-
-      DtoCalculatingResult result =
-          DtoCalculatingResult.builder()
-              // Color-based profile fields
-              .WIN60_BEYAZ(0f)
-              .WIN60_KAHVERENGI(0f)
-              .WIN60_ANTRASIT(0f)
-              .WIN70_BEYAZ(0f)
-              .WIN70_KAHVERENGI(0f)
-              .WIN70_ANTRASIT(0f)
-              .SURME_BEYAZ(0f)
-              .SURME_KAHVERENGI(0f)
-              .SURME_ANTRASIT(0f)
-              // Other fields
-              .CIFT_ACILIM_AKSESUARI(0f)
-              .KAPI_PROFILI_BEYAZ(0f)
-              .KAPI_PROFILI_KAHVERENGI(0f)
-              .KAPI_PROFILI_ANTRASIT(0f)
-              .KILITLI_KAPI_KILIDI(0f)
-              .BALKON_KILIDI(0f)
-              .WC_KILIDI(0f)
-              .IC_KAPI_KILIDI(0f)
-              .VASISTAS_AKSESUARI(0f)
-              .TEK_CAM(0f)
-              .CIFT_CAM(0f)
-              .TEK_ACILIM_ISPANYOLET(0f)
-              .ISI_CAM(0f)
-              .BUZLU_ISI_CAM(0f)
-              .BUZLU_TEK_CAM(0f)
-              .LAMBIRI(0f)
-              .MONTAJ_MALZEMESI(0f)
-              .SINERJI_CAM(0f)
-              .SIVA_TAMIRI(0f)
-              .BUZLU_CIFT_CAM(0f)
-              .MERMER(0f)
-              .NAKLIYE(0f)
-              // Context fields
-              .currentProfileType(null)
-              .currentProfileColor(null)
-              .build();
-
-      result = frame.hesapla(result);
-      return result;
-
+      return Frame.measure(measure.getDrawingData());
     } catch (JsonProcessingException e) {
-      throw com.yhcanbay.PvcApp.security.ApiException.invalid();
+      throw ApiException.invalid();
     }
   }
 
   @Override
-  public DtoJobQuote calculateJobQuote(Long jobId) {
-    Optional<Job> jobOptional = Optional.of(ownership.job(jobId));
-    if (jobOptional.isEmpty()) {
-      throw new IllegalArgumentException("Job not found with id: " + jobId);
-    }
+  public DtoJobQuote calculateJobQuote(
+      Long jobId, int kdvRate, BigDecimal marble, BigDecimal plaster) {
+    var job = ownership.job(jobId);
+    checkRate(kdvRate);
 
-    Job job = jobOptional.get();
-    List<PvcMeasure> measures =
-        pvcMeasureRepository.findByJob_JobIdAndJob_Customer_CompanyUser_CompanyUserId(
-            jobId, current.id());
+    var materials = new Materials();
+    for (var measure : ofJob(jobId)) materials.addAll(materials(measure), measure.getQuantity());
+    // One assembly kit per ten metres of profile, rounded to whole kits, and one delivery per job.
+    materials.add(
+        Product.MONTAJ_MALZEMESI,
+        materials.profileLength().movePointLeft(1).setScale(0, RoundingMode.HALF_UP));
+    materials.addPiece(Product.NAKLIYE);
+    addArea(materials, Product.MERMER, marble);
+    addArea(materials, Product.SIVA_TAMIRI, plaster);
 
-    Map<String, Float> totalQuantities = new HashMap<>();
+    var priceList =
+        prices.findByCompanyUser_CompanyUserId(current.id()).stream()
+            .collect(Collectors.toMap(PriceList::getValue, Function.identity()));
+    var rows =
+        materials.asMap().entrySet().stream()
+            .map(entry -> row(entry.getKey(), entry.getValue(), priceList))
+            .toList();
+    var customer = job.getCustomer();
+    return new DtoJobQuote(
+        jobId,
+        job.getJobName(),
+        customer.getFirstName() + " " + customer.getLastName(),
+        LocalDate.now(),
+        QuotePricing.KDV_RATES,
+        QuotePricing.of(rows, kdvRate));
+  }
 
-    for (PvcMeasure measure : measures) {
-      DtoCalculatingResult result = calculatePvcMeasure(measure.getMeasureId());
+  private void addArea(Materials materials, Product product, BigDecimal area) {
+    if (area == null) return;
+    InputChecks.money(area);
+    materials.add(product, area);
+  }
 
-      // Get the quantity multiplier for this measure
-      int quantity = measure.getQuantity();
+  /** A product missing from the price list stays on the quote at 0, where the user is warned. */
+  private QuotePricing.Row row(
+      Product product, BigDecimal quantity, Map<String, PriceList> priceList) {
+    var entry = priceList.get(product.name());
+    return entry == null
+        ? new QuotePricing.Row(product, quantity, product.unit, BigDecimal.ZERO)
+        : new QuotePricing.Row(product, quantity, entry.getUnit(), entry.getPrice());
+  }
 
-      // Color-based profiles - multiply by quantity
-      totalQuantities.merge("WIN60_BEYAZ", result.getWIN60_BEYAZ() * quantity, Float::sum);
-      totalQuantities.merge(
-          "WIN60_KAHVERENGI", result.getWIN60_KAHVERENGI() * quantity, Float::sum);
-      totalQuantities.merge("WIN60_ANTRASIT", result.getWIN60_ANTRASIT() * quantity, Float::sum);
-      totalQuantities.merge("WIN70_BEYAZ", result.getWIN70_BEYAZ() * quantity, Float::sum);
-      totalQuantities.merge(
-          "WIN70_KAHVERENGI", result.getWIN70_KAHVERENGI() * quantity, Float::sum);
-      totalQuantities.merge("WIN70_ANTRASIT", result.getWIN70_ANTRASIT() * quantity, Float::sum);
-      totalQuantities.merge("SURME_BEYAZ", result.getSURME_BEYAZ() * quantity, Float::sum);
-      totalQuantities.merge(
-          "SURME_KAHVERENGI", result.getSURME_KAHVERENGI() * quantity, Float::sum);
-      totalQuantities.merge("SURME_ANTRASIT", result.getSURME_ANTRASIT() * quantity, Float::sum);
-      totalQuantities.merge(
-          "CIFT_ACILIM_AKSESUARI", result.getCIFT_ACILIM_AKSESUARI() * quantity, Float::sum);
-      totalQuantities.merge(
-          "KAPI_PROFILI_BEYAZ", result.getKAPI_PROFILI_BEYAZ() * quantity, Float::sum);
-      totalQuantities.merge(
-          "KAPI_PROFILI_KAHVERENGI", result.getKAPI_PROFILI_KAHVERENGI() * quantity, Float::sum);
-      totalQuantities.merge(
-          "KAPI_PROFILI_ANTRASIT", result.getKAPI_PROFILI_ANTRASIT() * quantity, Float::sum);
-      totalQuantities.merge(
-          "KILITLI_KAPI_KILIDI", result.getKILITLI_KAPI_KILIDI() * quantity, Float::sum);
-      totalQuantities.merge("BALKON_KILIDI", result.getBALKON_KILIDI() * quantity, Float::sum);
-      totalQuantities.merge("WC_KILIDI", result.getWC_KILIDI() * quantity, Float::sum);
-      totalQuantities.merge("IC_KAPI_KILIDI", result.getIC_KAPI_KILIDI() * quantity, Float::sum);
-      totalQuantities.merge(
-          "VASISTAS_AKSESUARI", result.getVASISTAS_AKSESUARI() * quantity, Float::sum);
-      totalQuantities.merge("TEK_CAM", result.getTEK_CAM() * quantity, Float::sum);
-      totalQuantities.merge("CIFT_CAM", result.getCIFT_CAM() * quantity, Float::sum);
-      totalQuantities.merge(
-          "TEK_ACILIM_ISPANYOLET", result.getTEK_ACILIM_ISPANYOLET() * quantity, Float::sum);
-      totalQuantities.merge("ISI_CAM", result.getISI_CAM() * quantity, Float::sum);
-      totalQuantities.merge("BUZLU_ISI_CAM", result.getBUZLU_ISI_CAM() * quantity, Float::sum);
-      totalQuantities.merge("BUZLU_TEK_CAM", result.getBUZLU_TEK_CAM() * quantity, Float::sum);
-      totalQuantities.merge("LAMBIRI", result.getLAMBIRI() * quantity, Float::sum);
-      totalQuantities.merge(
-          "MONTAJ_MALZEMESI", result.getMONTAJ_MALZEMESI() * quantity, Float::sum);
-      totalQuantities.merge("SINERJI", result.getSINERJI_CAM() * quantity, Float::sum);
-      totalQuantities.merge("SIVA_TAMIRI", result.getSIVA_TAMIRI() * quantity, Float::sum);
-      totalQuantities.merge("BUZLU_CIFT_CAM", result.getBUZLU_CIFT_CAM() * quantity, Float::sum);
-      totalQuantities.merge("MERMER", result.getMERMER() * quantity, Float::sum);
-      totalQuantities.merge("NAKLIYE", result.getNAKLIYE() * quantity, Float::sum);
-    }
+  @Override
+  public QuotePricing priceQuote(WriteRequests.QuoteChange change) {
+    checkRate(change.kdvRate());
+    if (change.items() == null || change.items().size() > Product.values().length)
+      throw ApiException.invalid();
+    var rows =
+        change.items().stream()
+            .map(
+                item -> {
+                  if (item == null || item.productName() == null) throw ApiException.invalid();
+                  InputChecks.money(item.quantity());
+                  InputChecks.price(item.unitPrice());
+                  InputChecks.text(item.unit(), 20, false);
+                  return new QuotePricing.Row(
+                      item.productName(), item.quantity(), item.unit(), item.unitPrice());
+                })
+            .toList();
+    if (change.total() == null) return QuotePricing.of(rows, change.kdvRate());
+    InputChecks.price(change.total());
+    return QuotePricing.withTotal(rows, change.kdvRate(), change.total());
+  }
 
-    // Calculate total profile length (kasa, kanat, kayit profiles)
-    float totalProfileLength = 0f;
-    totalProfileLength += totalQuantities.getOrDefault("WIN60_BEYAZ", 0f);
-    totalProfileLength += totalQuantities.getOrDefault("WIN60_KAHVERENGI", 0f);
-    totalProfileLength += totalQuantities.getOrDefault("WIN60_ANTRASIT", 0f);
-    totalProfileLength += totalQuantities.getOrDefault("WIN70_BEYAZ", 0f);
-    totalProfileLength += totalQuantities.getOrDefault("WIN70_KAHVERENGI", 0f);
-    totalProfileLength += totalQuantities.getOrDefault("WIN70_ANTRASIT", 0f);
-    totalProfileLength += totalQuantities.getOrDefault("SURME_BEYAZ", 0f);
-    totalProfileLength += totalQuantities.getOrDefault("SURME_KAHVERENGI", 0f);
-    totalProfileLength += totalQuantities.getOrDefault("SURME_ANTRASIT", 0f);
-    totalProfileLength += totalQuantities.getOrDefault("KAPI_PROFILI_BEYAZ", 0f);
-    totalProfileLength += totalQuantities.getOrDefault("KAPI_PROFILI_KAHVERENGI", 0f);
-    totalProfileLength += totalQuantities.getOrDefault("KAPI_PROFILI_ANTRASIT", 0f);
-
-    // Montaj malzemesi is 1/10th of total profile length, rounded to whole number
-    float montajMalzemesiQuantity = Math.round(totalProfileLength / 10f);
-    totalQuantities.put("MONTAJ_MALZEMESI", montajMalzemesiQuantity);
-
-    // Nakliye remains fixed at 1
-    totalQuantities.put("NAKLIYE", 1f);
-
-    List<PriceList> priceList = priceListRepository.findByCompanyUser_CompanyUserId(current.id());
-    Map<String, PriceList> priceMap =
-        priceList.stream().collect(Collectors.toMap(PriceList::getValue, p -> p));
-
-    List<DtoQuoteItem> items = new ArrayList<>();
-    // No price calculation on backend anymore, subtotal is 0
-    float subtotal = 0f;
-
-    // Defined order for the quote items
-    List<String> orderedKeys =
-        java.util.Arrays.asList(
-            // Color-based Profiles
-            "WIN70_BEYAZ",
-            "WIN70_KAHVERENGI",
-            "WIN70_ANTRASIT",
-            "WIN60_BEYAZ",
-            "WIN60_KAHVERENGI",
-            "WIN60_ANTRASIT",
-            "SURME_BEYAZ",
-            "SURME_KAHVERENGI",
-            "SURME_ANTRASIT",
-            "KAPI_PROFILI_BEYAZ",
-            "KAPI_PROFILI_KAHVERENGI",
-            "KAPI_PROFILI_ANTRASIT",
-            // Accessories
-            "TEK_ACILIM_ISPANYOLET",
-            "CIFT_ACILIM_AKSESUARI",
-            "VASISTAS_AKSESUARI",
-            "KILITLI_KAPI_KILIDI",
-            "WC_KILIDI",
-            "BALKON_KILIDI",
-            "IC_KAPI_KILIDI",
-            // Glasses
-            "ISI_CAM",
-            "SINERJI",
-            "CIFT_CAM",
-            "TEK_CAM",
-            "BUZLU_ISI_CAM",
-            "BUZLU_CIFT_CAM",
-            "BUZLU_TEK_CAM",
-            "LAMBIRI",
-            // Services/Other
-            "MONTAJ_MALZEMESI",
-            "NAKLIYE",
-            "SIVA_TAMIRI",
-            "MERMER");
-
-    for (String productKey : orderedKeys) {
-      Float quantity = totalQuantities.get(productKey);
-      if (quantity != null && quantity > 0) {
-        PriceList price = priceMap.get(productKey);
-        String unit = (price != null) ? price.getUnit() : "adet"; // Default unit if not found
-
-        // Backend only sends quantity and unit. Prices are handled by frontend.
-        items.add(
-            DtoQuoteItem.builder()
-                .productName(productKey)
-                .quantity(quantity)
-                .unit(unit)
-                .unitPrice(0f)
-                .totalPrice(0f)
-                .build());
-      }
-    }
-
-    float kdvRate = 20f;
-    float kdvAmount = 0f;
-    float total = 0f;
-
-    String customerName =
-        job.getCustomer() != null
-            ? job.getCustomer().getFirstName() + " " + job.getCustomer().getLastName()
-            : "Müşteri Bilgisi Yok";
-
-    return DtoJobQuote.builder()
-        .jobId(jobId)
-        .jobName(job.getJobName())
-        .customerName(customerName)
-        .items(items)
-        .subtotal(subtotal)
-        .kdvRate(kdvRate)
-        .kdvAmount(kdvAmount)
-        .total(total)
-        .quoteDate(LocalDate.now().toString())
-        .build();
+  private void checkRate(Integer kdvRate) {
+    if (kdvRate == null || !QuotePricing.KDV_RATES.contains(kdvRate)) throw ApiException.invalid();
   }
 }

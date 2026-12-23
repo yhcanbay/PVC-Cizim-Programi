@@ -2,75 +2,40 @@ package com.yhcanbay.PvcApp.model.drawing;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.yhcanbay.PvcApp.dto.DtoCalculatingResult;
-import lombok.Builder;
-import lombok.Data;
-import lombok.extern.jackson.Jacksonized;
+import com.yhcanbay.PvcApp.model.Materials;
+import com.yhcanbay.PvcApp.model.Product;
+import java.util.Map;
+import java.util.Set;
 
-@Data
-@Builder
-@Jacksonized
+/** Glass or panelling. The area is the outer size on purpose; no profile width is deducted. */
 @JsonIgnoreProperties(ignoreUnknown = true)
-public class Filling implements IObject {
+public record Filling(
+    @JsonProperty("genislik") int width,
+    @JsonProperty("yukseklik") int height,
+    @JsonProperty("dolguTipi") String type)
+    implements DrawingPart {
 
-  @JsonProperty("tip")
-  private String type;
+  /** Filling names in drawings, including those of early versions, and what they are sold as. */
+  public static final Map<String, Product> PRICED =
+      Map.ofEntries(
+          Map.entry("TEK_CAM", Product.TEK_CAM),
+          Map.entry("CIFT_CAM", Product.CIFT_CAM),
+          Map.entry("ISICAM", Product.ISI_CAM),
+          Map.entry("ISI_CAM", Product.ISI_CAM),
+          Map.entry("SINERJI_ISICAM", Product.SINERJI),
+          Map.entry("SINERJI", Product.SINERJI),
+          Map.entry("BUZLU_ISICAM", Product.BUZLU_ISI_CAM),
+          Map.entry("BUZLU_ISI_CAM", Product.BUZLU_ISI_CAM),
+          Map.entry("BUZLU_TEK_CAM", Product.BUZLU_TEK_CAM),
+          Map.entry("BUZLU_CIFT_CAM", Product.BUZLU_CIFT_CAM),
+          Map.entry("LAMBIRI", Product.LAMBIRI));
 
-  @JsonProperty("dolguTipi")
-  private String fillingType;
-
-  @JsonProperty("genislik")
-  private int width;
-
-  @JsonProperty("yukseklik")
-  private int height;
+  /** Empty areas, and glass of unknown type in early drawings, stay out of the quote. */
+  public static final Set<String> UNPRICED = Set.of("BOS", "CAM");
 
   @Override
-  public DtoCalculatingResult hesapla(DtoCalculatingResult dtoCalculatingResult) {
-    // Calculate glass area in m²: (1500mm × 1200mm) / 1,000,000 = 1.8 m²
-    float glassArea = (width * height) / 1_000_000f;
-
-    if (fillingType != null && !fillingType.isEmpty()) {
-      switch (fillingType) {
-        case "TEK_CAM":
-          dtoCalculatingResult.setTEK_CAM(dtoCalculatingResult.getTEK_CAM() + glassArea);
-          break;
-        case "CIFT_CAM":
-          dtoCalculatingResult.setCIFT_CAM(dtoCalculatingResult.getCIFT_CAM() + glassArea);
-          break;
-        case "ISI_CAM":
-        case "ISICAM":
-          dtoCalculatingResult.setISI_CAM(dtoCalculatingResult.getISI_CAM() + glassArea);
-          break;
-        case "BUZLU_ISI_CAM":
-        case "BUZLU_ISICAM":
-          dtoCalculatingResult.setBUZLU_ISI_CAM(
-              dtoCalculatingResult.getBUZLU_ISI_CAM() + glassArea);
-          break;
-        case "BUZLU_TEK_CAM":
-          dtoCalculatingResult.setBUZLU_TEK_CAM(
-              dtoCalculatingResult.getBUZLU_TEK_CAM() + glassArea);
-          break;
-        case "BUZLU_CIFT_CAM":
-          dtoCalculatingResult.setBUZLU_CIFT_CAM(
-              dtoCalculatingResult.getBUZLU_CIFT_CAM() + glassArea);
-          break;
-        case "SINERJI_ISICAM":
-        case "SINERJI":
-          dtoCalculatingResult.setSINERJI_CAM(dtoCalculatingResult.getSINERJI_CAM() + glassArea);
-          break;
-        case "LAMBIRI":
-          dtoCalculatingResult.setLAMBIRI(dtoCalculatingResult.getLAMBIRI() + glassArea);
-          break;
-        case "CAM": // Legacy unspecified glass: preserve the historical unpriced behavior.
-        case "BOS":
-          break;
-        default:
-          // Unknown glass type, ignore
-          break;
-      }
-    }
-
-    return dtoCalculatingResult;
+  public void measure(Materials materials, Profile profile) {
+    var product = PRICED.get(type);
+    if (product != null) materials.addArea(product, width, height);
   }
 }

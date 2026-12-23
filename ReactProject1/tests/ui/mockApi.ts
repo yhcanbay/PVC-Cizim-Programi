@@ -12,15 +12,25 @@ export const drawing = {
     },
 };
 
-const prices = [['WIN70_BEYAZ', 244, 'mtul'], ['ISI_CAM', 234, 'm2'], ['NAKLIYE', 1000, 'adet']]
-    .map(([value, price, unit]) => ({ value, price, unit }));
+const round = (amount: number) => Math.round((amount + Number.EPSILON) * 100) / 100;
+
+/** The rules of the backend's QuotePricing, which has its own tests. */
+function price(rows: { quantity: number; unitPrice: number }[], kdvRate: number, typedTotal: number | null = null) {
+    const items = rows.map(row => ({ ...row, totalPrice: round(row.quantity * row.unitPrice) }));
+    const subtotal = typedTotal === null
+        ? round(items.reduce((sum, item) => sum + item.totalPrice, 0))
+        : round(typedTotal / (1 + kdvRate / 100));
+    const kdvAmount = typedTotal === null ? round(subtotal * kdvRate / 100) : round(typedTotal - subtotal);
+    return { items, subtotal, kdvRate, kdvAmount, total: round(subtotal + kdvAmount) };
+}
 
 interface MockOptions {
     measuresFail?: boolean;
+    pricingFails?: boolean;
 }
 
 /** Simulates the backend for one signed-in firm with one job and one measure of 4 units. */
-export async function mockApi(page: Page, { measuresFail = false }: MockOptions = {}) {
+export async function mockApi(page: Page, { measuresFail = false, pricingFails = false }: MockOptions = {}) {
     const measure = { measureId: 11, jobId: 5, quantity: 4, en: 1500, boy: 1200, drawingData: JSON.stringify(drawing) };
     const calls: string[] = [];
     const updates: { quantity: number; en: number; boy: number; drawingData: string }[] = [];
@@ -40,7 +50,8 @@ export async function mockApi(page: Page, { measuresFail = false }: MockOptions 
 
     await page.route('**/api/**', async route => {
         const request = route.request();
-        const path = new URL(request.url()).pathname.replace('/api', '');
+        const { pathname, searchParams } = new URL(request.url());
+        const path = pathname.replace('/api', '');
         const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
         calls.push(`${request.method()} ${path}`);
 
@@ -48,7 +59,6 @@ export async function mockApi(page: Page, { measuresFail = false }: MockOptions 
         if (path === '/refresh') return json({ userId: 2, username: 'demo', role: 'COMPANY_USER', mustChangePassword: false, accessToken: 'test', expiresAt: new Date(Date.now() + 900_000).toISOString() });
         if (path.startsWith('/customer/getById')) return json({ customerId: 1, firstName: 'Ayşe', lastName: 'Örnek', phoneNumber: '0' });
         if (path.startsWith('/job/getById')) return json({ jobId: 5, jobName: 'Mutfak', jobAddress: 'Adres', stateName: 'TEKLIF_VERILDI', customerId: 1 });
-        if (path === '/priceList/getAll') return json(prices);
         if (path.startsWith('/measure/getByJobId')) return measuresFail ? json({}, 500) : json([measure]);
         if (path === '/measure/update/11') {
             const body = request.postDataJSON() as typeof updates[number];
@@ -57,11 +67,21 @@ export async function mockApi(page: Page, { measuresFail = false }: MockOptions 
             return json(measure);
         }
         if (path.startsWith('/rest/pvc-measure/calculate-job')) {
-            const item = (productName: string, quantity: number, unit: string) => ({ productName, quantity, unit, unitPrice: 0, totalPrice: 0 });
+            const item = (productName: string, quantity: number, unit: string, unitPrice: number) => ({ productName, quantity, unit, unitPrice });
+            const marble = Number(searchParams.get('marble'));
             return json({
-                jobId: 5, jobName: 'Mutfak', customerName: 'Ayşe Örnek', quoteDate: '2026-12-23', kdvRate: 20, subtotal: 0, kdvAmount: 0, total: 0,
-                items: [item('WIN70_BEYAZ', 10 * measure.quantity, 'mtul'), item('ISI_CAM', 5.4, 'm2'), item('BALKON_KILIDI', 2, 'adet'), item('NAKLIYE', 1, 'adet')],
+                jobId: 5, jobName: 'Mutfak', customerName: 'Ayşe Örnek', quoteDate: '2026-12-23', kdvRates: [0, 1, 10, 20],
+                pricing: price([
+                    item('WIN70_BEYAZ', 10 * measure.quantity, 'mtul', 244), item('ISI_CAM', 5.4, 'm2', 234),
+                    item('BALKON_KILIDI', 2, 'adet', 0), item('NAKLIYE', 1, 'adet', 1000),
+                    ...(marble ? [item('MERMER', marble, 'm2', 100)] : []),
+                ], Number(searchParams.get('kdvRate') ?? 20)),
             });
+        }
+        if (path === '/rest/pvc-measure/price-quote') {
+            if (pricingFails) return json({}, 500);
+            const { items, kdvRate, total } = request.postDataJSON() as { items: Parameters<typeof price>[0]; kdvRate: number; total: number | null };
+            return json(price(items, kdvRate, total));
         }
         return json(request.method() === 'GET' ? [] : {});
     });

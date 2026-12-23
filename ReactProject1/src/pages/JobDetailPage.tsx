@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { JobService, MeasureService, PriceListService, CompanyInformationService } from '../services/api';
-import { DtoJob, DtoMeasure, DtoJobQuote } from '../types';
-import { QuoteDocument } from '../components/QuoteDocument';
-import { roundMoney, totalsFromSubtotal } from '../utils/money';
+import { JobService, MeasureService, CompanyInformationService } from '../services/api';
+import { DtoJob, DtoPvcMeasure } from '../types';
+import { QuoteDocument } from '../components/quote/QuoteDocument';
+import { useToast } from '../components/ui/Toast';
+import { useQuote } from '../hooks/useQuote';
 
 export function JobDetailPage() {
     const { id } = useParams();
     const navigate = useNavigate();
+    const toast = useToast();
     const [job, setJob] = useState<DtoJob | null>(null);
-    const [measures, setMeasures] = useState<DtoMeasure[]>([]);
+    const [measures, setMeasures] = useState<DtoPvcMeasure[]>([]);
     const [loading, setLoading] = useState(true);
     const [showQuoteModal, setShowQuoteModal] = useState(false);
     const [includeDrawings, setIncludeDrawings] = useState(false);
@@ -17,10 +19,10 @@ export function JobDetailPage() {
     const [includeSivaTamiri, setIncludeSivaTamiri] = useState(false);
     const [mermerQuantity, setMermerQuantity] = useState<number>(0);
     const [sivaTamiriQuantity, setSivaTamiriQuantity] = useState<number>(0);
-    const [quote, setQuote] = useState<DtoJobQuote | null>(null);
+    const { quote, prepare, ...quoteEditing } = useQuote(Number(id));
+    const [quotedMeasures, setQuotedMeasures] = useState<DtoPvcMeasure[] | null>(null);
     const [quoteOutdated, setQuoteOutdated] = useState(false);
     const [loadingQuote, setLoadingQuote] = useState(false);
-    const [priceList, setPriceList] = useState<any[]>([]);
     const [measureQuantities, setMeasureQuantities] = useState<Record<number, number>>({});
     const [hasQuantityChanges, setHasQuantityChanges] = useState(false);
     const [companyInfo, setCompanyInfo] = useState<any>(null);
@@ -39,9 +41,6 @@ export function JobDetailPage() {
 
             const measureResponse = await MeasureService.getByJobId(jobId);
             setMeasures(measureResponse.data);
-
-            const priceResponse = await PriceListService.getAll();
-            setPriceList(priceResponse.data);
 
             const companyResponse = await CompanyInformationService.getAll();
             if (companyResponse.data && companyResponse.data.length > 0) {
@@ -72,7 +71,7 @@ export function JobDetailPage() {
                 if (job) loadData(job.jobId);
             } catch (error) {
                 console.error("Error deleting measure:");
-                alert("Ölçü silinirken hata oluştu.");
+                toast.error("Ölçü silinirken hata oluştu.");
             }
         }
     };
@@ -92,19 +91,19 @@ export function JobDetailPage() {
         for (const measure of changed) {
             await MeasureService.update(measure.measureId, { ...measure, quantity: measureQuantities[measure.measureId] });
         }
-        if (changed.length > 0) {
-            setMeasures(measures.map(m => ({ ...m, quantity: measureQuantities[m.measureId] ?? m.quantity })));
-        }
+        const saved = measures.map(m => ({ ...m, quantity: measureQuantities[m.measureId] ?? m.quantity }));
+        if (changed.length > 0) setMeasures(saved);
         setHasQuantityChanges(false);
+        return saved;
     };
 
     const handleSaveQuantities = async () => {
         try {
             await saveChangedQuantities();
-            alert("Adet değişiklikleri kaydedildi!");
+            toast.success("Adet değişiklikleri kaydedildi!");
         } catch (error) {
             console.error("Error saving quantities:");
-            alert("Adet kaydedilirken hata oluştu.");
+            toast.error("Adet kaydedilirken hata oluştu.");
         }
     };
 
@@ -116,7 +115,7 @@ export function JobDetailPage() {
             if (job) loadData(job.jobId);
         } catch (error) {
             console.error("Error toggling state:");
-            alert("Durum değiştirilirken hata oluştu.");
+            toast.error("Durum değiştirilirken hata oluştu.");
         }
     };
 
@@ -126,77 +125,17 @@ export function JobDetailPage() {
         setLoadingQuote(true);
         try {
             // The server calculates from saved quantities, so save what is on screen first
-            await saveChangedQuantities();
-            const response = await MeasureService.calculateJobQuote(job.jobId);
-            const generatedQuote: DtoJobQuote = { ...response.data };
-
-            // Map prices from priceList to the items (Backend returns quantities, Frontend applies prices)
-            const items = generatedQuote.items.map(item => {
-                const priceObj = priceList.find(p => p.value === item.productName);
-                const unitPrice = priceObj ? priceObj.price : 0;
-                return {
-                    ...item,
-                    unitPrice: unitPrice,
-                    totalPrice: roundMoney(item.quantity * unitPrice)
-                };
+            const saved = await saveChangedQuantities();
+            await prepare({
+                marble: includeMermer && mermerQuantity > 0 ? mermerQuantity : undefined,
+                plaster: includeSivaTamiri && sivaTamiriQuantity > 0 ? sivaTamiriQuantity : undefined,
             });
-
-            // Handle Mermer Injection
-            if (includeMermer && mermerQuantity > 0) {
-                const mermerPriceObj = priceList.find(p => p.value === 'MERMER');
-                const mermerUnitPrice = mermerPriceObj ? mermerPriceObj.price : 0;
-
-                const existingIndex = items.findIndex(i => i.productName === 'MERMER');
-                if (existingIndex >= 0) {
-                    const item = { ...items[existingIndex] };
-                    item.quantity += mermerQuantity;
-                    item.unitPrice = mermerUnitPrice; // Update price just in case
-                    item.totalPrice = roundMoney(item.quantity * item.unitPrice);
-                    items[existingIndex] = item;
-                } else {
-                    items.push({
-                        productName: 'MERMER',
-                        quantity: mermerQuantity,
-                        unit: 'm²',
-                        unitPrice: mermerUnitPrice,
-                        totalPrice: roundMoney(mermerQuantity * mermerUnitPrice)
-                    });
-                }
-            }
-
-            // Handle Sıva Tamiri Injection
-            if (includeSivaTamiri && sivaTamiriQuantity > 0) {
-                const sivaPriceObj = priceList.find(p => p.value === 'SIVA_TAMIRI');
-                const sivaUnitPrice = sivaPriceObj ? sivaPriceObj.price : 0;
-
-                const existingIndex = items.findIndex(i => i.productName === 'SIVA_TAMIRI');
-                if (existingIndex >= 0) {
-                    const item = { ...items[existingIndex] };
-                    item.quantity += sivaTamiriQuantity;
-                    item.unitPrice = sivaUnitPrice; // Update price just in case
-                    item.totalPrice = roundMoney(item.quantity * item.unitPrice);
-                    items[existingIndex] = item;
-                } else {
-                    items.push({
-                        productName: 'SIVA_TAMIRI',
-                        quantity: sivaTamiriQuantity,
-                        unit: 'm²',
-                        unitPrice: sivaUnitPrice,
-                        totalPrice: roundMoney(sivaTamiriQuantity * sivaUnitPrice)
-                    });
-                }
-            }
-
-            // Recalculate Totals
-            generatedQuote.items = items;
-            Object.assign(generatedQuote, totalsFromSubtotal(items.reduce((sum, i) => sum + i.totalPrice, 0), generatedQuote.kdvRate));
-
-            setQuote(generatedQuote);
+            setQuotedMeasures(includeDrawings ? saved : null);
             setQuoteOutdated(false);
             setShowQuoteModal(false);
         } catch (error) {
             console.error("Error generating quote:");
-            alert("Fiyat teklifi oluşturulurken hata oluştu!");
+            toast.error("Fiyat teklifi oluşturulurken hata oluştu!");
         } finally {
             setLoadingQuote(false);
         }
@@ -712,7 +651,7 @@ export function JobDetailPage() {
                                 <strong>Bu teklif güncel değil.</strong> Hazırlandıktan sonra ölçü veya adet değişti. Güncel tutar için tekrar "Fiyat Hazırla"ya basın.
                             </div>
                         )}
-                        <QuoteDocument quote={quote} includeDrawings={includeDrawings} companyInfo={companyInfo} />
+                        <QuoteDocument quote={quote} measures={quotedMeasures} companyInfo={companyInfo} {...quoteEditing} />
                     </div>
                 )
             }

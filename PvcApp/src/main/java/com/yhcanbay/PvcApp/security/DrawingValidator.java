@@ -3,8 +3,11 @@ package com.yhcanbay.PvcApp.security;
 import com.fasterxml.jackson.core.*;
 import com.fasterxml.jackson.databind.*;
 import com.yhcanbay.PvcApp.dto.DtoPvcMeasure;
+import com.yhcanbay.PvcApp.model.drawing.*;
+import com.yhcanbay.PvcApp.model.drawing.enums.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -44,6 +47,10 @@ public class DrawingValidator {
     if (!values.contains(n.path(field).asText())) throw ApiException.invalid();
   }
 
+  private Set<String> names(Enum<?>[] values) {
+    return Arrays.stream(values).map(Enum::name).collect(Collectors.toSet());
+  }
+
   private void node(JsonNode n, int depth, int[] count, Set<String> ids) {
     if (!n.isObject() || depth > 32 || ++count[0] > 1024) throw ApiException.invalid();
     for (String field : List.of("genislik", "yukseklik")) {
@@ -56,15 +63,15 @@ public class DrawingValidator {
     switch (n.path("tip").asText()) {
       case "KASA" -> {
         if (depth != 0) throw ApiException.invalid();
-        option(n, "profilSerisi", Set.of("WINAS_60", "WINAS_70", "SURME_SERISI"));
+        option(n, "profilSerisi", Profile.SERIES.keySet());
         // Older saved drawings omit this display field; the editor already defaults it to L_KASA.
         if (n.hasNonNull("profilTipi"))
           option(n, "profilTipi", Set.of("L_KASA", "ORTA_KASA", "PERVAZLI_KASA"));
-        option(n, "profilRengi", Set.of("BEYAZ", "KAHVERENGI", "ANTRASIT"));
+        option(n, "profilRengi", Profile.COLOURS);
         node(n.path("icerik"), depth + 1, count, ids);
       }
       case "KAYIT" -> {
-        option(n, "yon", Set.of("YATAY", "DIKEY"));
+        option(n, "yon", names(Direction.values()));
         double ratio = n.path("oran").asDouble(-1);
         if (!n.path("oran").isNumber() || !Double.isFinite(ratio) || ratio <= 0 || ratio >= 1)
           throw ApiException.invalid();
@@ -79,47 +86,20 @@ public class DrawingValidator {
         node(n.path("parca2"), depth + 1, count, ids);
       }
       case "KANAT" -> {
-        option(n, "kanatTipi", Set.of("PENCERE", "KAPI"));
+        option(n, "kanatTipi", names(SashType.values()));
         if (n.path("kanatTipi").asText().equals("PENCERE"))
+          option(n, "pencereAcilimTipi", names(WindowOpeningType.values()));
+        else
           option(
               n,
-              "pencereAcilimTipi",
-              Set.of("SAGA_TEK", "SOLA_TEK", "SAGA_CIFT", "SOLA_CIFT", "VASISTAS"));
-        else {
-          String field = n.has("kapiTipi") ? "kapiTipi" : "kapiAcilimTipi";
-          option(
-              n,
-              field,
-              Set.of(
-                  "BALKON_SAGA",
-                  "BALKON_SOLA",
-                  "KILITLI_SAGA",
-                  "KILITLI_SOLA",
-                  "IC_SAGA",
-                  "IC_SOLA",
-                  "WC_SAGA",
-                  "WC_SOLA"));
-        }
+              n.has("kapiTipi") ? "kapiTipi" : "kapiAcilimTipi",
+              names(DoorOpeningType.values()));
         node(n.path("icerik"), depth + 1, count, ids);
       }
-      case "DOLGU" ->
-          option(
-              n,
-              "dolguTipi",
-              Set.of(
-                  "TEK_CAM",
-                  "CIFT_CAM",
-                  "ISICAM",
-                  "ISI_CAM",
-                  "SINERJI_ISICAM",
-                  "SINERJI",
-                  "BUZLU_ISICAM",
-                  "BUZLU_ISI_CAM",
-                  "BUZLU_TEK_CAM",
-                  "BUZLU_CIFT_CAM",
-                  "LAMBIRI",
-                  "CAM",
-                  "BOS"));
+      case "DOLGU" -> {
+        if (!Filling.UNPRICED.contains(n.path("dolguTipi").asText()))
+          option(n, "dolguTipi", Filling.PRICED.keySet());
+      }
       default -> throw ApiException.invalid();
     }
   }

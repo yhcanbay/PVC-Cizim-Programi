@@ -1,8 +1,12 @@
 package com.yhcanbay.PvcApp.controller.impl;
 
 import com.yhcanbay.PvcApp.dto.*;
+import com.yhcanbay.PvcApp.model.Product;
+import com.yhcanbay.PvcApp.model.QuotePricing;
 import com.yhcanbay.PvcApp.service.IPvcMeasureService;
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -38,12 +42,21 @@ public class PvcMeasureControllerImpl {
   }
 
   @GetMapping("/calculate/{id}")
-  public DtoCalculatingResult get2(@PathVariable Long id) {
+  public Map<Product, BigDecimal> get2(@PathVariable Long id) {
     return service.calculatePvcMeasure(id);
   }
 
   @GetMapping("/calculate-job/{jobId}")
-  public DtoJobQuote get3(@PathVariable Long jobId) {
-    return service.calculateJobQuote(jobId);
+  public DtoJobQuote get3(
+      @PathVariable Long jobId,
+      @RequestParam(defaultValue = "20") int kdvRate,
+      @RequestParam(required = false) BigDecimal marble,
+      @RequestParam(required = false) BigDecimal plaster) {
+    return service.calculateJobQuote(jobId, kdvRate, marble, plaster);
+  }
+
+  @PostMapping("/price-quote")
+  public QuotePricing priceQuote(@RequestBody WriteRequests.QuoteChange change) {
+    return service.priceQuote(change);
   }
 }

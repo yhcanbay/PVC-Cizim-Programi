@@ -14,11 +14,14 @@ public final class InputChecks {
   public static void money(BigDecimal value) {
     if (value == null
         || value.signum() < 0
-        || value.precision() - value.scale() > 12
+        // Subtracting as long: 1e2147483647 would overflow int and pass.
+        || (long) value.precision() - value.scale() > 12
         || value.scale() > 8) throw ApiException.invalid();
   }
 
-  public static void price(float value) {
-    if (!Float.isFinite(value) || value < 0 || value > 999999999999f) throw ApiException.invalid();
+  /** An amount in whole kuruş. */
+  public static void price(BigDecimal value) {
+    money(value);
+    if (value.stripTrailingZeros().scale() > 2) throw ApiException.invalid();
   }
 }

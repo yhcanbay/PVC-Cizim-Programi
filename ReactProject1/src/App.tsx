@@ -11,6 +11,7 @@ import { FinanceManagementPage } from './pages/FinanceManagementPage';
 
 import { ThemeProvider } from './context/ThemeContext';
 import { ThemeToggle } from './components/ThemeToggle';
+import { ToastProvider } from './components/ui/Toast';
 import { LoginPage } from './pages/LoginPage';
 import { ProtectedRoute } from './components/ProtectedRoute';
 
@@ -18,6 +19,7 @@ function App() {
     useEffect(() => { void AuthStore.bootstrap(); }, []);
     return (
         <ThemeProvider>
+            <ToastProvider>
             <Router>
                 <div style={{ minHeight: '100vh', backgroundColor: 'var(--bg-color)', color: 'var(--text-main)', transition: 'background-color 0.3s, color 0.3s' }}>
                     <ThemeToggle />
@@ -34,6 +36,7 @@ function App() {
                     </Routes>
                 </div>
             </Router>
+            </ToastProvider>
         </ThemeProvider>
     );
 }

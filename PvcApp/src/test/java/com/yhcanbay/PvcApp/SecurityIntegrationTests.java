@@ -303,7 +303,33 @@ class SecurityIntegrationTests {
                     "drawingData",
                     "not JSON"))
             .status);
-    assertEquals(200, a.get("/rest/pvc-measure/calculate-job/" + jid).status);
+    assertEquals(
+        "{\"WIN60_BEYAZ\":4.0,\"TEK_CAM\":1.0}",
+        a.get("/rest/pvc-measure/calculate/" + mid).json.toString());
+    var quote = a.get("/rest/pvc-measure/calculate-job/" + jid + "?kdvRate=10&marble=0.5");
+    assertEquals(200, quote.status, quote.json.toString());
+    assertEquals("Test Job", quote.json.path("jobName").asText());
+    assertEquals(LocalDate.now().toString(), quote.json.path("quoteDate").asText());
+    // 4 m of profile, 1 m² of glass, delivery and 0.5 m² of marble at 234 each.
+    assertEquals(1521.0, quote.json.at("/pricing/subtotal").asDouble());
+    assertEquals(1673.1, quote.json.at("/pricing/total").asDouble());
+    assertEquals("MERMER", quote.json.at("/pricing/items/3/productName").asText());
+    var item = Map.of("productName", "TEK_CAM", "quantity", 1.5, "unit", "m2", "unitPrice", 99.99);
+    var changed =
+        a.write(
+            "POST", "/rest/pvc-measure/price-quote", Map.of("items", List.of(item), "kdvRate", 1));
+    assertEquals(200, changed.status, changed.json.toString());
+    assertEquals(149.99, changed.json.at("/items/0/totalPrice").asDouble());
+    assertEquals(151.49, changed.json.path("total").asDouble());
+    assertEquals(
+        400,
+        a.write(
+                "POST",
+                "/rest/pvc-measure/price-quote",
+                Map.of("items", List.of(Map.of("productName", "UNKNOWN")), "kdvRate", 1))
+            .status);
+    assertEquals(
+        400, a.get("/rest/pvc-measure/calculate-job/" + jid + "?marble=abc").status);
     byte[] pdf;
     try (var document = new org.apache.pdfbox.pdmodel.PDDocument();
         var output = new java.io.ByteArrayOutputStream()) {

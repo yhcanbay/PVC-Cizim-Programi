@@ -69,7 +69,7 @@ test('fiyatı olmayan ürün uyarısı belgede basılmaz, fiyat girilince kalkar
 });
 
 test('KDV oranı seçilir, belgeye ve kayda yansır', async ({ page }) => {
-    const { dialogs } = await mockApi(page);
+    await mockApi(page);
     await page.goto('/job/5');
     await prepareQuote(page);
     // 40 x 244 + 5,4 x 234 + 1000 = 12.023,60
@@ -77,13 +77,13 @@ test('KDV oranı seçilir, belgeye ve kayda yansır', async ({ page }) => {
     const rate = page.getByLabel('KDV oranı');
     await expect(rate.locator('option')).toHaveText(['%0', '%1', '%10', '%20']);
     await rate.selectOption('10');
-    expect(await summary(page)).toContain('KDV % 10 : 1.202,36 ₺ TUTARI : 13.225,96');
+    await expect.poll(() => summary(page)).toContain('KDV % 10 : 1.202,36 ₺ TUTARI : 13.225,96');
 
     await prepareQuote(page);
     await expect(rate).toHaveValue('10');
 
     await page.getByRole('button', { name: /Bu Teklifi Kaydet/ }).click();
-    await expect.poll(() => dialogs, { timeout: 30_000 }).toContain('Teklif başarıyla kaydedildi.');
+    await expect(page.getByRole('status')).toHaveText(/Teklif başarıyla kaydedildi\./, { timeout: 30_000 });
     const fields = await page.evaluate(() => (window as unknown as { savedQuoteFields: Record<string, string> }).savedQuoteFields);
     expect(fields).toMatchObject({ subtotal: '12023.6', kdvAmount: '1202.36', total: '13225.96' });
 });
@@ -94,11 +94,58 @@ test('elle girilen toplam belgeye ek satır yazmaz', async ({ page }) => {
     await prepareQuote(page);
     const rows = await document(page).locator('tbody tr').allInnerTexts();
     await type(page, 'Genel toplam', '10000');
-    expect(await summary(page)).toContain('TOPLAM : 8.333,33 ₺ KDV % 20 : 1.666,67 ₺ TUTARI : 10.000,00');
+    await expect.poll(() => summary(page)).toContain('TOPLAM : 8.333,33 ₺ KDV % 20 : 1.666,67 ₺ TUTARI : 10.000,00');
     expect(await document(page).locator('tbody tr').allInnerTexts()).toEqual(rows);
 
     // Clicking a price without changing it must not discard the agreed total.
     await amount(page, 'NAKLİYE birim fiyatı').click();
     await page.keyboard.press('Enter');
     await expect(amount(page, 'Genel toplam')).toHaveText('10.000,00');
+
+    // Another VAT rate keeps the agreed total; another unit price replaces it.
+    await page.getByLabel('KDV oranı').selectOption('10');
+    await expect.poll(() => summary(page)).toContain('TOPLAM : 9.090,91 ₺ KDV % 10 : 909,09 ₺ TUTARI : 10.000,00');
+    await type(page, 'NAKLİYE birim fiyatı', '2000');
+    await expect.poll(() => summary(page)).toContain('TOPLAM : 13.023,60 ₺ KDV % 10 : 1.302,36 ₺ TUTARI : 14.325,96');
+});
+
+test('art arda yapılan fiyat değişikliklerinin hepsi hesaba girer', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/job/5');
+    await prepareQuote(page);
+    // The first answer arrives after the second change was made.
+    let requests = 0;
+    await page.route('**/price-quote', async route => {
+        if (requests++ === 0) await new Promise(resolve => setTimeout(resolve, 600));
+        await route.fallback();
+    });
+    await type(page, 'NAKLİYE birim fiyatı', '500');
+    await type(page, 'BALKON KİLİDİ birim fiyatı', '300');
+    // 9760 + 1263,60 + 600 + 500
+    await expect.poll(() => summary(page)).toContain('TOPLAM : 12.123,60');
+    await page.waitForTimeout(800);
+    expect(await summary(page)).toContain('TOPLAM : 12.123,60');
+    await expect(amount(page, 'NAKLİYE birim fiyatı')).toHaveText('500,00');
+});
+
+test('hesaplanamayan değişiklik geri alınır', async ({ page }) => {
+    await mockApi(page, { pricingFails: true });
+    await page.goto('/job/5');
+    await prepareQuote(page);
+    const before = await summary(page);
+    await type(page, 'NAKLİYE birim fiyatı', '500');
+    await expect(page.getByText('Tutarlar hesaplanamadı, son değişiklik geri alındı.')).toBeVisible();
+    expect(await summary(page)).toBe(before);
+    await type(page, 'Genel toplam', '10000');
+    await expect.poll(() => summary(page)).toBe(before);
+});
+
+test('mermer alanı teklife eklenir', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/job/5');
+    await page.getByRole('button', { name: /Fiyat Hazırla/ }).click();
+    await page.getByText('Mermer ekle').click();
+    await page.getByPlaceholder('Miktar (m²)').fill('2.5');
+    await page.getByRole('button', { name: 'Devam Et', exact: true }).click();
+    await expect(row(page, 'MERMER')).toContainText('250,00 ₺');
 });

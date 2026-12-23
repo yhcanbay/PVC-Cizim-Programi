@@ -124,16 +124,23 @@ export interface DtoQuoteItem {
     totalPrice: number;
 }
 
-export interface DtoJobQuote {
-    jobId: number;
-    jobName: string;
-    customerName: string;
+/** Calculated by the server; every amount is rounded to kuruş. */
+export interface QuotePricing {
     items: DtoQuoteItem[];
     subtotal: number;
     kdvRate: number;
     kdvAmount: number;
     total: number;
+}
+
+export interface DtoJobQuote {
+    jobId: number;
+    jobName: string;
+    customerName: string;
     quoteDate: string;
+    /** The VAT percentages the user can choose from. */
+    kdvRates: number[];
+    pricing: QuotePricing;
 }
 
 export interface DtoSavedQuote {

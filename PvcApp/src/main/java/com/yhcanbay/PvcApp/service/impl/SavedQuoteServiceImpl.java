@@ -2,6 +2,7 @@ package com.yhcanbay.PvcApp.service.impl;
 
 import com.yhcanbay.PvcApp.dto.DtoSavedQuote;
 import com.yhcanbay.PvcApp.entity.SavedQuote;
+import com.yhcanbay.PvcApp.model.QuotePricing;
 import com.yhcanbay.PvcApp.repository.SavedQuoteRepository;
 import com.yhcanbay.PvcApp.security.*;
 import com.yhcanbay.PvcApp.service.ISavedQuoteService;
@@ -24,11 +25,6 @@ import org.springframework.web.multipart.MultipartFile;
 @RequiredArgsConstructor
 @Transactional
 public class SavedQuoteServiceImpl implements ISavedQuoteService {
-  /** Keep in step with KDV_RATES in the frontend's utils/money.ts. */
-  private static final List<BigDecimal> VAT_RATES =
-      List.of(
-          BigDecimal.ZERO, new BigDecimal("0.01"), new BigDecimal("0.10"), new BigDecimal("0.20"));
-
   private final SavedQuoteRepository repository;
   private final Ownership ownership;
   private final CurrentUser current;
@@ -65,10 +61,9 @@ public class SavedQuoteServiceImpl implements ISavedQuoteService {
     InputChecks.money(total);
     if (subtotal.add(tax).subtract(total).abs().compareTo(new BigDecimal("0.01")) > 0)
       throw ApiException.invalid();
-    if (VAT_RATES.stream()
-        .noneMatch(
-            rate ->
-                tax.subtract(subtotal.multiply(rate)).abs().compareTo(new BigDecimal("0.01")) <= 0))
+    if (QuotePricing.KDV_RATES.stream()
+        .map(rate -> tax.subtract(QuotePricing.kdvOf(subtotal, rate)).abs())
+        .noneMatch(difference -> difference.compareTo(new BigDecimal("0.01")) <= 0))
       throw ApiException.invalid();
     if (scale != null && (scale.signum() <= 0 || scale.compareTo(BigDecimal.TEN) > 0))
       throw ApiException.invalid();
