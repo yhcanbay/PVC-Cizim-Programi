@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.tests.json",
+    "test:ui": "playwright test -c playwright.ui.config.ts",
     "test:security": "node scripts/security-browser.mjs"
   },
   "dependencies": {

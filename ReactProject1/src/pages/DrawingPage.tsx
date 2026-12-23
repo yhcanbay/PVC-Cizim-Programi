@@ -9,6 +9,7 @@ import { DimensionInputModal } from '../components/DimensionInputModal';
 import { DimensionArrows } from '../components/DimensionArrows';
 import { Kasa, ICizimParcasi, Dolgu, Kayit, Kanat, ProfilRengi, ProfilSerisi, ProfilTipi, KanatTipi, PencereAcilimTipi, KapiTipi } from '../types';
 import { MeasureService, JobService, CustomerService } from '../services/api';
+import { resizeWindow } from '../utils/resizeWindow';
 import { v4 as uuidv4 } from 'uuid';
 
 // Canvas will be dynamically sized based on window dimensions
@@ -29,7 +30,7 @@ function createDolgu(width: number, height: number, dolguTipi: 'TEK_CAM' | 'CIFT
 }
 
 /**
- * Helper function to create a Window Sash (Pencere KanadÄ±) component
+ * Helper function to create a Window Sash (Pencere Kanadı) component
  */
 function createPencereKanati(
     width: number,
@@ -49,7 +50,7 @@ function createPencereKanati(
 }
 
 /**
- * Helper function to create a Door Sash (KapÄ± KanadÄ±) component
+ * Helper function to create a Door Sash (Kapı Kanadı) component
  */
 function createKapiKanati(
     width: number,
@@ -69,7 +70,7 @@ function createKapiKanati(
 }
 
 /**
- * Helper function to create a Split (KayÄ±t) component
+ * Helper function to create a Split (Kayıt) component
  */
 function createKayit(
     width: number,
@@ -280,13 +281,20 @@ export function DrawingPage() {
         return () => window.removeEventListener('resize', handleResize);
     }, []);
 
-    // Check if dimensions are stored
-    const storedDimensions = getStoredDimensions();
-    const [showModal, setShowModal] = useState(!storedDimensions && !measureId);
-    const [windowDimensions, setWindowDimensions] = useState<{ width: number; height: number }>(storedDimensions || { width: 1500, height: 1200 });
-    const [windowData, setWindowData] = useState<Kasa | null>(
-        storedDimensions ? createSampleWindow(storedDimensions.width, storedDimensions.height, 'BEYAZ') : null
-    );
+    // A page refresh restarts a new drawing with its last size; a saved drawing always comes from the server
+    const [initialDimensions] = useState(() => measureId ? null : getStoredDimensions());
+    const [showModal, setShowModal] = useState(!initialDimensions && !measureId);
+    const [quantity, setQuantity] = useState(1);
+
+    // Every version of the drawing; the one at `index` is on screen
+    const [history, setHistory] = useState<{ versions: Kasa[]; index: number }>(() => ({
+        versions: initialDimensions ? [createSampleWindow(initialDimensions.width, initialDimensions.height)] : [],
+        index: 0,
+    }));
+    const windowData = history.versions[history.index] ?? null;
+    const windowDimensions = windowData
+        ? { width: windowData.genislik, height: windowData.yukseklik }
+        : { width: 1500, height: 1200 };
 
     // Load existing measure if measureId is present
     useEffect(() => {
@@ -301,25 +309,24 @@ export function DrawingPage() {
                     const response = await MeasureService.getByJobId(Number(jobId));
                     const measure = response.data.find((m: any) => m.measureId === Number(measureId));
 
-                    if (measure && measure.drawingData) {
-                        const parsedData = JSON.parse(measure.drawingData);
-                        // Backward compatibility: ensure profilTipi exists
-                        if (parsedData.tip === 'KASA' && !parsedData.profilTipi) {
-                            parsedData.profilTipi = 'L_KASA'; // Default value for old drawings
-                        }
-                        setWindowData(parsedData);
-                        setWindowDimensions({ width: measure.en, height: measure.boy });
-                        saveDimensions(measure.en, measure.boy);
-                        setShowModal(false);
+                    if (!measure?.drawingData) throw new Error('Measure has no drawing');
+
+                    const parsedData = JSON.parse(measure.drawingData);
+                    // Backward compatibility: ensure profilTipi exists
+                    if (parsedData.tip === 'KASA' && !parsedData.profilTipi) {
+                        parsedData.profilTipi = 'L_KASA'; // Default value for old drawings
                     }
+                    setQuantity(measure.quantity || 1);
+                    setHistory({ versions: [parsedData], index: 0 });
                 } catch (error) {
                     console.error("Error loading measure:");
-                    alert("Ã‡izim yÃ¼klenirken hata oluÅŸtu.");
+                    alert("Çizim yüklenirken hata oluştu.");
+                    navigate(`/job/${jobId}`);
                 }
             };
             loadMeasure();
         }
-    }, [measureId, jobId]);
+    }, [measureId, jobId, navigate]);
 
     const handleSave = async () => {
         if (!jobId || !windowData) return;
@@ -330,22 +337,22 @@ export function DrawingPage() {
                 en: windowDimensions.width,
                 boy: windowDimensions.height,
                 drawingData: JSON.stringify(windowData),
-                quantity: 1 // Default quantity
+                quantity
             };
 
             if (measureId) {
                 await MeasureService.update(Number(measureId), payload);
-                alert("Ã‡izim baÅŸarÄ±yla gÃ¼ncellendi!");
+                alert("Çizim başarıyla güncellendi!");
             } else {
                 await MeasureService.save(payload);
-                alert("Ã‡izim baÅŸarÄ±yla kaydedildi!");
+                alert("Çizim başarıyla kaydedildi!");
             }
 
             sessionStorage.removeItem('windowDimensions');
             navigate(`/job/${jobId}`);
         } catch (error) {
             console.error("Error saving/updating drawing:");
-            alert("Ä°ÅŸlem sÄ±rasÄ±nda bir hata oluÅŸtu.");
+            alert("İşlem sırasında bir hata oluştu.");
         }
     };
 
@@ -396,59 +403,72 @@ export function DrawingPage() {
         currentDolguTipi: 'BOS',
     });
 
-    const [windowHistory, setWindowHistory] = useState<Kasa[]>([]);
-    const [historyIndex, setHistoryIndex] = useState(-1);
     const [showResizeModal, setShowResizeModal] = useState(false);
 
-    // Paint mode - hÄ±zlÄ± dolgu deÄŸiÅŸtirme iÃ§in
+    // Paint mode - hızlı dolgu değiştirme için
     const [paintMode, setPaintMode] = useState<'TEK_CAM' | 'CIFT_CAM' | 'ISICAM' | 'SINERJI_ISICAM' | 'BUZLU_ISICAM' | 'BUZLU_TEK_CAM' | 'BUZLU_CIFT_CAM' | 'LAMBIRI' | 'BOS' | null>(null);
 
     const handleDimensionsSubmit = (width: number, height: number, color: ProfilRengi, profilSerisi: ProfilSerisi, profilTipi: ProfilTipi) => {
-        const dims = { width, height };
         saveDimensions(width, height);
-        setWindowDimensions(dims);
-        const newWindow = createSampleWindow(width, height, color, profilSerisi, profilTipi);
-        setWindowData(newWindow);
-        setWindowHistory([newWindow]);
-        setHistoryIndex(0);
+        setHistory({ versions: [createSampleWindow(width, height, color, profilSerisi, profilTipi)], index: 0 });
         setShowModal(false);
+    };
+
+    const handleResizeSubmit = (width: number, height: number, profilRengi: ProfilRengi, profilSerisi: ProfilSerisi, profilTipi: ProfilTipi) => {
+        if (!windowData) return;
+        const resized = resizeWindow(windowData, width, height, { profilRengi, profilSerisi, profilTipi });
+        if (!resized) {
+            alert('Bu ölçü çizimdeki bölmeler için çok küçük. Daha büyük bir ölçü girin.');
+            return;
+        }
+        if (JSON.stringify(resized) !== JSON.stringify(windowData)) {
+            if (!measureId) saveDimensions(width, height);
+            commitDrawing(resized);
+            clearSelection();
+        }
         setShowResizeModal(false);
     };
 
-    const saveToHistory = (newData: Kasa) => {
-        const newHistory = windowHistory.slice(0, historyIndex + 1);
-        setWindowHistory([...newHistory, newData]);
-        setHistoryIndex(newHistory.length);
+    /** Shows a new version of the drawing and makes it undoable. */
+    const commitDrawing = (newData: Kasa) => {
+        setHistory(({ versions, index }) => ({
+            versions: [...versions.slice(0, index + 1), newData],
+            index: index + 1,
+        }));
     };
 
-    const handleUndo = () => {
-        if (historyIndex > 0) {
-            setHistoryIndex(historyIndex - 1);
-            setWindowData(windowHistory[historyIndex - 1]);
-        }
+    /** Closes panels that refer to an area which may have changed or disappeared. */
+    const clearSelection = () => {
+        setSelectedArea(null);
+        setSplitModal(prev => ({ ...prev, visible: false }));
+        setKanatModal(prev => ({ ...prev, visible: false }));
+        setDolguModal(prev => ({ ...prev, visible: false }));
     };
 
-    const handleRedo = () => {
-        if (historyIndex < windowHistory.length - 1) {
-            setHistoryIndex(historyIndex + 1);
-            setWindowData(windowHistory[historyIndex + 1]);
-        }
+    const canUndo = history.index > 0;
+    const canRedo = history.index < history.versions.length - 1;
+
+    const moveInHistory = (step: -1 | 1) => {
+        setHistory(({ versions, index }) => ({
+            versions,
+            index: Math.min(versions.length - 1, Math.max(0, index + step)),
+        }));
+        clearSelection();
     };
 
     const handleFillClick = (id: string, _x: number, _y: number) => {
         const target = findComponentById(windowData!, id);
         if (!target || target.tip !== 'DOLGU') return;
 
-        // Paint mode aktifse, direkt dolguyu deÄŸiÅŸtir
+        // Paint mode aktifse, direkt dolguyu değiştir
         if (paintMode) {
             const newDolgu = createDolgu(target.genislik, target.yukseklik, paintMode);
             const newWindowData = replaceComponentById(windowData!, id, newDolgu) as Kasa;
-            setWindowData(newWindowData);
-            saveToHistory(newWindowData);
+            commitDrawing(newWindowData);
             return;
         }
 
-        // EÄŸer dolgu modal'Ä± zaten aÃ§Ä±ksa, direkt modal'Ä± gÃ¼ncelle
+        // Eğer dolgu modal'ı zaten açıksa, direkt modal'ı güncelle
         if (dolguModal.visible) {
             const dolgu = target as Dolgu;
             setDolguModal({
@@ -457,7 +477,7 @@ export function DrawingPage() {
                 currentDolguTipi: dolgu.dolguTipi,
             });
         } else {
-            // Modal aÃ§Ä±k deÄŸilse, normal ÅŸekilde seÃ§ili alan olarak ayarla
+            // Modal açık değilse, normal şekilde seçili alan olarak ayarla
             setSelectedArea({
                 id: id,
                 width: target.genislik,
@@ -503,8 +523,7 @@ export function DrawingPage() {
         );
 
         const updated = replaceComponentById(windowData, splitModal.targetId, newSplit);
-        setWindowData(updated as Kasa);
-        saveToHistory(updated as Kasa);
+        commitDrawing(updated as Kasa);
         setSplitModal({ ...splitModal, visible: false });
     };
 
@@ -545,8 +564,7 @@ export function DrawingPage() {
         );
 
         const updated = replaceComponentById(windowData, splitModal.targetId, newSplit);
-        setWindowData(updated as Kasa);
-        saveToHistory(updated as Kasa);
+        commitDrawing(updated as Kasa);
         setSplitModal({ ...splitModal, visible: false });
     };
 
@@ -599,8 +617,7 @@ export function DrawingPage() {
         }
 
         const newWindowData = replaceComponentById(windowData, kanatModal.targetId, newKanat) as Kasa;
-        setWindowData(newWindowData);
-        saveToHistory(newWindowData);
+        commitDrawing(newWindowData);
         setKanatModal({ visible: false, targetId: null, kanatTipi: 'PENCERE' });
     };
 
@@ -613,7 +630,7 @@ export function DrawingPage() {
         setKanatModal({ visible: false, targetId: null, kanatTipi: 'PENCERE' });
         const dolgu = target as Dolgu;
 
-        // Modal zaten aÃ§Ä±ksa, sadece iÃ§eriÄŸi gÃ¼ncelle
+        // Modal zaten açıksa, sadece içeriği güncelle
         setDolguModal({
             visible: true,
             targetId: selectedArea?.id,
@@ -629,12 +646,11 @@ export function DrawingPage() {
 
         const newDolgu = createDolgu(target.genislik, target.yukseklik, dolguTipi);
         const newWindowData = replaceComponentById(windowData, dolguModal.targetId, newDolgu) as Kasa;
-        setWindowData(newWindowData);
-        saveToHistory(newWindowData);
-        // Modal'Ä± kapatma - kullanÄ±cÄ± devam etmek isteyebilir
+        commitDrawing(newWindowData);
+        // Modal'ı kapatma - kullanıcı devam etmek isteyebilir
         // setDolguModal({ visible: false, targetId: null, currentDolguTipi: 'CAM' });
 
-        // SeÃ§ili alanÄ± temizle, bÃ¶ylece baÅŸka bir dolguya tÄ±klayabilir
+        // Seçili alanı temizle, böylece başka bir dolguya tıklayabilir
         setSelectedArea(null);
     };
 
@@ -646,11 +662,10 @@ export function DrawingPage() {
         if (target.tip === 'KANAT') {
             const newDolgu = createDolgu(target.genislik, target.yukseklik, 'BOS');
             const newWindowData = replaceComponentById(windowData, selectedArea.id, newDolgu) as Kasa;
-            setWindowData(newWindowData);
-            saveToHistory(newWindowData);
+            commitDrawing(newWindowData);
             setSelectedArea(null);
         } else if (target.tip === 'KAYIT') {
-            alert('KayÄ±t silme iÅŸlemi henÃ¼z aktif deÄŸil. LÃ¼tfen "Geri Al" butonunu kullanÄ±n.');
+            alert('Kayıt silme işlemi henüz aktif değil. Lütfen "Geri Al" butonunu kullanın.');
         }
     };
 
@@ -667,11 +682,7 @@ export function DrawingPage() {
 
     const handleStageClick = (e: any) => {
         if (e.target === e.target.getStage()) {
-            setSelectedArea(null);
-            // Close all modals when deselecting
-            setSplitModal(prev => ({ ...prev, visible: false }));
-            setKanatModal(prev => ({ ...prev, visible: false }));
-            setDolguModal(prev => ({ ...prev, visible: false }));
+            clearSelection();
         }
     };
 
@@ -686,13 +697,16 @@ export function DrawingPage() {
     };
 
     if (showModal) {
-        return <DimensionInputModal onSubmit={handleDimensionsSubmit} />;
+        return <DimensionInputModal onSubmit={handleDimensionsSubmit} onCancel={handleExit} />;
     }
 
     if (showResizeModal && windowData) {
         return (
             <DimensionInputModal
-                onSubmit={handleDimensionsSubmit}
+                onSubmit={handleResizeSubmit}
+                onCancel={() => setShowResizeModal(false)}
+                submitLabel="Uygula"
+                note="Çizimdeki kayıt, kanat ve camlar korunur; bölmeler yeni ölçüye oranlanır."
                 initialWidth={windowDimensions.width}
                 initialHeight={windowDimensions.height}
                 initialColor={windowData.profilRengi}
@@ -794,32 +808,32 @@ export function DrawingPage() {
                     </div>
                     <div className="drawing-history-actions">
                         <button
-                            onClick={handleUndo}
-                            disabled={historyIndex <= 0}
+                            onClick={() => moveInHistory(-1)}
+                            disabled={!canUndo}
                             style={{
                                 padding: '4px 8px',
                                 fontSize: '12px',
                                 color: '#333',
-                                backgroundColor: historyIndex <= 0 ? '#e0e0e0' : 'white',
+                                backgroundColor: !canUndo ? '#e0e0e0' : 'white',
                                 border: '1px solid #ccc',
                                 borderRadius: '3px',
-                                cursor: historyIndex <= 0 ? 'not-allowed' : 'pointer',
+                                cursor: !canUndo ? 'not-allowed' : 'pointer',
                                 marginRight: '5px'
                             }}
                         >
-                            ← Geri Al
+                            ← Geri Al
                         </button>
                         <button
-                            onClick={handleRedo}
-                            disabled={historyIndex >= windowHistory.length - 1}
+                            onClick={() => moveInHistory(1)}
+                            disabled={!canRedo}
                             style={{
                                 padding: '4px 8px',
                                 fontSize: '12px',
                                 color: '#333',
-                                backgroundColor: historyIndex >= windowHistory.length - 1 ? '#e0e0e0' : 'white',
+                                backgroundColor: !canRedo ? '#e0e0e0' : 'white',
                                 border: '1px solid #ccc',
                                 borderRadius: '3px',
-                                cursor: historyIndex >= windowHistory.length - 1 ? 'not-allowed' : 'pointer',
+                                cursor: !canRedo ? 'not-allowed' : 'pointer',
                             }}
                         >
                             İleri Al →
@@ -847,7 +861,6 @@ export function DrawingPage() {
                             scale={{ x: stageScale, y: stageScale }}
                             onClick={handleStageClick}
                             onTap={handleStageClick}
-                            onTouchStart={handleStageClick}
                         >
                             <DimensionArrows
                                 key={windowData ? JSON.stringify(windowData) : 'no-data'}

@@ -187,7 +187,8 @@ doorOpeningType.calculateAccessories(result):
   KILITLI_SAGA / KILITLI_SOLA -> kilitli kapi kilidi sayisi++
   WC_SAGA / WC_SOLA           -> WC kilidi sayisi++
   IC_SAGA / IC_SOLA           -> ic kapi kilidi sayisi++
-Kapi profil cevresi hesaplanir: result.KAPI_PROFILI += (en*2+yuk*2)/1000
+Kapi profil cevresi kasanin rengine gore hesaplanir:
+  result.KAPI_PROFILI_<RENK> += (en*2+yuk*2)/1000   (BEYAZ, KAHVERENGI, ANTRASIT)
 ```
 
 Her durumda: contents.hesapla(result)
@@ -257,7 +258,7 @@ Profil alanlari (metre):
 - WIN60_BEYAZ, WIN60_KAHVERENGI, WIN60_ANTRASIT
 - WIN70_BEYAZ, WIN70_KAHVERENGI, WIN70_ANTRASIT
 - SURME_BEYAZ, SURME_KAHVERENGI, SURME_ANTRASIT
-- KAPI_PROFILI, DOGRAMA_PROFILI
+- KAPI_PROFILI_BEYAZ, KAPI_PROFILI_KAHVERENGI, KAPI_PROFILI_ANTRASIT
 
 Cam alanlari (m2):
 - TEK_CAM, CIFT_CAM, ISI_CAM

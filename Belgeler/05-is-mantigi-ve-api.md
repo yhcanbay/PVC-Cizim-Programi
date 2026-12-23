@@ -39,9 +39,9 @@ Ana Sayfa (/) - CustomerListPage
                     |
                     |-- calculateJobQuote(jobId) -> DtoJobQuote
                     |-- Mermer / Siva Tamiri secenekleri
-                    |-- KDV orani sec
                     |-- Not gir
                     |-- QuoteDocument goruntule
+                    |-- KDV orani sec
                     |-- Yazdir (react-to-print)
                     +-- PDF Kaydet -> /job/:id/saved-quotes
 ```
@@ -140,7 +140,9 @@ Ana Sayfa (/) - CustomerListPage
 | SURME_BEYAZ            | SURMELI PROFIL (BEYAZ)         | mtul  |
 | SURME_KAHVERENGI       | SURMELI PROFIL (KAHVERENGI)    | mtul  |
 | SURME_ANTRASIT         | SURMELI PROFIL (ANTRASIT)      | mtul  |
-| KAPI_PROFILI           | KAPI PROFILI                   | mtul  |
+| KAPI_PROFILI_BEYAZ     | KAPI PROFILI (BEYAZ)           | mtul  |
+| KAPI_PROFILI_KAHVERENGI | KAPI PROFILI (KAHVERENGI)     | mtul  |
+| KAPI_PROFILI_ANTRASIT  | KAPI PROFILI (ANTRASIT)        | mtul  |
 | DOGRAMA_PROFILI        | DOGRAMA PROFILI                | mtul  |
 | TEK_CAM                | TEK CAM                        | m2    |
 | CIFT_CAM               | CIFT CAM                       | m2    |
@@ -165,8 +167,11 @@ Ana Sayfa (/) - CustomerListPage
 ### KDV Hesabi
 
 subtotal  = Sum(birim_fiyat * miktar) -- her urun icin
-kdvAmount = subtotal * kdvRate       -- kullanici %0/%10/%20 secer
+kdvAmount = subtotal * kdvRate       -- kullanici %0/%1/%10/%20 secer
 total     = subtotal + kdvAmount
+
+Cam alani bilincli olarak kasanin dis olcusunden hesaplanir; profil payi dusulmez.
+Genel toplam elle degistirilirse ara toplam ve KDV geriye dogru hesaplanir, belgeye ek satir yazilmaz.
 
 ---
 

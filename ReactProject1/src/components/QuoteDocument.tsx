@@ -3,6 +3,8 @@ import { useReactToPrint } from 'react-to-print';
 import { DtoJobQuote, DtoPvcMeasure, Kasa } from '../types';
 import { MeasureService, SavedQuoteService } from '../services/api';
 import { DrawingThumbnail } from './DrawingThumbnail';
+import { EditableAmount } from './EditableAmount';
+import { formatCurrency, KDV_RATES, roundMoney, totalsFromSubtotal, totalsFromTotal } from '../utils/money';
 import html2pdf from 'html2pdf.js';
 
 interface QuoteDocumentProps {
@@ -41,7 +43,9 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo, onQuoteSave
             // Other products
             'DOGRAMA_PROFILI': 'DOĞRAMA PROFİLİ',
             'CIFT_ACILIM_AKSESUARI': 'ÇİFT AÇILIM AKSESUARI',
-            'KAPI_PROFILI': 'KAPI PROFİLİ',
+            'KAPI_PROFILI_BEYAZ': 'KAPI PROFİLİ (BEYAZ)',
+            'KAPI_PROFILI_KAHVERENGI': 'KAPI PROFİLİ (KAHVERENGİ)',
+            'KAPI_PROFILI_ANTRASIT': 'KAPI PROFİLİ (ANTRASİT)',
             'KILITLI_KAPI_KILIDI': 'KİLİTLİ KAPI KİLİDİ',
             'BALKON_KILIDI': 'BALKON KİLİDİ',
             'WC_KILIDI': 'WC KİLİDİ',
@@ -64,13 +68,6 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo, onQuoteSave
         return nameMap[value] || value;
     };
 
-    const formatCurrency = (amount: number) => {
-        return new Intl.NumberFormat('tr-TR', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-        }).format(amount);
-    };
-
     const formatDate = (dateString: string) => {
         const date = new Date(dateString);
         return date.toLocaleDateString('tr-TR', {
@@ -80,35 +77,23 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo, onQuoteSave
         });
     };
 
-    const parseCurrencyInput = (value: string) => {
-        const normalized = value
-            .replace(/[^\d,.-]/g, '')
-            .replace(/\./g, '')
-            .replace(',', '.');
-
-        return parseFloat(normalized);
-    };
-
-    const CURRENT_KDV_RATE = 20;
-
     const [items, setItems] = useState(quote.items);
-    const [subtotal, setSubtotal] = useState(quote.subtotal);
-    const [kdvAmount, setKdvAmount] = useState(quote.subtotal * (CURRENT_KDV_RATE / 100)); // Calculate based on new rate
-    const [total, setTotal] = useState(quote.subtotal * (1 + CURRENT_KDV_RATE / 100)); // Calculate based on new rate
+    const [kdvRate, setKdvRate] = useState(quote.kdvRate);
+    const [manualTotal, setManualTotal] = useState<number | null>(null);
+    const { subtotal, kdvAmount, total } = manualTotal !== null
+        ? totalsFromTotal(manualTotal, kdvRate)
+        : totalsFromSubtotal(items.reduce((sum, item) => sum + item.totalPrice, 0), kdvRate);
+    const unpricedItems = items.filter(item => item.unitPrice <= 0);
     const [measures, setMeasures] = useState<DtoPvcMeasure[]>([]);
     const [drawingScale, setDrawingScale] = useState(1);
     const [drawingsOnSeparatePage, setDrawingsOnSeparatePage] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [readyDrawingImages, setReadyDrawingImages] = useState<Set<number>>(new Set());
 
-    // Use effect to sync if quote changes, but re-apply 20% rule
+    // A newly prepared quote replaces the manual edits made on the previous one
     useEffect(() => {
         setItems(quote.items);
-        const newSub = quote.items.reduce((acc, item) => acc + item.totalPrice, 0); // Recalculate subtotal from items to be sure
-        const newKdv = newSub * (CURRENT_KDV_RATE / 100);
-        setSubtotal(newSub);
-        setKdvAmount(newKdv);
-        setTotal(newSub + newKdv);
+        setManualTotal(null);
     }, [quote]);
 
     // Fetch measures when includeDrawings is enabled
@@ -126,43 +111,13 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo, onQuoteSave
             }
         };
         fetchMeasures();
-    }, [includeDrawings, quote.jobId]);
+    }, [includeDrawings, quote]);
 
-    const handleUnitPriceChange = (index: number, newPriceStr: string) => {
-        const newPrice = parseCurrencyInput(newPriceStr);
-        if (isNaN(newPrice)) return;
-
-        const newItems = [...items];
-        const item = { ...newItems[index] };
-        item.unitPrice = newPrice;
-        item.totalPrice = item.quantity * newPrice;
-        newItems[index] = item;
-
-        // Recalculate totals
-        const newSubtotal = newItems.reduce((sum, i) => sum + i.totalPrice, 0);
-        const newKdvAmount = newSubtotal * (CURRENT_KDV_RATE / 100);
-        const newTotal = newSubtotal + newKdvAmount;
-
-        setItems(newItems);
-        setSubtotal(newSubtotal);
-        setKdvAmount(newKdvAmount);
-        setTotal(newTotal);
-    };
-
-    const handleTotalChange = (newTotalStr: string) => {
-        const newTotal = parseCurrencyInput(newTotalStr);
-        if (isNaN(newTotal)) return;
-
-        // Reverse calculate subtotal and tax from the manual total
-        // Total = Subtotal * (1 + rate/100)
-        // Subtotal = Total / (1 + rate/100)
-        const rateFactor = 1 + (CURRENT_KDV_RATE / 100);
-        const newSubtotal = newTotal / rateFactor;
-        const newKdvAmount = newTotal - newSubtotal;
-
-        setTotal(newTotal);
-        setSubtotal(newSubtotal);
-        setKdvAmount(newKdvAmount);
+    const handleUnitPriceChange = (index: number, unitPrice: number) => {
+        setItems(items.map((item, i) => i === index
+            ? { ...item, unitPrice, totalPrice: roundMoney(item.quantity * unitPrice) }
+            : item));
+        setManualTotal(null);
     };
 
     const getDrawingObject = (drawingData?: string): Kasa | null => {
@@ -285,7 +240,7 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo, onQuoteSave
                 marginBottom: '20px',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: includeDrawings ? 'space-between' : 'flex-end',
+                justifyContent: 'space-between',
                 gap: '16px',
                 flexWrap: 'wrap'
             }}>
@@ -346,7 +301,26 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo, onQuoteSave
                     </div>
                 )}
 
-                <div style={{ display: 'flex', gap: '8px' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--text-main)', fontWeight: 600 }}>
+                    KDV oranı
+                    <select
+                        value={kdvRate}
+                        onChange={(e) => setKdvRate(Number(e.target.value))}
+                        style={{
+                            padding: '10px 12px',
+                            borderRadius: '8px',
+                            border: '1px solid var(--border-color)',
+                            backgroundColor: 'var(--card-bg)',
+                            color: 'var(--text-main)',
+                            fontSize: '14px',
+                            cursor: 'pointer'
+                        }}
+                    >
+                        {KDV_RATES.map(rate => <option key={rate} value={rate}>%{rate}</option>)}
+                    </select>
+                </label>
+
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                     <button
                         onClick={handleSaveQuote}
                         disabled={isSaving}
@@ -388,6 +362,20 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo, onQuoteSave
                     </button>
                 </div>
             </div>
+
+            {unpricedItems.length > 0 && (
+                <div role="alert" style={{
+                    marginBottom: '20px',
+                    padding: '14px 16px',
+                    backgroundColor: '#fef3c7',
+                    color: '#78350f',
+                    border: '1px solid #f59e0b',
+                    borderRadius: '10px'
+                }}>
+                    <strong>Fiyatı olmayan ürün var:</strong> {unpricedItems.map(item => getProductDisplayName(item.productName)).join(', ')}.
+                    {' '}Bu satırlar toplama 0,00 ₺ olarak girdi. Birim fiyatı aşağıdaki tabloda üzerine tıklayarak girebilirsiniz.
+                </div>
+            )}
 
             {/* Yazdırılacak Belge */}
             <div ref={componentRef} className="quote-page">
@@ -457,26 +445,12 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo, onQuoteSave
                                 <td style={{ padding: '5px 8px', textAlign: 'right' }}>{formatCurrency(item.quantity)}</td>
                                 <td style={{ padding: '5px 8px', textAlign: 'center' }}>{item.unit}</td>
                                 <td style={{ padding: '5px 8px', textAlign: 'right' }}>
-                                    <span
-                                        contentEditable
-                                        suppressContentEditableWarning
-                                        onBlur={(e) => handleUnitPriceChange(index, e.currentTarget.innerText)}
-                                        style={{
-                                            display: 'inline-block',
-                                            minWidth: '80px',
-                                            padding: '2px',
-                                            textAlign: 'right',
-                                            border: '1px solid transparent',
-                                            background: 'transparent',
-                                            fontSize: 'inherit',
-                                            fontFamily: 'inherit',
-                                            lineHeight: 1.2,
-                                            outline: 'none'
-                                        }}
-                                        className="editable-input"
-                                    >
-                                        {formatCurrency(item.unitPrice)}
-                                    </span>
+                                    <EditableAmount
+                                        value={item.unitPrice}
+                                        label={`${getProductDisplayName(item.productName)} birim fiyatı`}
+                                        onChange={(price) => handleUnitPriceChange(index, price)}
+                                        style={{ minWidth: '80px' }}
+                                    />
                                     <span style={{ marginLeft: '4px' }}>₺</span>
                                 </td>
                                 <td style={{ padding: '5px 8px', textAlign: 'right', fontWeight: '600' }}>{formatCurrency(item.totalPrice)} ₺</td>
@@ -492,34 +466,18 @@ export function QuoteDocument({ quote, includeDrawings, companyInfo, onQuoteSave
                         <span style={{ fontWeight: '600' }}>{formatCurrency(subtotal)} ₺</span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #e5e7eb' }}>
-                        <span>KDV % {CURRENT_KDV_RATE} :</span>
+                        <span>KDV % {kdvRate} :</span>
                         <span style={{ fontWeight: '600' }}>{formatCurrency(kdvAmount)} ₺</span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0', borderTop: '2px solid #000', marginTop: '5px', alignItems: 'center' }}>
                         <span style={{ fontWeight: 'bold', fontSize: '16px' }}>TUTARI :</span>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
-                            <span
-                                contentEditable
-                                suppressContentEditableWarning
-                                key={total}
-                                onBlur={(e) => handleTotalChange(e.currentTarget.innerText)}
-                                style={{
-                                    display: 'inline-block',
-                                    minWidth: '100px',
-                                    padding: '4px',
-                                    textAlign: 'right',
-                                    border: '1px solid transparent',
-                                    background: 'transparent',
-                                    fontSize: '18px',
-                                    fontWeight: 'bold',
-                                    fontFamily: 'inherit',
-                                    lineHeight: 1.2,
-                                    outline: 'none'
-                                }}
-                                className="editable-input"
-                            >
-                                {formatCurrency(total)}
-                            </span>
+                            <EditableAmount
+                                value={total}
+                                label="Genel toplam"
+                                onChange={setManualTotal}
+                                style={{ minWidth: '100px', padding: '4px', fontSize: '18px', fontWeight: 'bold' }}
+                            />
                             <span style={{ fontWeight: 'bold', fontSize: '18px', marginLeft: '4px' }}>₺</span>
                         </div>
                     </div>

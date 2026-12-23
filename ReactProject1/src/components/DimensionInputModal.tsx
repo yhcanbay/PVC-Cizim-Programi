@@ -3,6 +3,9 @@ import { ProfilRengi, ProfilSerisi, ProfilTipi } from '../types';
 
 interface DimensionInputModalProps {
     onSubmit: (width: number, height: number, color: ProfilRengi, profilSerisi: ProfilSerisi, profilTipi: ProfilTipi) => void;
+    onCancel: () => void;
+    submitLabel?: string;
+    note?: string;
     initialWidth?: number;
     initialHeight?: number;
     initialColor?: ProfilRengi;
@@ -12,6 +15,9 @@ interface DimensionInputModalProps {
 
 export const DimensionInputModal: React.FC<DimensionInputModalProps> = ({
     onSubmit,
+    onCancel,
+    submitLabel = 'Başlat',
+    note,
     initialWidth,
     initialHeight,
     initialColor = 'BEYAZ',
@@ -34,8 +40,8 @@ export const DimensionInputModal: React.FC<DimensionInputModalProps> = ({
             return;
         }
 
-        if (isNaN(w) || isNaN(h) || w < 100 || h < 100 || w > 5000 || h > 5000) {
-            alert('Genişlik ve yükseklik 100 ile 5000 mm arasında olmalıdır.');
+        if (!Number.isInteger(w) || !Number.isInteger(h) || w < 100 || h < 100 || w > 5000 || h > 5000) {
+            alert('Genişlik ve yükseklik 100 ile 5000 mm arasında tam sayı olmalıdır.');
             return;
         }
 
@@ -57,14 +63,18 @@ export const DimensionInputModal: React.FC<DimensionInputModalProps> = ({
         }}>
             <div style={{
                 backgroundColor: 'white',
-                padding: '40px',
+                padding: 'clamp(20px, 5vw, 40px)',
                 borderRadius: '8px',
                 boxShadow: '0 4px 20px rgba(0, 0, 0, 0.3)',
-                minWidth: '400px',
+                boxSizing: 'border-box',
+                width: 'min(480px, calc(100vw - 32px))',
+                maxHeight: 'calc(100vh - 32px)',
+                overflowY: 'auto',
             }}>
                 <h2 style={{ marginTop: 0, color: '#333', marginBottom: '24px' }}>
                     Pencere Özellikleri
                 </h2>
+                {note && <p style={{ marginTop: 0, marginBottom: '20px', color: '#555', fontSize: '14px' }}>{note}</p>}
                 <form onSubmit={handleSubmit}>
                     <div style={{ marginBottom: '20px' }}>
                         <label style={{
@@ -207,24 +217,43 @@ export const DimensionInputModal: React.FC<DimensionInputModalProps> = ({
                         </select>
                     </div>
 
-                    <button
-                        type="submit"
-                        style={{
-                            width: '100%',
-                            padding: '14px',
-                            fontSize: '16px',
-                            fontWeight: 'bold',
-                            color: 'white',
-                            backgroundColor: '#4CAF50',
-                            border: 'none',
-                            borderRadius: '4px',
-                            cursor: 'pointer',
-                        }}
-                        onMouseOver={(e) => e.currentTarget.style.backgroundColor = '#45a049'}
-                        onMouseOut={(e) => e.currentTarget.style.backgroundColor = '#4CAF50'}
-                    >
-                        Başlat
-                    </button>
+                    <div style={{ display: 'flex', gap: '10px' }}>
+                        <button
+                            type="button"
+                            onClick={onCancel}
+                            style={{
+                                flex: 1,
+                                padding: '14px',
+                                fontSize: '16px',
+                                fontWeight: 'bold',
+                                color: '#555',
+                                backgroundColor: 'white',
+                                border: '2px solid #ccc',
+                                borderRadius: '4px',
+                                cursor: 'pointer',
+                            }}
+                        >
+                            İptal
+                        </button>
+                        <button
+                            type="submit"
+                            style={{
+                                flex: 1,
+                                padding: '14px',
+                                fontSize: '16px',
+                                fontWeight: 'bold',
+                                color: 'white',
+                                backgroundColor: '#4CAF50',
+                                border: 'none',
+                                borderRadius: '4px',
+                                cursor: 'pointer',
+                            }}
+                            onMouseOver={(e) => e.currentTarget.style.backgroundColor = '#45a049'}
+                            onMouseOut={(e) => e.currentTarget.style.backgroundColor = '#4CAF50'}
+                        >
+                            {submitLabel}
+                        </button>
+                    </div>
                 </form>
             </div>
         </div>

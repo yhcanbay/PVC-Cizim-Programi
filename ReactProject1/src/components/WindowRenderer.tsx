@@ -945,18 +945,6 @@ function renderDolgu(dolgu: Dolgu, position: Position, styles: any, onFillClick?
                     }
                 }
             }}
-            onTouchStart={(e) => {
-                // For immediate touch response
-                if (onFillClick) {
-                    const stage = e.target.getStage();
-                    if (stage) {
-                        const pointerPos = stage.getPointerPosition();
-                        if (pointerPos) {
-                            onFillClick(dolgu.id, pointerPos.x, pointerPos.y);
-                        }
-                    }
-                }
-            }}
         >
             {renderContent()}
         </Group>

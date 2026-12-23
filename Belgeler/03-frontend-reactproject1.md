@@ -68,9 +68,9 @@ Ozellikler:
 - Teklif olusturma akisi:
   1. calculateJobQuote(jobId) API cagrisi -> DtoJobQuote
   2. Mermer ekleme (adet + m2) ve siva tamiri secenegi
-  3. KDV orani secimi (%0, %10, %20)
+  3. Ekrandaki adetler hesaptan once kaydedilir
   4. Not alani
-  5. QuoteDocument bileseniyle goruntuleme
+  5. QuoteDocument bileseniyle goruntuleme; KDV orani burada secilir (%0, %1, %10, %20)
   6. PDF kaydet -> SavedQuoteService.save (multipart)
   7. Kaydedilen teklifler sayfasina link
 
@@ -148,7 +148,8 @@ A4 formatinda, baskiya hazir teklif belgesi.
 - html2pdf.js ile PDF uretimi
 - Sirket basligi, musteri adi, is adi, tarih
 - Kalemler tablosu: urun adi, miktar, birim, birim fiyat, toplam
-- KDV satiri + genel toplam
+- KDV satiri + genel toplam (tutarlar kurusa yuvarlanir, bkz. src/utils/money.ts)
+- Fiyati olmayan urunler icin ekranda uyari (belgeye basilmaz)
 - Istege bagli: cizim minyaturleri (DrawingThumbnail) A4'e gomulu
 - Not alani
 

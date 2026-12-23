@@ -132,7 +132,9 @@ export function PriceListPage() {
             // Other products
             'DOGRAMA_PROFILI': 'Doğrama Profili',
             'CIFT_ACILIM_AKSESUARI': 'Çift Açılım Aksesuarı',
-            'KAPI_PROFILI': 'Kapı Profili',
+            'KAPI_PROFILI_BEYAZ': 'Kapı Profili (Beyaz)',
+            'KAPI_PROFILI_KAHVERENGI': 'Kapı Profili (Kahverengi)',
+            'KAPI_PROFILI_ANTRASIT': 'Kapı Profili (Antrasit)',
             'KILITLI_KAPI_KILIDI': 'Kilitli Kapı Kilidi',
             'BALKON_KILIDI': 'Balkon Kilidi',
             'WC_KILIDI': 'WC Kilidi',

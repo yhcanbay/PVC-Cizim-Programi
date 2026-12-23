@@ -71,6 +71,9 @@ jobs:
       - name: Install CI browser
         working-directory: ReactProject1
         run: npx playwright install --with-deps chromium
+      - name: Interface regression
+        working-directory: ReactProject1
+        run: npm run test:ui
       - name: Browser security regression
         working-directory: ReactProject1
         env:
