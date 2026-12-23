@@ -13,7 +13,8 @@ PvcApp/src/main/
     dto/            API modelleri; yazma istekleri WriteRequests içinde
     entity/         JPA tabloları
     jwt/            access token üretimi ve doğrulama filtresi
-    model/drawing/  çizim hesaplama motoru
+    model/          ürünler, miktar tablosu, teklif hesabı
+    model/drawing/  çizim ağacı ve miktar hesabı
     repository/     Spring Data arayüzleri
     security/       sahiplik, girdi, PDF, istek ve hız sınırı denetimleri
     seeder/         ilk yönetici, iş durumları ve başlangıç fiyatları
@@ -34,6 +35,7 @@ PvcApp/src/main/
 | V4 | Bütünlük kısıtları (eksi veya sonsuz fiyat yasağı gibi) |
 | V5 | Kapı profili fiyatının üç renge ayrılması |
 | V6 | Hesaplamada kullanılmayan dört fiyat kodunun silinmesi |
+| V7 | Fiyatların kuruşu kuruşuna tutulması (`real` yerine `numeric(15,2)`) |
 
 ### Tablolar
 
@@ -67,7 +69,7 @@ Her servis bir arayüz ve `impl/` altındaki gerçeklemesinden oluşur. `AuthSer
 | `AuthService` | giriş, oturum yenileme, çıkış, parola değişimi |
 | `CustomerServiceImpl`, `JobServiceImpl` | müşteri ve iş kayıtları; silmede bağlı teklif PDF'leri de kaldırılır |
 | `MeasureServiceImpl` | ölçü ve çizim kayıtları |
-| `PvcMeasureServiceImpl` | çizimden miktar hesabı ve iş teklifi ([04](04-cizim-motoru.md)) |
+| `PvcMeasureServiceImpl` | çizimden miktar hesabı, iş teklifi ve değişen teklifin yeniden hesaplanması ([04](04-cizim-motoru.md)) |
 | `PriceListServiceImpl` | firmanın fiyat listesi |
 | `SavedQuoteServiceImpl` | teklif PDF'lerini saklama, indirme, silme |
 | `FinanceEntryServiceImpl` | gelir-gider kayıtları, aylık ve yıllık özet |
@@ -79,7 +81,7 @@ Kayıtlara `Ownership` ve `CurrentUser` üzerinden erişilir. Başka firmanın k
 
 - Dosya `SAVED_QUOTES_DIR` altında `company-{id}/job-{id}/{uuid}.pdf` yoluna yazılır. Veritabanındaki yol görelidir.
 - En fazla 25 MiB, gerçek ve etkin içerik taşımayan PDF kabul edilir.
-- Ara toplam + KDV = toplam olmalı ve KDV oranı 0, 1, 10 veya 20 olmalıdır. Aksi hâlde kayıt reddedilir.
+- Ara toplam + KDV = toplam olmalı ve KDV oranı 0, 1, 10 veya 20 olmalıdır. Aksi hâlde kayıt reddedilir. Oranlar tek yerde, `QuotePricing.KDV_RATES` içinde tanımlıdır.
 - İndirmede dosyanın SHA-256 özeti kontrol edilir.
 
 ## Güvenlik
@@ -90,7 +92,7 @@ Oturum, CSRF, hız sınırı, hata kodları ve hesap yönetimi [06 - Güvenlik, 
 
 | Sınıf | Veritabanı |
 |---|---|
-| `DrawingCalculationTests`, `SecurityValidationTests` | gerekmez |
+| `DrawingCalculationTests`, `QuotePricingTests`, `SecurityValidationTests` | gerekmez |
 | `QuoteIntegrationTests`, `SecurityIntegrationTests` | yalnızca `TEST_DB_URL` verilince çalışır |
 
 `TEST_DB_URL` boş ve ayrı bir test veritabanını göstermelidir. Ayrıntılar 06 numaralı belgededir.

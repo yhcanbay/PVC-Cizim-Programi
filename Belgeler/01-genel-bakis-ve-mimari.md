@@ -20,7 +20,7 @@ Her kullanıcı bağımsız bir firmadır ve yalnızca kendi kayıtlarını gör
 2. **Müşteri:** Ad, soyad ve telefon girilir.
 3. **İş:** Müşteriye iş adı ve adresiyle iş açılır. Durumu `TEKLIF_VERILDI` ile başlar, sonra `ONAYLANDI` yapılabilir.
 4. **Ölçü ve çizim:** En ve boy (mm), profil serisi, kasa tipi ve renk seçilir; bölme, kanat ve dolgu eklenir.
-5. **Teklif:** Backend miktarları hesaplar, arayüz firmanın fiyat listesini uygular, KDV oranı seçilir.
+5. **Teklif:** Backend miktarları ve firmanın fiyat listesine göre tutarları hesaplar. KDV oranı, birim fiyatlar ve toplam ekranda değiştirilebilir.
 6. **Arşiv:** Teklif PDF olarak kaydedilir ve işin sayfasından yeniden açılır.
 
 ## Sistem mimarisi
@@ -53,7 +53,7 @@ Kesin sürümler için `PvcApp/pom.xml` ve `ReactProject1/package.json` esastır
 | Arayüz | React 19, TypeScript 5.9, Vite 7, React Router 7, Axios |
 | Çizim | Konva, react-konva |
 | Teklif çıktısı | html2pdf.js (kaydetme), react-to-print (yazdırma) |
-| Stil | `index.css` içindeki CSS değişkenleri ve bileşen içi stiller |
+| Stil | Düz CSS: ortak değişken ve düzenler `index.css` içinde, diğerleri bileşenlerin yanında |
 | Test | JUnit 5, Playwright |
 | Yayın | Docker Compose, Caddy, Nginx |
 

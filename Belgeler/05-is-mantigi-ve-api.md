@@ -15,7 +15,7 @@
 - **Elle toplam:** Genel toplam değiştirilirse ara toplam ve KDV geriye doğru hesaplanır, belgeye ek satır yazılmaz.
 - **Yuvarlama:** Her satır kuruşa yuvarlanır; ara toplam yuvarlanmış satırların toplamıdır.
 
-KDV oranları iki yerde tanımlıdır ve aynı kalmalıdır: arayüzde `src/utils/money.ts`, backend'de `SavedQuoteServiceImpl`.
+Bütün hesap backend'dedir: tutarlar ve KDV oranları `QuotePricing`, miktarlar [çizim motoru](04-cizim-motoru.md). Arayüz yalnızca sonucu gösterir.
 
 ## Ürün kodları
 
@@ -94,7 +94,8 @@ Ek okuma uçları:
 | Yöntem | Yol | Açıklama |
 |---|---|---|
 | GET | `/rest/pvc-measure/calculate/{id}` | Tek ölçünün malzeme miktarları |
-| GET | `/rest/pvc-measure/calculate-job/{jobId}` | İşin teklif kalemleri |
+| GET | `/rest/pvc-measure/calculate-job/{jobId}` | İşin teklifi: satırlar ve toplamlar. İsteğe bağlı `kdvRate`, `marble` ve `plaster` (m²) |
+| POST | `/rest/pvc-measure/price-quote` | Ekranda değiştirilen satırların ve toplamların yeniden hesaplanması; kayıt yapmaz |
 | POST | `/saved-quote/save` | Teklif PDF'ini kaydetme (multipart) |
 | GET | `/saved-quote/getByJobId/{jobId}` | İşin kayıtlı teklifleri |
 | GET | `/saved-quote/download/{savedQuoteId}` | PDF |
@@ -110,7 +111,6 @@ Ek okuma uçları:
 
 ## Bilinen sınırlar
 
-- Birim fiyat ve KDV hesabı tarayıcıda yapılır. Backend yalnızca toplamların tutarlılığını ve KDV oranını denetler.
-- Fiyat listesi ve miktarlar `float` olarak tutulur.
+- Teklif satırları veritabanında tutulmaz. Kaydedilen teklifin yalnızca PDF'i ve toplamları saklanır; ekrandaki teklif kaydedilmezse sayfa yenilenince kaybolur.
 - Çizimde yalnızca dolgu alanları seçilebilir; eklenen kanat veya kayıt **Geri Al** ile kaldırılır.
 - Müşteri ve iş bilgileri arayüzden düzenlenemez veya silinemez; API bunu destekler.

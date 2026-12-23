@@ -12,14 +12,17 @@ ReactProject1/
   src/
     main.tsx, App.tsx         giriş noktası ve rotalar
     types.ts                  çizim ağacı ve API tipleri
-    index.css                 tema değişkenleri, mobil düzen
+    index.css                 tema değişkenleri ve sayfaların ortak düzeni
+    pages/                    her rota için bir sayfa
+    components/ui/            düğme, pencere, form alanı, sayfa başlığı, bildirim
+    components/customer/, job/, quote/, drawing/, finance/
+                              konu başına bileşenler ve CSS dosyaları
+    hooks/                    teklif, çizim geçmişi, ekran genişliği
     context/ThemeContext.tsx  açık/koyu tema
     services/auth.ts          oturum: giriş, yenileme, çıkış, sekmeler arası eşitleme
     services/api.ts           axios örneği ve API çağrıları
-    utils/money.ts            tutar okuma, kuruş yuvarlama, KDV hesabı
-    utils/resizeWindow.ts     çizimi bozmadan dış ölçüyü değiştirme
-    components/, pages/
-  tests/ui/                   çizim ve teklif testleri, sahte API
+    utils/                    tutar okuma ve yazma, ürün adları, çizim ağacı, PDF
+  tests/ui/                   arayüz testleri, sahte API
 ```
 
 ## Sayfalar
@@ -35,13 +38,15 @@ ReactProject1/
 | `/price-list` | `PriceListPage` | Fiyat listesini görme, sıralama, topluca düzenleme |
 | `/finance` | `FinanceManagementPage` | Gelir-gider kaydı, aylık ve yıllık özet |
 
+Her sayfa ayrı bir dosyadır ve ilk açıldığında yüklenir; çizim ve PDF kitaplıkları da yalnızca gerektiğinde iner. Yüklenemeyen sayfanın yerinde `ErrorBoundary` yeniden yükleme düğmesi gösterir.
+
 `/login` dışındaki rotalar `ProtectedRoute` ile korunur: oturum yoksa girişe yönlendirir, parola değişimi zorunluysa önce `PasswordChangeForm`'u gösterir.
 
 ### Çizim editörü (`DrawingPage`)
 
 - Yeni çizim ölçü penceresiyle başlar: en, boy, profil serisi, kasa tipi, renk. **Değiştir** düğmesi aynı pencereyi açar; bölme, kanat ve camlar korunur, bölmeler yeni ölçüye oranlanır.
-- Bir dolguya tıklanınca sağ panelde yatay/dikey bölme, pencere veya kapı kanadı ekleme ve dolgu değiştirme seçenekleri açılır.
-- Sol paneldeki **hızlı dolgu** seçiliyken tıklanan alan doğrudan o dolguya çevrilir.
+- Bir dolguya tıklanınca işlem panelinde yatay/dikey bölme, pencere veya kapı kanadı ekleme ve dolgu değiştirme seçenekleri açılır.
+- **Hızlı dolgu** seçiliyken tıklanan alan doğrudan o dolguya çevrilir.
 - **Geri Al / İleri Al** çizimin bütün sürümleri arasında gezer.
 - Yakınlaştırma sağ alttaki düğmelerle yapılır.
 - Editör her zaman açık temada görünür.
@@ -49,7 +54,7 @@ ReactProject1/
 ### Teklif (`JobDetailPage` ve `QuoteDocument`)
 
 1. Ekrandaki adetler, hesaptan önce kaydedilir.
-2. Backend yalnızca miktarları döndürür. Birim fiyatlar firmanın fiyat listesinden arayüzde uygulanır.
+2. Miktarları ve bütün tutarları backend hesaplar. Belgede yapılan her değişiklik yeniden hesaplanması için gönderilir; hesaplanamazsa geri alınır.
 3. Mermer ve sıva tamiri isteğe bağlı olarak m² ile eklenir.
 4. KDV oranı belgenin üstünden seçilir: %0, %1, %10 veya %20.
 5. Birim fiyat ve genel toplam belge üzerinde düzenlenebilir. Toplam elle değişirse ara toplam ve KDV geriye doğru hesaplanır; belgeye ek satır yazılmaz.
@@ -61,16 +66,23 @@ ReactProject1/
 
 | Bileşen | Görevi |
 |---|---|
-| `WindowRenderer` | Çizim ağacını Konva şekillerine dönüştürür ([04](04-cizim-motoru.md)) |
-| `DimensionArrows` | Toplam ve bölme ölçü okları |
-| `DrawingThumbnail` | Çizimi teklif için resme çevirir |
-| `LeftSidebar` | Hızlı dolgu seçimi |
-| `RightSidePanel` | Seçili alanın işlemleri ve formları |
+| `Button`, `Modal`, `FormField`, `PageHeader`, `EmptyState` | Bütün sayfaların ortak parçaları; yeni ekranlarda bunlar kullanılır |
+| `useToast` | Ekranın üstündeki bildirimler; hatalar kapatılana kadar kalır |
+| `StatusBadge`, `JobFilter` | İş durumu etiketi ve durum süzgeci |
+| `WindowRenderer`, `DimensionArrows` | Çizimi ve ölçü oklarını çizer ([04](04-cizim-motoru.md)) |
+| `DrawingCanvas`, `DrawingToolbar`, `EditPanel`, `FillPalette` | Çizim ekranının bölümleri |
 | `DimensionInputModal` | Ölçü ve profil penceresi |
-| `QuoteDocument` | A4 teklif belgesi |
+| `DrawingThumbnail` | Çizimi teklif için resme çevirir |
+| `useQuote` | Ekrandaki teklif ve backend'e yaptırılan hesaplar |
+| `QuoteDocument` | Teklifin düğmeleri, A4 belge (`QuoteSheet`), kaydetme ve yazdırma |
 | `EditableAmount` | Tıklanınca düzenlenen tutar |
 | `ProtectedRoute`, `PasswordChangeForm` | Oturum denetimi ve parola değişimi |
 | `ThemeToggle` | Tema düğmesi |
+
+### CSS kuralları
+
+- Bir sayfanın CSS dosyası sayfadan çıkıldıktan sonra da yüklü kalır. Sayfa ve bileşen dosyaları bu yüzden kendi sınıf adlarını kullanır, ortak sınıfları yeniden tanımlamaz.
+- Renkler `index.css` içindeki değişkenlerden alınır; koyu tema bu değişkenleri değiştirir.
 
 ## Oturum ve API
 
@@ -85,6 +97,6 @@ ReactProject1/
 | `npm run dev` | Geliştirme sunucusu, `http://127.0.0.1:5173` |
 | `npm run typecheck` | Uygulama ve test tiplerini denetler |
 | `npm run lint` | ESLint |
-| `npm run test:ui` | Çizim ve teklif testleri; backend gerekmez |
+| `npm run test:ui` | Arayüz testleri; backend gerekmez |
 | `npm run test:security` | Gerçek ve **geçici** bir backend'e karşı güvenlik testi ([06](06-guvenlik-ve-gecis.md)) |
 | `npm run build` | Üretim derlemesi |
