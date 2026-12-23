@@ -15,7 +15,7 @@ type SortColumn = 'name' | 'unit';
 const unitOf = (item: DtoPriceList) => item.unit || 'adet';
 const sortText = (item: DtoPriceList, column: SortColumn) => column === 'name' ? productName(item.value) : unitOf(item);
 
-export function PriceListPage() {
+export default function PriceListPage() {
     const navigate = useNavigate();
     const toast = useToast();
     const [prices, setPrices] = useState<DtoPriceList[]>([]);

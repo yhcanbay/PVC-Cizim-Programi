@@ -9,7 +9,7 @@ export default defineConfig({
     outputDir: './test-results/ui',
     timeout: 45_000,
     fullyParallel: true,
-    workers: 3,
+    workers: 6,
     reporter: 'line',
     use: {
         baseURL: origin,

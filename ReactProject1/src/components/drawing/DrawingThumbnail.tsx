@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Stage, Layer } from 'react-konva';
+import { fittingImagesLoaded } from './fittingImages';
 import { WindowRenderer } from './WindowRenderer';
 import { Kasa } from '../../types';
 import { canvasSize } from '../../utils/canvasSize';
@@ -29,16 +30,19 @@ export function DrawingThumbnail({
     const [imageUrl, setImageUrl] = useState<string | null>(null);
 
     useEffect(() => {
+        let current = true;
         // Convert canvas to image after render
-        const timer = setTimeout(() => {
-            if (stageRef.current) {
-                const dataUrl = stageRef.current.toDataURL({ pixelRatio: 2 });
-                setImageUrl(dataUrl);
-                onImageReady?.(measureNumber);
-            }
+        const timer = setTimeout(async () => {
+            await fittingImagesLoaded;
+            if (!current || !stageRef.current) return;
+            setImageUrl(stageRef.current.toDataURL({ pixelRatio: 2 }));
+            onImageReady?.(measureNumber);
         }, 100);
 
-        return () => clearTimeout(timer);
+        return () => {
+            current = false;
+            clearTimeout(timer);
+        };
     }, [drawingObj, measureNumber, onImageReady]);
 
     const canvasDimensions = canvasSize(measureWidth, measureHeight);

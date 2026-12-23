@@ -14,7 +14,7 @@ import type { DtoCompanyInformation, DtoCustomer, DtoJob } from '../types';
 type Tab = 'CUSTOMER' | 'JOB';
 const SEARCH_DELAY = 500;
 
-export function CustomerListPage() {
+export default function CustomerListPage() {
     const navigate = useNavigate();
     const [companyInfo, setCompanyInfo] = useState<DtoCompanyInformation | null>(null);
     const [customers, setCustomers] = useState<DtoCustomer[]>([]);

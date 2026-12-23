@@ -12,7 +12,7 @@ import { FinanceEntryService } from '../services/api';
 import type { DtoFinanceEntry, DtoFinanceSummary } from '../types';
 import { formatLira } from '../utils/money';
 
-export function FinanceManagementPage() {
+export default function FinanceManagementPage() {
     const navigate = useNavigate();
     const toast = useToast();
     const [year, setYear] = useState(() => new Date().getFullYear());

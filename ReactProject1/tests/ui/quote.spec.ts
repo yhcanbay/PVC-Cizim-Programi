@@ -149,3 +149,22 @@ test('mermer alanı teklife eklenir', async ({ page }) => {
     await page.getByRole('button', { name: 'Devam Et', exact: true }).click();
     await expect(row(page, 'MERMER')).toContainText('250,00 ₺');
 });
+
+test('teklifteki çizim, kol ve menteşe resimleri yüklenmeden hazırlanmaz', async ({ page }) => {
+    await mockApi(page);
+    let release = () => {};
+    const slow = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/assets/pencere_kolu-*.png', async route => { await slow; await route.continue(); });
+    await page.goto('/job/5');
+    await page.getByRole('button', { name: /Fiyat Hazırla/ }).click();
+    await page.getByText('Çizim görsellerini ekle').click();
+    await page.getByRole('button', { name: 'Devam Et', exact: true }).click();
+
+    await expect(page.locator('.drawing-card')).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(page.locator('.drawing-image img')).toHaveCount(0);
+    await page.getByRole('button', { name: /Bu Teklifi Kaydet/ }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Çizimler hazırlanıyor' })).toBeVisible();
+    release();
+    await expect(page.locator('.drawing-image img')).toBeVisible();
+});

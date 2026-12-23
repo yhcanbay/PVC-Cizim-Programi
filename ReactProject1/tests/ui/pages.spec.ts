@@ -6,6 +6,7 @@ const answer = (page: Page, path: string, body: unknown, status = 200) =>
     page.route(`**/api${path}`, route => route.fulfill({ status, json: body }));
 
 const customer = (customerId: number, firstName: string) => ({ customerId, firstName, lastName: 'Örnek', phoneNumber: '0532 000 00 00' });
+const job = { jobId: 5, jobName: 'Mutfak', jobAddress: 'Adres', stateName: 'TEKLIF_VERILDI', customerId: 1 };
 
 test('arama sonucu geç gelirse yeni aramanın yerine geçmez', async ({ page }) => {
     await mockApi(page);
@@ -162,4 +163,18 @@ test('gelir gider kaydı kullanıcının bulunduğu günle ve doğru türle kayd
     await expect.poll(loads).toBe(2);
     expect(saved).toEqual({ entryType: 'EXPENSE', category: 'Şirket içi harcamalar', amount: 250.75, entryDate: '2026-12-24' });
     await context.close();
+});
+
+test('sayfa dosyası yüklenemezse yeniden yükleme önerilir', async ({ page }) => {
+    await mockApi(page);
+    await answer(page, '/customer/getById/1', customer(1, 'Ayşe'));
+    await answer(page, '/job/getByCustomerId/1', [job]);
+    await page.goto('/customer/1');
+    await page.route('**/assets/JobDetailPage-*.js', route => route.abort());
+    await page.getByRole('link', { name: /Mutfak/ }).click();
+    await expect(page.getByRole('alert')).toContainText('Sayfa açılamadı');
+
+    await page.unroute('**/assets/JobDetailPage-*.js');
+    await page.getByRole('button', { name: 'Yeniden Yükle' }).click();
+    await expect(page.getByText('Ölçü #1')).toBeVisible();
 });

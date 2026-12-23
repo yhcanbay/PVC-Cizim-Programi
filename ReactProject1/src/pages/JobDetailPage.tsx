@@ -12,7 +12,7 @@ import { useQuote } from '../hooks/useQuote';
 import { CompanyInformationService, JobService, MeasureService } from '../services/api';
 import type { DtoCompanyInformation, DtoJob, DtoPvcMeasure } from '../types';
 
-export function JobDetailPage() {
+export default function JobDetailPage() {
     const jobId = Number(useParams().id);
     const navigate = useNavigate();
     const toast = useToast();

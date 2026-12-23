@@ -47,7 +47,7 @@ function useJobTitle(jobId: number) {
     return title;
 }
 
-export function DrawingPage() {
+export default function DrawingPage() {
     const navigate = useNavigate();
     const toast = useToast();
     const { jobId, measureId } = useParams();

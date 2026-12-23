@@ -11,7 +11,7 @@ import { savePdf, showPdf, toPdf } from '../utils/pdfFiles';
 
 const download = async (quote: DtoSavedQuote) => toPdf((await SavedQuoteService.download(quote.savedQuoteId)).data);
 
-export function SavedQuotesPage() {
+export default function SavedQuotesPage() {
     const jobId = Number(useParams().id);
     const navigate = useNavigate();
     const toast = useToast();

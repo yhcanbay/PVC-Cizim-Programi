@@ -1,9 +1,7 @@
 import React from 'react';
 import { Rect, Group, Line, Text, Path, Image as KonvaImage } from 'react-konva';
 import { ICizimParcasi, Kasa, Kayit, Kanat, Dolgu, Position, ProfilRengi } from '../../types';
-import menteseIcon from '../../assets/mentese.png';
-import kapiKoluIcon from '../../assets/kapi_kolu.png';
-import pencereKoluIcon from '../../assets/pencere_kolu.png';
+import { kapiKoluImage, menteseImage, pencereKoluImage } from './fittingImages';
 
 interface WindowRendererProps {
     parca: ICizimParcasi;
@@ -24,17 +22,6 @@ interface WindowRendererProps {
     // Hide text labels (for PDF/thumbnail rendering)
     hideLabels?: boolean;
 }
-
-
-// Load images once at module level
-const menteseImage = new window.Image();
-menteseImage.src = menteseIcon;
-
-const kapiKoluImage = new window.Image();
-kapiKoluImage.src = kapiKoluIcon;
-
-const pencereKoluImage = new window.Image();
-pencereKoluImage.src = pencereKoluIcon;
 
 const PROFIL_KALINLIK = 20; // Profile thickness in pixels
 

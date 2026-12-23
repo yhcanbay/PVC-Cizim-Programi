@@ -9,7 +9,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { CustomerService, JobService } from '../services/api';
 import type { DtoCustomer, DtoJob } from '../types';
 
-export function CustomerDetailPage() {
+export default function CustomerDetailPage() {
     const customerId = Number(useParams().id);
     const navigate = useNavigate();
     const [customer, setCustomer] = useState<DtoCustomer | null>(null);
