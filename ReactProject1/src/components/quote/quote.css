@@ -94,6 +94,11 @@
   box-shadow: var(--shadow-md);
 }
 
+/* The copy made for the PDF. A full A4 height is rounded up by a pixel there, which added an empty page. */
+.html2pdf__container .quote-page {
+  min-height: 0;
+}
+
 .quote-head {
   display: flex;
   align-items: flex-start;

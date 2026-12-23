@@ -36,15 +36,17 @@ export async function mockApi(page: Page, { measuresFail = false, pricingFails =
     const updates: { quantity: number; en: number; boy: number; drawingData: string }[] = [];
     page.on('dialog', dialog => void dialog.accept());
 
-    // Browsers do not expose multipart bodies to tests, so record the text fields of the saved quote.
+    // Browsers do not expose multipart bodies to tests, so record what is saved with the quote.
     await page.addInitScript(() => {
         const fields: Record<string, string> = {};
+        const files: Blob[] = [];
         const append = FormData.prototype.append as (...args: unknown[]) => void;
         FormData.prototype.append = function (this: FormData, ...args: unknown[]) {
             if (typeof args[1] === 'string') fields[String(args[0])] = args[1];
+            else files.push(args[1] as Blob);
             append.apply(this, args);
         };
-        Object.assign(window, { savedQuoteFields: fields });
+        Object.assign(window, { savedQuoteFields: fields, savedQuoteFiles: files });
     });
 
     await page.route('**/api/**', async route => {

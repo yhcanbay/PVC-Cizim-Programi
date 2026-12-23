@@ -168,3 +168,14 @@ test('teklifteki çizim, kol ve menteşe resimleri yüklenmeden hazırlanmaz', a
     release();
     await expect(page.locator('.drawing-image img')).toBeVisible();
 });
+
+test('tek sayfalık teklifin PDF dosyası tek sayfadır', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/job/5');
+    await prepareQuote(page);
+    await page.getByRole('button', { name: /Bu Teklifi Kaydet/ }).click();
+    await expect(page.getByRole('status')).toContainText('Teklif başarıyla kaydedildi.', { timeout: 20_000 });
+    const pdf = await page.evaluate(() => (window as unknown as { savedQuoteFiles: Blob[] }).savedQuoteFiles[0].text());
+    expect(pdf.slice(0, 5)).toBe('%PDF-');
+    expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(1);
+});
