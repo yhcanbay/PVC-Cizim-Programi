@@ -10,6 +10,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.*;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.csrf.*;
 import org.springframework.web.cors.*;
 
@@ -32,6 +33,9 @@ public class WebConfig {
             c ->
                 c.csrfTokenRepository(csrf)
                     .csrfTokenRequestHandler(handler)
+                    // Every request carries its own login, which Spring would take for a new one and
+                    // drop the CSRF cookie. Requests sent at the same time then failed with 403.
+                    .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy())
                     .ignoringRequestMatchers("/register", "/companyUser/**", "/logout/*"))
         .cors(c -> c.configurationSource(cors(settings)))
         .sessionManagement(c -> c.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

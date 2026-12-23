@@ -50,9 +50,13 @@ async function locked<T>(action: () => Promise<T>): Promise<T> {
     // Without cross-tab locking, fail closed rather than rotating the same cookie concurrently.
     throw new Error('Bu tarayıcı güvenli çoklu sekme oturumunu desteklemiyor. Güncel bir tarayıcı kullanın.');
 }
-export async function csrfHeaders() {
-    const response = await http.get<{ token: string }>('/auth/csrf');
-    return { 'X-XSRF-TOKEN': response.data.token };
+let csrfRequest: Promise<{ 'X-XSRF-TOKEN': string }> | null = null;
+/** Requests sent at the same time share one token; asking twice could replace the cookie the first one needs. */
+export function csrfHeaders() {
+    csrfRequest ??= http.get<{ token: string }>('/auth/csrf')
+        .then(response => ({ 'X-XSRF-TOKEN': response.data.token }))
+        .finally(() => { csrfRequest = null; });
+    return csrfRequest;
 }
 export function accessToken() { return issued?.accessToken; }
 export function useAuth() {

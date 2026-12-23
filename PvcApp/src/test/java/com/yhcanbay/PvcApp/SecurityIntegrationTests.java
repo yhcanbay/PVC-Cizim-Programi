@@ -330,6 +330,13 @@ class SecurityIntegrationTests {
             .status);
     assertEquals(
         400, a.get("/rest/pvc-measure/calculate-job/" + jid + "?marble=abc").status);
+    // The interface sends changes at the same time; a request must not replace the CSRF cookie that
+    // another one was prepared with.
+    a.get("/auth/csrf");
+    String csrfCookie = a.cookies.get("XSRF-TOKEN");
+    assertNotNull(csrfCookie);
+    assertEquals(200, a.get("/customer/getAll").status);
+    assertEquals(csrfCookie, a.cookies.get("XSRF-TOKEN"));
     byte[] pdf;
     try (var document = new org.apache.pdfbox.pdmodel.PDDocument();
         var output = new java.io.ByteArrayOutputStream()) {
