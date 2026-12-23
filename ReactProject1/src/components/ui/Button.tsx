@@ -3,7 +3,7 @@ import './ui.css';
 
 interface ButtonProps extends ComponentProps<'button'> {
     variant?: 'primary' | 'success' | 'warning' | 'accent' | 'outline' | 'neutral' | 'card' | 'danger';
-    size?: 'sm' | 'md';
+    size?: 'xs' | 'sm' | 'md';
 }
 
 export function Button({ variant = 'primary', size = 'md', className = '', ...props }: ButtonProps) {

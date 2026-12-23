@@ -1,284 +1,105 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
+import '../components/job/job.css';
+import { Button } from '../components/ui/Button';
+import { EmptyState } from '../components/ui/EmptyState';
+import { useToast } from '../components/ui/Toast';
 import { JobService, SavedQuoteService } from '../services/api';
-import { DtoJob, DtoSavedQuote } from '../types';
+import type { DtoJob, DtoSavedQuote } from '../types';
+import { formatCurrency } from '../utils/money';
+import { savePdf, showPdf, toPdf } from '../utils/pdfFiles';
+
+const download = async (quote: DtoSavedQuote) => toPdf((await SavedQuoteService.download(quote.savedQuoteId)).data);
 
 export function SavedQuotesPage() {
-    const { id } = useParams();
+    const jobId = Number(useParams().id);
     const navigate = useNavigate();
+    const toast = useToast();
     const [job, setJob] = useState<DtoJob | null>(null);
-    const [savedQuotes, setSavedQuotes] = useState<DtoSavedQuote[]>([]);
+    const [quotes, setQuotes] = useState<DtoSavedQuote[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        if (id) {
-            loadData(Number(id));
-        }
-    }, [id]);
+        const load = async () => {
+            try {
+                setJob((await JobService.getById(jobId)).data);
+                setQuotes((await SavedQuoteService.getByJobId(jobId)).data);
+            } catch {
+                console.error('Error loading saved quotes');
+                toast.error('Kaydedilmiş teklifler yüklenirken hata oluştu.');
+            } finally {
+                setLoading(false);
+            }
+        };
+        void load();
+    }, [jobId, toast]);
 
-    const loadData = async (jobId: number) => {
-        setLoading(true);
-        try {
-            const jobResponse = await JobService.getById(jobId);
-            setJob(jobResponse.data);
-
-            const quotesResponse = await SavedQuoteService.getByJobId(jobId);
-            setSavedQuotes(quotesResponse.data);
-        } catch (error) {
-            console.error("Veriler yüklenirken hata oluştu:");
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const createPdfBlob = async (data: BlobPart | Blob) => {
-        const blob = data instanceof Blob
-            ? data
-            : new Blob([data], { type: 'application/pdf' });
-
-        const header = await blob.slice(0, 5).text();
-        if (header !== '%PDF-') {
-            const responseText = await blob.text();
-            throw new Error(`Download endpoint PDF yerine farkli bir cevap dondurdu: ${responseText.slice(0, 300)}`);
-        }
-
-        return blob.type === 'application/pdf'
-            ? blob
-            : new Blob([blob], { type: 'application/pdf' });
-    };
-
-    const writePdfViewer = (pdfWindow: Window, url: string, title: string) => {
-        pdfWindow.document.open();
-        pdfWindow.document.write(`
-            <!doctype html>
-            <html>
-                <head>
-                    <title>${title}</title>
-                    <style>
-                        html, body {
-                            width: 100%;
-                            height: 100%;
-                            margin: 0;
-                            background: #111827;
-                        }
-                        iframe {
-                            width: 100%;
-                            height: 100%;
-                            border: 0;
-                            background: #fff;
-                        }
-                    </style>
-                </head>
-                <body>
-                    <iframe src="${url}" title="${title}"></iframe>
-                </body>
-            </html>
-        `);
-        pdfWindow.document.close();
-    };
-
-    const handleOpenSavedQuote = async (savedQuoteId: number) => {
-        const pdfWindow = window.open('', '_blank');
-
-        if (!pdfWindow) {
-            alert("Tarayıcı yeni sekmeyi engelledi. Lütfen popup izni verip tekrar deneyin.");
+    const open = async (quote: DtoSavedQuote) => {
+        const tab = window.open('', '_blank');
+        if (!tab) {
+            toast.error('Tarayıcı yeni sekmeyi engelledi. Lütfen açılır pencere izni verip tekrar deneyin.');
             return;
         }
-
         try {
-            const response = await SavedQuoteService.download(savedQuoteId);
-            const pdfBlob = await createPdfBlob(response.data);
-            const url = URL.createObjectURL(pdfBlob);
-            writePdfViewer(pdfWindow, url, `Teklif-${savedQuoteId}`);
-        } catch (error) {
-            console.error("Görüntüleme başarısız oldu:");
-            pdfWindow.close();
-            alert("Teklif görüntülenemedi.");
+            showPdf(tab, await download(quote), `Teklif-${quote.savedQuoteId}`);
+        } catch {
+            console.error('Error opening saved quote');
+            tab.close();
+            toast.error('Teklif görüntülenemedi.');
         }
     };
 
-    const handleSavePdfToDisk = async (savedQuoteId: number, fileName: string) => {
+    const save = async (quote: DtoSavedQuote) => {
         try {
-            const response = await SavedQuoteService.download(savedQuoteId);
-            const pdfBlob = await createPdfBlob(response.data);
-            const url = URL.createObjectURL(pdfBlob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = fileName;
-            a.style.display = 'none';
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-        } catch (error) {
-            console.error("Download failed:");
-            alert("İndirme başarısız oldu.");
+            savePdf(await download(quote), quote.fileName);
+        } catch {
+            console.error('Error downloading saved quote');
+            toast.error('İndirme başarısız oldu.');
         }
     };
 
-    const handleDeleteSavedQuote = async (savedQuoteId: number) => {
-        if (window.confirm('Bu kaydedilmiş teklifi silmek istediğinize emin misiniz?')) {
-            try {
-                await SavedQuoteService.delete(savedQuoteId);
-                if (job) loadData(job.jobId);
-            } catch (error) {
-                console.error("Delete failed:");
-                alert("Silme başarısız oldu.");
-            }
+    const remove = async ({ savedQuoteId }: DtoSavedQuote) => {
+        if (!window.confirm('Bu kaydedilmiş teklifi silmek istediğinize emin misiniz?')) return;
+        try {
+            await SavedQuoteService.delete(savedQuoteId);
+            setQuotes(current => current.filter(quote => quote.savedQuoteId !== savedQuoteId));
+        } catch {
+            console.error('Error deleting saved quote');
+            toast.error('Silme başarısız oldu.');
         }
     };
 
-    if (loading) return <div style={{ padding: '20px' }}>Yükleniyor...</div>;
-    if (!job) return <div style={{ padding: '20px' }}>İş bulunamadı.</div>;
+    if (loading) return <div className="page-message">Yükleniyor...</div>;
+    if (!job) return <div className="page-message">İş bulunamadı.</div>;
 
     return (
-        <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '40px 20px' }}>
-            <button
-                onClick={() => navigate(`/job/${job.jobId}`)}
-                style={{
-                    marginBottom: '30px',
-                    padding: '10px 20px',
-                    border: '1px solid var(--border-color)',
-                    backgroundColor: 'var(--card-bg)',
-                    color: 'var(--text-main)',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    fontWeight: '500',
-                    transition: 'all 0.2s',
-                    boxShadow: 'var(--shadow-sm)'
-                }}
-                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--hover-bg)'}
-                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'var(--card-bg)'}
-            >
-                &larr; İş Detayına Dön
-            </button>
+        <div className="page">
+            <Button variant="card" className="page-back" onClick={() => navigate(`/job/${jobId}`)}>← İş Detayına Dön</Button>
 
-            <div style={{
-                backgroundColor: 'var(--card-bg)',
-                padding: '30px',
-                borderRadius: '16px',
-                boxShadow: 'var(--shadow-md)',
-                border: '1px solid var(--border-color)'
-            }}>
-                <h2 style={{ marginTop: 0, marginBottom: '5px', color: 'var(--text-main)' }}>
-                    Kaydedilmiş Teklifler
-                </h2>
-                <p style={{ color: 'var(--text-secondary)', marginBottom: '30px' }}>
+            <div className="card">
+                <h2 className="saved-quotes-title">Kaydedilmiş Teklifler</h2>
+                <p className="saved-quotes-note">
                     <strong>{job.jobName}</strong> adlı işe ait önceden oluşturulmuş PDF teklif arşivleri.
                 </p>
 
-                {savedQuotes.length === 0 ? (
-                    <div style={{
-                        padding: '60px',
-                        textAlign: 'center',
-                        backgroundColor: 'var(--bg-color)',
-                        borderRadius: '12px',
-                        color: 'var(--text-secondary)',
-                        border: '2px dashed var(--border-color)',
-                    }}>
-                        <span style={{ fontSize: '40px', opacity: 0.5, display: 'block', marginBottom: '15px' }}>📄</span>
-                        <div>Bu işe ait kaydedilmiş bir teklif bulunmuyor.</div>
-                    </div>
+                {quotes.length === 0 ? (
+                    <EmptyState icon="📄">Bu işe ait kaydedilmiş bir teklif bulunmuyor.</EmptyState>
                 ) : (
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '20px' }}>
-                        {savedQuotes.map(quote => (
-                            <div key={quote.savedQuoteId} style={{
-                                padding: '24px',
-                                border: '1px solid var(--border-color)',
-                                borderRadius: '12px',
-                                backgroundColor: 'var(--bg-color)',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                gap: '15px',
-                                transition: 'transform 0.2s, box-shadow 0.2s',
-                                boxShadow: 'var(--shadow-sm)'
-                            }}
-                                onMouseEnter={(e) => {
-                                    e.currentTarget.style.transform = 'translateY(-2px)';
-                                    e.currentTarget.style.boxShadow = 'var(--shadow-md)';
-                                }}
-                                onMouseLeave={(e) => {
-                                    e.currentTarget.style.transform = 'translateY(0)';
-                                    e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
-                                }}
-                            >
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <div className="saved-quote-grid">
+                        {quotes.map(quote => (
+                            <div key={quote.savedQuoteId} className="saved-quote lift">
+                                <div className="saved-quote-head">
                                     <div>
-                                        <div style={{ fontWeight: '600', fontSize: '15px', color: 'var(--text-main)', marginBottom: '4px' }}>
-                                            {new Date(quote.createdAt).toLocaleString('tr-TR')}
-                                        </div>
-                                        <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-                                            {quote.includeDrawings ? '📐 Çizimli Teklif' : '📝 Sadece Liste'}
-                                        </div>
+                                        <div className="saved-quote-date">{new Date(quote.createdAt).toLocaleString('tr-TR')}</div>
+                                        <div className="saved-quote-kind">{quote.includeDrawings ? '📐 Çizimli Teklif' : '📝 Sadece Liste'}</div>
                                     </div>
-                                    <div style={{ fontWeight: 'bold', color: 'var(--success-color)', fontSize: '16px' }}>
-                                        {quote.total.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺
-                                    </div>
+                                    <div className="saved-quote-total">{formatCurrency(quote.total)} ₺</div>
                                 </div>
-                                
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginTop: 'auto', paddingTop: '10px', borderTop: '1px solid var(--border-color)' }}>
-                                    <button
-                                        onClick={() => handleOpenSavedQuote(quote.savedQuoteId)}
-                                        style={{
-                                            padding: '8px',
-                                            borderRadius: '6px',
-                                            backgroundColor: 'var(--primary-color)',
-                                            color: 'white',
-                                            border: 'none',
-                                            cursor: 'pointer',
-                                            fontSize: '13px',
-                                            fontWeight: '600',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            gap: '6px'
-                                        }}
-                                    >
-                                        <span>👁️</span> Aç / Gör
-                                    </button>
-                                    <button
-                                        onClick={() => handleSavePdfToDisk(quote.savedQuoteId, quote.fileName)}
-                                        style={{
-                                            padding: '8px',
-                                            borderRadius: '6px',
-                                            backgroundColor: 'transparent',
-                                            color: 'var(--primary-color)',
-                                            border: '1px solid var(--primary-color)',
-                                            cursor: 'pointer',
-                                            fontSize: '13px',
-                                            fontWeight: '600',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            gap: '6px'
-                                        }}
-                                    >
-                                        <span>📥</span> İndir
-                                    </button>
+                                <div className="saved-quote-actions">
+                                    <Button size="sm" onClick={() => open(quote)}><span>👁️</span> Aç / Gör</Button>
+                                    <Button size="sm" variant="outline" onClick={() => save(quote)}><span>📥</span> İndir</Button>
+                                    <Button size="sm" variant="danger" onClick={() => remove(quote)}><span>🗑️</span> Sil</Button>
                                 </div>
-                                <button
-                                    onClick={() => handleDeleteSavedQuote(quote.savedQuoteId)}
-                                    style={{
-                                        padding: '8px',
-                                        borderRadius: '6px',
-                                        backgroundColor: '#fee2e2',
-                                        color: '#dc2626',
-                                        border: 'none',
-                                        cursor: 'pointer',
-                                        fontSize: '13px',
-                                        fontWeight: '600',
-                                        width: '100%',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        gap: '6px'
-                                    }}
-                                >
-                                    <span>🗑️</span> Sil
-                                </button>
                             </div>
                         ))}
                     </div>

@@ -2,6 +2,11 @@ const currency = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maxi
 
 export const formatCurrency = (amount: number) => currency.format(amount);
 
+const lira = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' });
+
+/** With the lira sign, as in "₺1.250,50". */
+export const formatLira = (amount: number) => lira.format(amount);
+
 /** Rounds to kuruş. */
 export const roundMoney = (amount: number) => Math.round((amount + Number.EPSILON) * 100) / 100;
 

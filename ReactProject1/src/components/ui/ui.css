@@ -19,6 +19,12 @@
   padding: 8px 16px;
 }
 
+.btn-xs {
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
 .btn:disabled {
   opacity: 0.7;
   cursor: not-allowed;
@@ -94,6 +100,60 @@
   border-color: #ef4444;
   background-color: #fee2e2;
   color: #7f1d1d;
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 40px;
+}
+
+.page-header .btn-sm {
+  display: flex;
+  margin-bottom: 15px;
+}
+
+.page-header h1 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.page-header p {
+  margin: 5px 0 16px;
+  color: var(--text-secondary);
+}
+
+.page-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+  padding: 60px;
+  border: 2px dashed var(--border-color);
+  border-radius: 16px;
+  background-color: var(--card-bg);
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.card .empty-state {
+  background-color: var(--bg-color);
+}
+
+.empty-state-icon {
+  font-size: 40px;
+  opacity: 0.5;
 }
 
 .toast-list {

@@ -1,0 +1,39 @@
+.auth-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 300px;
+  max-width: 90vw;
+  padding: 20px;
+  border: 1px solid #cccccc;
+  border-radius: 5px;
+}
+
+.auth-form input {
+  width: 100%;
+  padding: 8px;
+}
+
+.auth-form button {
+  padding: 10px;
+  border: 1px solid #cccccc;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.auth-form button[type='submit'] {
+  border: none;
+  background-color: #007bff;
+  color: #ffffff;
+}
+
+.auth-error {
+  color: red;
+}

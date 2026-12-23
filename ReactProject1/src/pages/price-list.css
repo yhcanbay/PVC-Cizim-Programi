@@ -1,0 +1,120 @@
+.price-list-message {
+  padding: 60px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.price-table-scroll {
+  overflow-x: auto;
+  margin-bottom: 20px;
+}
+
+.price-table {
+  width: 100%;
+  min-width: 600px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  border-spacing: 0;
+  background-color: var(--card-bg);
+  box-shadow: var(--shadow-sm);
+}
+
+.price-table th,
+.price-table td {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border-color);
+  text-align: left;
+}
+
+.price-table th {
+  border-bottom-width: 2px;
+  background-color: var(--bg-color);
+  font-weight: 600;
+}
+
+.price-table th:nth-child(2) { width: 120px; }
+.price-table th:nth-child(3) { width: 200px; }
+
+.price-table th:nth-child(3),
+.price-table td:nth-child(3) {
+  text-align: right;
+}
+
+.price-table tbody tr:nth-child(even) {
+  background-color: var(--bg-color);
+}
+
+.price-table tbody tr.changed {
+  background-color: rgba(253, 230, 138, 0.2);
+}
+
+.price-name {
+  font-weight: 500;
+}
+
+.price-unit {
+  padding: 4px 8px;
+  border-radius: 4px;
+  background-color: rgba(59, 130, 246, 0.1);
+  color: var(--primary-color);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.price-amount {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.price-table input {
+  width: 100%;
+  max-width: 120px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background-color: var(--bg-color);
+  color: var(--text-main);
+  font-size: 16px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.price-table input:focus {
+  outline: 2px solid var(--primary-color);
+}
+
+.price-table .changed input {
+  border-color: #f59e0b;
+}
+
+.price-sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-main);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.price-sort:hover {
+  background-color: var(--card-bg);
+}
+
+.price-sort span {
+  font-size: 16px;
+  opacity: 0.3;
+}
+
+.price-sort.active {
+  color: var(--primary-color);
+}
+
+.price-sort.active span {
+  opacity: 1;
+}
