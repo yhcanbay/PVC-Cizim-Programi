@@ -23,7 +23,6 @@ api.interceptors.response.use(response => response, async error => {
     return Promise.reject(error);
 });
 export const AuthService = {
-    login: ({ username, password }: { username: string; password: string }) => AuthStore.login(username, password),
     logout: () => AuthStore.logout(),
 };
 const customerInput = (d: Partial<DtoCustomer>) => ({ firstName: d.firstName, lastName: d.lastName, phoneNumber: d.phoneNumber });
@@ -52,7 +51,6 @@ export const JobService = {
 };
 
 export const MeasureService = {
-    getAll: () => api.get('/measure/getAll'),
     save: (data: Partial<DtoPvcMeasure>) => api.post('/measure/save', measureInput(data)),
     delete: (id: number) => api.delete(`/measure/delete/${id}`),
     update: (id: number, data: Partial<DtoPvcMeasure>) => api.put(`/measure/update/${id}`, measureInput(data)),

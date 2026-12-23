@@ -176,11 +176,6 @@ body {
     gap: 16px;
   }
 
-  /* Genişliğin mobilde %100 olması gereken yerler */
-  .full-width-mobile {
-    width: 100% !important;
-  }
-
   /* Buton gruplarının sarmalanması (wrap) veya yatay kaydırılması */
   .btn-group-mobile {
     flex-wrap: wrap;
@@ -219,12 +214,6 @@ body {
     border-left: none !important;
     border-bottom: none !important;
     border-right: none !important;
-  }
-
-  .bottom-sheet-content-mobile {
-    padding: 15px !important;
-    max-height: calc(50vh - 40px);
-    overflow-y: auto;
   }
 
   .right-panel-idle {

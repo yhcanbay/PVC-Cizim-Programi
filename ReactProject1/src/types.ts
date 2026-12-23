@@ -81,11 +81,6 @@ export interface DtoCompanyInformation {
     companyUserId?: number;
 }
 
-export interface DtoCompanyUser {
-    companyUserId: number;
-    userName: string;
-}
-
 export interface DtoCustomer {
     customerId: number;
     firstName: string;
@@ -219,13 +214,3 @@ export interface Position {
     height: number;
 }
 
-/**
- * Context menu state
- * Bağlam menüsü durumu
- */
-export interface ContextMenuState {
-    visible: boolean;
-    x: number;
-    y: number;
-    targetId: string | null;
-}
