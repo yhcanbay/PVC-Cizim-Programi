@@ -1,0 +1,21 @@
+# Empty PostgreSQL for the *IntegrationTests classes. It keeps its data in memory only.
+#   docker compose -p pvc-integration -f docker-compose.integration.yml up -d --wait
+#   docker compose -p pvc-integration -f docker-compose.integration.yml down -v
+services:
+  db:
+    image: postgres:16@sha256:1beaa3084eee2676f20a9cd9928f0bf2c5bf674f8e49f81017912183d377c61c
+    environment:
+      POSTGRES_DB: pvc_security_test
+      POSTGRES_USER: pvc_test
+      # Disposable value, the same as in .github/workflows/security.yml.
+      POSTGRES_PASSWORD: DisposableCiDatabase123!
+    ports:
+      - "127.0.0.1:5483:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      # While PostgreSQL prepares an empty database it does not listen on 127.0.0.1 yet.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U pvc_test -d pvc_security_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

@@ -1,0 +1,66 @@
+# Local environments used by the Jenkinsfile. The same file runs as two Compose projects:
+#   pvc-test   http://localhost:5183  created for every build and removed afterwards
+#   pvc-local  http://localhost:5190  the deployed application, its data is kept
+# Images are built beforehand (see Jenkinsfile). The HTTPS release uses docker-compose.yml.
+services:
+  db:
+    image: postgres:16@sha256:1beaa3084eee2676f20a9cd9928f0bf2c5bf674f8e49f81017912183d377c61c
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pvc_app
+      POSTGRES_USER: ${DB_USERNAME:?Set DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      # While PostgreSQL prepares an empty volume it does not listen on 127.0.0.1 yet.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${DB_USERNAME} -d pvc_app"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  backend:
+    image: pvc-backend:${IMAGE_TAG:?Set IMAGE_TAG}
+    pull_policy: never
+    restart: unless-stopped
+    # The image starts with the prod profile, which accepts HTTPS only.
+    entrypoint: ["java", "-jar", "app.jar"]
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      # The dev profile listens on 127.0.0.1, which other containers cannot reach.
+      SERVER_ADDRESS: 0.0.0.0
+      DB_URL: jdbc:postgresql://db:5432/pvc_app
+      DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Set a Base64 JWT_SECRET}
+      # Must match the address in the browser, otherwise sign-in is refused with 403.
+      PUBLIC_APP_ORIGIN: http://localhost:${WEB_PORT:?Set WEB_PORT}
+      SAVED_QUOTES_DIR: /app/pvc-app-data/saved-quotes
+      INITIAL_ADMIN_USERNAME: ${INITIAL_ADMIN_USERNAME:?Set INITIAL_ADMIN_USERNAME}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:?Set INITIAL_ADMIN_PASSWORD}
+    volumes:
+      - pvc-quotes:/app/pvc-app-data/saved-quotes
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "http://127.0.0.1:8080/auth/csrf"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+  frontend:
+    image: pvc-frontend:${IMAGE_TAG:?Set IMAGE_TAG}
+    pull_policy: never
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${WEB_PORT:?Set WEB_PORT}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 5s
+      timeout: 5s
+      retries: 6
+volumes:
+  dbdata:
+  pvc-quotes:

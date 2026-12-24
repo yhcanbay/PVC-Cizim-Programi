@@ -1,0 +1,170 @@
+// Runs on the local Windows Jenkins (http://localhost:8081).
+// The job must have "Lightweight checkout" turned off: Jenkins then remembers the last main
+// commit it built and compares it with GitHub when a push arrives.
+pipeline {
+    agent any
+
+    parameters {
+        choice(
+            name: 'BRANCH',
+            choices: ['main', 'ai-tests'],
+            description: 'ai-tests runs only the unit and integration tests and never deploys.'
+        )
+    }
+
+    triggers {
+        githubPush()
+    }
+
+    options {
+        skipDefaultCheckout(true)
+        disableConcurrentBuilds()
+        timeout(time: 30, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '30'))
+        timestamps()
+    }
+
+    environment {
+        JAVA_HOME = 'C:\\Program Files\\Java\\jdk-21.0.10'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                script {
+                    // poll: false keeps pushes to ai-tests from starting a build.
+                    def source = checkout(
+                        poll: false,
+                        scm: [
+                            $class: 'GitSCM',
+                            branches: [[name: "origin/${params.BRANCH}"]],
+                            userRemoteConfigs: scm.userRemoteConfigs
+                        ]
+                    )
+                    env.GIT_COMMIT = source.GIT_COMMIT
+                    env.IMAGE_TAG = "${source.GIT_COMMIT.substring(0, 7)}-${env.BUILD_NUMBER}"
+                    currentBuild.description = "${params.BRANCH} ${env.IMAGE_TAG}"
+                }
+            }
+        }
+
+        stage('Docker access') {
+            steps {
+                bat 'docker version'
+                bat 'docker compose version'
+            }
+        }
+
+        stage('Unit test') {
+            steps {
+                dir('PvcApp') {
+                    bat 'mvnw.cmd -B -ntp clean test "-Dtest=!*IntegrationTests"'
+                }
+            }
+            post {
+                always {
+                    junit 'PvcApp/target/surefire-reports/TEST-*.xml'
+                }
+            }
+        }
+
+        stage('Integration test') {
+            environment {
+                TEST_DB_URL = 'jdbc:postgresql://localhost:5483/pvc_security_test'
+                DB_URL = 'jdbc:postgresql://localhost:5483/pvc_security_test'
+                DB_USERNAME = 'pvc_test'
+                DB_PASSWORD = 'DisposableCiDatabase123!'
+                PUBLIC_APP_ORIGIN = 'http://127.0.0.1:5173'
+                SAVED_QUOTES_DIR = "${env.WORKSPACE}\\PvcApp\\target\\test-quotes"
+            }
+            steps {
+                // Start from an empty database even if an earlier build was interrupted.
+                bat 'docker compose -p pvc-integration -f docker-compose.integration.yml down -v'
+                bat 'docker compose -p pvc-integration -f docker-compose.integration.yml up -d --wait --wait-timeout 60'
+                withEnv(["JWT_SECRET=${randomKey()}"]) {
+                    dir('PvcApp') {
+                        bat 'mvnw.cmd -B -ntp test "-Dtest=*IntegrationTests"'
+                    }
+                }
+            }
+            post {
+                always {
+                    junit 'PvcApp/target/surefire-reports/TEST-*IntegrationTests.xml'
+                }
+                cleanup {
+                    bat 'docker compose -p pvc-integration -f docker-compose.integration.yml down -v'
+                }
+            }
+        }
+
+        stage('Image build') {
+            when {
+                expression { params.BRANCH == 'main' }
+            }
+            steps {
+                bat 'docker build --label org.opencontainers.image.revision=%GIT_COMMIT% -t pvc-backend:%IMAGE_TAG% PvcApp'
+                bat 'docker build --label org.opencontainers.image.revision=%GIT_COMMIT% -t pvc-frontend:%IMAGE_TAG% ReactProject1'
+            }
+        }
+
+        stage('Test environment') {
+            when {
+                expression { params.BRANCH == 'main' }
+            }
+            steps {
+                // These values are valid for this build only and are removed with the environment.
+                writeFile file: 'pvc-test.env', text: [
+                    "IMAGE_TAG=${env.IMAGE_TAG}",
+                    'WEB_PORT=5183',
+                    'DB_USERNAME=pvc_test',
+                    "DB_PASSWORD=${randomKey()}",
+                    "JWT_SECRET=${randomKey()}",
+                    'INITIAL_ADMIN_USERNAME=test_admin',
+                    'INITIAL_ADMIN_PASSWORD=InitialAdminTest123!'
+                ].join('\n')
+                bat 'docker compose -p pvc-test --env-file pvc-test.env -f docker-compose.local.yml down -v'
+                bat 'docker compose -p pvc-test --env-file pvc-test.env -f docker-compose.local.yml up -d --wait --wait-timeout 180'
+                bat 'curl --fail --silent --show-error --output NUL http://localhost:5183/api/auth/csrf'
+            }
+        }
+
+        stage('Deploy') {
+            when {
+                expression { params.BRANCH == 'main' }
+            }
+            steps {
+                withCredentials([file(credentialsId: 'pvc-local-env', variable: 'PVC_LOCAL_ENV')]) {
+                    bat 'docker compose -p pvc-local --env-file "%PVC_LOCAL_ENV%" -f docker-compose.local.yml up -d --wait --wait-timeout 180'
+                }
+            }
+        }
+
+        stage('Verify') {
+            when {
+                expression { params.BRANCH == 'main' }
+            }
+            steps {
+                bat 'curl --fail --silent --show-error --output NUL http://localhost:5190/'
+                bat 'curl --fail --silent --show-error --output NUL http://localhost:5190/api/auth/csrf'
+            }
+        }
+    }
+
+    post {
+        always {
+            script {
+                if (fileExists('pvc-test.env')) {
+                    bat 'docker compose -p pvc-test --env-file pvc-test.env -f docker-compose.local.yml logs --no-color --tail 200 > pvc-test.log 2>&1'
+                    archiveArtifacts artifacts: 'pvc-test.log', allowEmptyArchive: true
+                    bat 'docker compose -p pvc-test --env-file pvc-test.env -f docker-compose.local.yml down -v'
+                    bat 'del pvc-test.env pvc-test.log'
+                }
+            }
+        }
+    }
+}
+
+// 64 hexadecimal characters: a strong password and also a valid Base64 value for JWT_SECRET.
+def randomKey() {
+    return (UUID.randomUUID().toString() + UUID.randomUUID().toString()).replace('-', '')
+}

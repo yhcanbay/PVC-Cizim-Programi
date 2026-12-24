@@ -1,0 +1,10 @@
+# Lets only GitHub webhooks reach the local Jenkins; its login page and jobs stay private.
+#   ngrok http 8081 --traffic-policy-file deploy/ngrok-webhook.yml
+on_http_request:
+  - name: only-github-webhook
+    expressions:
+      - "!req.url.path.startsWith('/github-webhook/')"
+    actions:
+      - type: deny
+        config:
+          status_code: 404

@@ -13,6 +13,7 @@ PVC ve alüminyum doğrama işletmeleri için müşteri ve iş takibi, görsel p
 | 05 | [İş mantığı ve API](Belgeler/05-is-mantigi-ve-api.md) | Fiyatlandırma kuralları, ürün kodları, API uçları |
 | 06 | [Güvenlik, kurulum ve veri geçişi](Belgeler/06-guvenlik-ve-gecis.md) | Yerel geliştirme, yayın, hesap yönetimi, oturum |
 | 07 | [Güvenlik doğrulama raporu](Belgeler/07-guvenlik-dogrulama.md) | 29 Ekim 2026 kontrol sonuçları |
+| 08 | [Jenkins pipeline](Belgeler/08-jenkins-pipeline.md) | Pipeline aşamaları, test ve yayın ortamları, Jenkins kurulumu |
 
 ## Yerelde çalıştırma
 
@@ -26,7 +27,7 @@ React_Ders/
   PvcApp/          Spring Boot backend (Java 21, Maven)
   ReactProject1/   React + Vite + TypeScript arayüzü
   Belgeler/        proje belgeleri
-  deploy/          Caddy ayarı
+  deploy/          Caddy ve ngrok ayarı
   tools/           hesap yönetimi ve bağımlılık tarama betikleri
   pvc-app-data/    eski teklif PDF'leri (Git'e eklenmez)
 ```
