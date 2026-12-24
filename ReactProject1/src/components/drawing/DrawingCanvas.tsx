@@ -15,11 +15,12 @@ interface DrawingCanvasProps {
     availableWidth: number | null;
     zoom: number;
     onZoomChange: (zoom: number) => void;
-    onFillClick: (id: string) => void;
+    selectedId?: string;
+    onSelect: (id: string) => void;
     onBackgroundClick: () => void;
 }
 
-export function DrawingCanvas({ drawing, availableWidth, zoom, onZoomChange, onFillClick, onBackgroundClick }: DrawingCanvasProps) {
+export function DrawingCanvas({ drawing, availableWidth, zoom, onZoomChange, selectedId, onSelect, onBackgroundClick }: DrawingCanvasProps) {
     const { width, height } = canvasSize(drawing.genislik, drawing.yukseklik);
     const stageWidth = width + ARROW_SPACE + PADDING;
     const stageHeight = height + ARROW_SPACE + PADDING;
@@ -55,8 +56,9 @@ export function DrawingCanvas({ drawing, availableWidth, zoom, onZoomChange, onF
                             <WindowRenderer
                                 parca={drawing}
                                 position={{ x: ARROW_SPACE, y: ARROW_SPACE, width, height }}
-                                onFillClick={onFillClick}
                                 profileColor={drawing.profilRengi}
+                                selectedId={selectedId}
+                                onSelect={onSelect}
                             />
                         </Layer>
                     </Stage>
@@ -66,7 +68,7 @@ export function DrawingCanvas({ drawing, availableWidth, zoom, onZoomChange, onF
                 <button type="button" onClick={() => onZoomChange(Math.max(0.1, zoom - 0.1))}>-</button>
                 <span>{Math.round(scale * 100)}%</span>
                 <button type="button" onClick={() => onZoomChange(zoom + 0.1)}>+</button>
-                <button type="button" className="reset" onClick={() => onZoomChange(1)}>Reset</button>
+                <button type="button" className="reset" onClick={() => onZoomChange(1)}>Sıfırla</button>
             </div>
         </>
     );

@@ -1,4 +1,4 @@
-import type { DolguTipi, KapiTipi, PencereAcilimTipi } from '../types';
+import type { CizimIcerigi, DolguTipi, KapiTipi, PencereAcilimTipi } from '../types';
 
 export const FILL_OPTIONS: { id: DolguTipi; label: string; color: string; borderColor: string }[] = [
     { id: 'TEK_CAM', label: 'Tek Cam', color: '#4FC3F7', borderColor: '#29B6F6' },
@@ -30,3 +30,18 @@ export const DOOR_TYPES: { id: KapiTipi; label: string }[] = [
     { id: 'WC_SAGA', label: 'WC Sağa' },
     { id: 'WC_SOLA', label: 'WC Sola' },
 ];
+
+const labelOf = (options: { id: string; label: string }[], id?: string) => options.find(option => option.id === id)?.label ?? '';
+
+/** What a part is called on screen, with its opening direction, filling or position. */
+export function describePart(part: CizimIcerigi): { name: string; detail: string } {
+    switch (part.tip) {
+        case 'DOLGU': return { name: 'Seçili Alan', detail: labelOf(FILL_OPTIONS, part.dolguTipi) };
+        case 'KAYIT': return part.yon === 'YATAY'
+            ? { name: 'Yatay Kayıt', detail: `Üstten ${part.parca1.yukseklik} mm, boyu ${part.genislik} mm` }
+            : { name: 'Dikey Kayıt', detail: `Soldan ${part.parca1.genislik} mm, boyu ${part.yukseklik} mm` };
+        case 'KANAT': return part.kanatTipi === 'KAPI'
+            ? { name: 'Kapı Kanadı', detail: labelOf(DOOR_TYPES, part.kapiTipi) }
+            : { name: 'Pencere Kanadı', detail: labelOf(WINDOW_OPENINGS, part.pencereAcilimTipi) };
+    }
+}

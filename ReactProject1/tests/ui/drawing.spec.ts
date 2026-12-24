@@ -18,6 +18,128 @@ async function pointOnRightGlass(page: Page) {
     return { x: canvas.x + canvas.width * 0.72, y: canvas.y + canvas.height * 0.55 };
 }
 
+/** A point of the 1500 x 1200 test drawing, in pixels at 100 %. */
+async function click(page: Page, x: number, y: number) {
+    const canvas = (await page.locator('canvas').first().boundingBox())!;
+    await page.mouse.click(canvas.x + x, canvas.y + y);
+}
+const onSash = [130, 200] as const, onSlat = [296, 200] as const, onLeftGlass = [200, 440] as const;
+
+/** The colour on screen at a point of the drawing. */
+const pixel = (page: Page, x: number, y: number) => page.locator('.drawing-paper canvas').last().evaluate(
+    (canvas: HTMLCanvasElement, [x, y]) => canvas.getContext('2d')!.getImageData(x * devicePixelRatio, y * devicePixelRatio, 1, 1).data.join(),
+    [x, y]
+);
+
+test('seçilen parça çizimde vurgulanır', async ({ page }) => {
+    await openSavedDrawing(page);
+    const heading = page.locator('.edit-panel h3');
+    const glass = await pixel(page, 400, 440), sash = await pixel(page, ...onSash), slat = await pixel(page, ...onSlat);
+
+    await click(page, 400, 440);
+    await expect(heading).toHaveText('Seçili Alan');
+    expect(await pixel(page, 400, 440)).not.toEqual(glass);
+    expect(await pixel(page, ...onSash)).toEqual(sash);
+
+    await click(page, ...onSash);
+    await expect(heading).toHaveText('Pencere Kanadı');
+    await expect(page.locator('.edit-panel-area')).toContainText('Sağa Çift');
+    expect(await pixel(page, ...onSash)).not.toEqual(sash);
+    expect(await pixel(page, 400, 440)).toEqual(glass);
+
+    await click(page, ...onSlat);
+    await expect(heading).toHaveText('Dikey Kayıt');
+    await expect(page.locator('.edit-panel-area')).toContainText('Soldan 600 mm, boyu 1200 mm');
+    expect(await pixel(page, ...onSlat)).not.toEqual(slat);
+
+    // The parts around an area can also be reached from the panel.
+    await click(page, ...onLeftGlass);
+    await expect(heading).toHaveText('Seçili Alan');
+    const parent = page.locator('.edit-panel-parent button');
+    await parent.click();
+    await expect(heading).toHaveText('Pencere Kanadı');
+    await parent.click();
+    await expect(heading).toHaveText('Dikey Kayıt');
+    await expect(parent).toHaveCount(0);
+});
+
+test('kanat ve kayıt silinir, geri alınabilir', async ({ page }) => {
+    const { updates } = await openSavedDrawing(page);
+    await click(page, ...onSash);
+    await page.getByRole('button', { name: /Kanadı Sil/ }).click();
+    await expect(page.locator('.edit-panel.idle')).toBeVisible();
+    await click(page, ...onSlat);
+    await page.getByRole('button', { name: /Kaydı Sil/ }).click();
+    await click(page, ...onSlat);
+    await expect(page.locator('.edit-panel-area')).toContainText('1500 x 1200');
+
+    await undo(page).click();
+    await save(page);
+    await expect(page).toHaveURL(/\/job\/5$/);
+    const { icerik } = JSON.parse(updates[0].drawingData);
+    expect(icerik).toEqual({ ...drawing.icerik, parca1: drawing.icerik.parca1.icerik });
+});
+
+test('hızlı dolgu açıkken kanada tıklamak dolguyu değiştirmez', async ({ page }) => {
+    await openSavedDrawing(page);
+    await page.getByRole('button', { name: 'Lambiri' }).click();
+    await click(page, ...onSash);
+    await expect(page.locator('.edit-panel h3')).toHaveText('Pencere Kanadı');
+    await expect(undo(page)).toBeDisabled();
+});
+
+test('kaydetmeden çıkarken sorulur', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/job/5');
+    await page.getByRole('link', { name: /Çizimi Düzenle/ }).click();
+    await expect(dimensions(page)).toContainText('1500 mm');
+    const warning = page.getByRole('dialog', { name: 'Kaydedilmemiş değişiklikler var' });
+    const exit = page.getByRole('button', { name: /Geri Dön/ });
+
+    // Nothing changed: no question.
+    await exit.click();
+    await expect(page).toHaveURL(/\/job\/5$/);
+    await page.getByRole('link', { name: /Çizimi Düzenle/ }).click();
+    await click(page, ...onSash);
+    await page.getByRole('button', { name: /Kanadı Sil/ }).click();
+
+    await exit.click();
+    await expect(warning).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(warning).toHaveCount(0);
+    await expect(undo(page)).toBeEnabled();
+
+    await page.goBack();
+    await expect(warning).toBeVisible();
+    await expect(page).toHaveURL(/\/drawing\/5\/11$/);
+    await warning.getByRole('button', { name: 'Sayfada Kal' }).click();
+    await expect(undo(page)).toBeEnabled();
+
+    // Undoing every change leaves nothing to lose.
+    await undo(page).click();
+    await exit.click();
+    await expect(page).toHaveURL(/\/job\/5$/);
+
+    await page.getByRole('link', { name: /Çizimi Düzenle/ }).click();
+    await click(page, ...onSash);
+    await page.getByRole('button', { name: /Kanadı Sil/ }).click();
+    await exit.click();
+    await warning.getByRole('button', { name: 'Kaydetmeden Çık' }).click();
+    await expect(page).toHaveURL(/\/job\/5$/);
+});
+
+test('kaydedilemeyen çizim sayfada kalır', async ({ page }) => {
+    await openSavedDrawing(page);
+    await page.route('**/api/measure/update/11', route => route.fulfill({ status: 500, json: {} }));
+    await click(page, ...onSash);
+    await page.getByRole('button', { name: /Kanadı Sil/ }).click();
+    await save(page);
+    await expect(page.getByRole('alert')).toContainText('Çizim kaydedilemedi.');
+    await expect(undo(page)).toBeEnabled();
+    await page.getByRole('button', { name: /Geri Dön/ }).click();
+    await expect(page.getByRole('dialog', { name: 'Kaydedilmemiş değişiklikler var' })).toBeVisible();
+});
+
 test('kayıtlı çizimi düzenlemek adedi ve çizimi korur', async ({ page }) => {
     const { updates } = await openSavedDrawing(page);
     await save(page);

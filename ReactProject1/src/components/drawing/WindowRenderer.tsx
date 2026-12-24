@@ -1,32 +1,32 @@
 import React from 'react';
+import type Konva from 'konva';
 import { Rect, Group, Line, Text, Path, Image as KonvaImage } from 'react-konva';
-import { ICizimParcasi, Kasa, Kayit, Kanat, Dolgu, Position, ProfilRengi } from '../../types';
+import { CizimIcerigi, Kasa, Kayit, Kanat, Dolgu, Position, ProfilRengi } from '../../types';
 import { kapiKoluImage, menteseImage, pencereKoluImage } from './fittingImages';
 
 interface WindowRendererProps {
-    parca: ICizimParcasi;
+    parca: Kasa | CizimIcerigi;
     position: Position;
-    onFillClick?: (id: string, x: number, y: number) => void;
-    // Color passed down from root or parent
-    profileColor?: ProfilRengi;
-    // Zoom-based scaling (0.1 - 1.0), default 1.0
-    scale?: number;
-    // Profile thickness in units (default 20)
-    profileThickness?: number;
-    // Mullion thickness in units (default 20)
-    mullionThickness?: number;
-    // Icon scale factor (default 1) to keep handles/hinges visible at small zoom
-    iconScale?: number;
-    // Sash profile thickness in units (default same as profileThickness or 20)
-    sashThickness?: number;
-    // Hide text labels (for PDF/thumbnail rendering)
+    profileColor: ProfilRengi;
+    /** For quotes and previews, which are too small for text. */
     hideLabels?: boolean;
+    /** The part shown as selected. */
+    selectedId?: string;
+    /** Called with the id of the sash, slat or filling that is clicked. */
+    onSelect?: (id: string) => void;
 }
 
-const PROFIL_KALINLIK = 20; // Profile thickness in pixels
+/** What every part of a drawing needs to be drawn. */
+interface View extends Pick<WindowRendererProps, 'hideLabels' | 'selectedId' | 'onSelect'> {
+    styles: ReturnType<typeof getStyles>;
+}
+
+const PROFIL_KALINLIK = 20; // Thickness of frames, sashes and slats in pixels
+/** Pixels next to a slat that select it too, so it can be tapped on a phone. */
+const HIT_MARGIN = 5;
 
 // Visual Style Constants Generator
-const getStyles = (color: ProfilRengi = 'BEYAZ') => {
+const getStyles = (color: ProfilRengi) => {
     let fill = '#F5F5F5'; // Off-White for "White" profile as per request
     let stroke = '#000000';
 
@@ -64,69 +64,72 @@ const createHollowRectPath = (x: number, y: number, width: number, height: numbe
     return `${outer} ${inner}`;
 };
 
-/**
- * Recursive component to render window parts
- * Pencere parçalarını render etmek için özyinelemeli bileşen
- */
-export const WindowRenderer: React.FC<WindowRendererProps> = ({
-    parca, position, onFillClick, profileColor,
-    profileThickness = 20, mullionThickness = 20, iconScale = 1, sashThickness = 20, hideLabels = false
-}) => {
-    // scale is unused in implementation as we use Stage scaling,
-    // but kept in interface/props for potential future use or consistency
+/** Draws a window, or a part of it with everything inside. */
+export function WindowRenderer({ parca, position, profileColor, ...view }: WindowRendererProps) {
+    return renderPart(parca, position, { ...view, styles: getStyles(profileColor) });
+}
 
-    // Determine effective color
-    // If this is the root KASA, it likely has the color. Use it.
-    // Otherwise use prop passed down.
-    // Default to BEYAZ if nothing found.
-    let effectiveColor = profileColor || 'BEYAZ';
-
-    if (parca.tip === 'KASA') {
-        const kasa = parca as Kasa;
-        if (kasa.profilRengi) {
-            effectiveColor = kasa.profilRengi;
-        }
+function renderPart(part: Kasa | CizimIcerigi, position: Position, view: View) {
+    switch (part.tip) {
+        case 'KASA': return renderKasa(part, position, view);
+        case 'KAYIT': return renderKayit(part, position, view);
+        case 'KANAT': return renderKanat(part, position, view);
+        case 'DOLGU': return renderDolgu(part, position, view);
     }
+}
 
-    const styles = getStyles(effectiveColor);
+/** Makes a group select its part. The innermost part that is clicked wins. */
+function selectable({ id }: CizimIcerigi, { onSelect }: View) {
+    if (!onSelect) return { listening: false };
+    const select = (event: Konva.KonvaEventObject<Event>) => {
+        event.cancelBubble = true;
+        onSelect(id);
+    };
+    return { onClick: select, onTap: select };
+}
 
-    // Render based on component type (Composite Pattern)
-    // Render based on component type (Composite Pattern)
-    switch (parca.tip) {
-        case 'KASA':
-            return renderKasa(parca as Kasa, position, styles, effectiveColor, profileThickness, mullionThickness, onFillClick, iconScale, sashThickness, hideLabels);
+/** Marks a part as selected. */
+function renderSelection({ id }: CizimIcerigi, { x, y, width, height }: Position, { selectedId }: View) {
+    if (id !== selectedId) return null;
+    return (
+        <Rect
+            x={x + 1.5}
+            y={y + 1.5}
+            width={width - 3}
+            height={height - 3}
+            fill="rgba(37, 99, 235, 0.18)"
+            stroke="#2563eb"
+            strokeWidth={3}
+            listening={false}
+        />
+    );
+}
 
-        case 'KAYIT':
-            return renderKayit(parca as Kayit, position, styles, effectiveColor, profileThickness, mullionThickness, onFillClick, iconScale, sashThickness, hideLabels);
-
-        case 'KANAT':
-            return renderKanat(parca as Kanat, position, styles, effectiveColor, profileThickness, mullionThickness, iconScale, sashThickness, onFillClick, hideLabels);
-
-        case 'DOLGU':
-            return renderDolgu(parca as Dolgu, position, styles, onFillClick);
-
-        default:
-            return null;
-    }
-};
+/** The area inside the profile around a frame or sash. */
+const inside = ({ x, y, width, height }: Position): Position => ({
+    x: x + PROFIL_KALINLIK,
+    y: y + PROFIL_KALINLIK,
+    width: width - 2 * PROFIL_KALINLIK,
+    height: height - 2 * PROFIL_KALINLIK,
+});
 
 /**
  * Render Frame (Kasa) with profile borders
  */
-function renderKasa(kasa: Kasa, position: Position, styles: any, color: ProfilRengi, profileThickness: number, mullionThickness: number, onFillClick?: (id: string, x: number, y: number) => void, iconScale: number = 1, sashThickness: number = 20, hideLabels: boolean = false) {
+function renderKasa(kasa: Kasa, position: Position, view: View) {
     const { x, y, width, height } = position;
+    const { styles, hideLabels } = view;
 
     return (
         <Group>
             {/* Hollow frame profile using Path for true transparency in the center */}
             <Path
-                data={createHollowRectPath(x, y, width, height, profileThickness)}
+                data={createHollowRectPath(x, y, width, height, PROFIL_KALINLIK)}
                 fill={styles.PROFIL_FILL}
                 stroke={styles.PROFIL_STROKE}
                 strokeWidth={styles.PROFIL_STROKE_WIDTH}
                 fillRule="evenodd"
             />
-
 
             {/* Profile series and type label - tek satırda */}
             {!hideLabels && (
@@ -171,24 +174,7 @@ function renderKasa(kasa: Kasa, position: Position, styles: any, color: ProfilRe
                 />
             )}
 
-            {/* Render inner content */}
-            <WindowRenderer
-                parca={kasa.icerik}
-                position={{
-                    x: x + profileThickness,
-                    y: y + profileThickness,
-                    width: width - 2 * profileThickness,
-                    height: height - 2 * profileThickness,
-                }}
-                onFillClick={onFillClick}
-                profileColor={color}
-                profileThickness={profileThickness}
-                mullionThickness={mullionThickness}
-
-                iconScale={iconScale}
-                sashThickness={sashThickness}
-                hideLabels={hideLabels}
-            />
+            {renderPart(kasa.icerik, inside(position), view)}
         </Group>
     );
 }
@@ -196,138 +182,53 @@ function renderKasa(kasa: Kasa, position: Position, styles: any, color: ProfilRe
 /**
  * Render Split (Kayıt) - divides area into two parts
  */
-function renderKayit(kayit: Kayit, position: Position, styles: any, color: ProfilRengi, profileThickness: number, mullionThickness: number, onFillClick?: (id: string, x: number, y: number) => void, iconScale: number = 1, sashThickness: number = 20, hideLabels: boolean = false) {
-    const { x, y, width, height } = position;
-    const { yon, oran, parca1, parca2, splitOffset } = kayit;
+function renderKayit(kayit: Kayit, { x, y, width, height }: Position, view: View) {
+    const { styles } = view;
+    const { yon, oran, splitOffset } = kayit;
+    const horizontal = yon === 'YATAY';
 
-    // Calculate ratio from splitOffset if available, otherwise use oran
-    let effectiveRatio = oran;
-    if (splitOffset !== undefined) {
-        if (yon === 'YATAY') {
-            // Horizontal split: splitOffset is distance from top in mm
-            effectiveRatio = splitOffset / kayit.yukseklik;
-        } else {
-            // Vertical split: splitOffset is distance from left in mm
-            effectiveRatio = splitOffset / kayit.genislik;
-        }
-    }
+    // The offset is in mm from the top or left; drawings without one only have the ratio.
+    const ratio = splitOffset === undefined ? oran : splitOffset / (horizontal ? kayit.yukseklik : kayit.genislik);
+    const half = PROFIL_KALINLIK / 2;
+    const splitX = x + width * ratio;
+    const splitY = y + height * ratio;
 
-    if (yon === 'YATAY') {
-        // Horizontal split
-        const splitY = y + height * effectiveRatio;
+    const slat: Position = horizontal
+        ? { x, y: splitY - half, width, height: PROFIL_KALINLIK }
+        : { x: splitX - half, y, width: PROFIL_KALINLIK, height };
+    const first: Position = horizontal
+        ? { x, y, width, height: height * ratio - half }
+        : { x, y, width: width * ratio - half, height };
+    const second: Position = horizontal
+        ? { x, y: splitY + half, width, height: height * (1 - ratio) - half }
+        : { x: splitX + half, y, width: width * (1 - ratio) - half, height };
+    const clickable: Position = horizontal
+        ? { ...slat, y: slat.y - HIT_MARGIN, height: slat.height + 2 * HIT_MARGIN }
+        : { ...slat, x: slat.x - HIT_MARGIN, width: slat.width + 2 * HIT_MARGIN };
 
-        return (
-            <Group>
-                {/* Divider profile - drawn first so hinges from parts appear on top */}
-                <Rect
-                    x={x}
-                    y={splitY - mullionThickness / 2}
-                    width={width}
-                    height={mullionThickness}
-                    fill={styles.PROFIL_FILL}
-                    stroke={styles.PROFIL_STROKE}
-                    strokeWidth={styles.PROFIL_STROKE_WIDTH}
-                />
-
-                {/* Top part */}
-                <WindowRenderer
-                    parca={parca1}
-                    position={{
-                        x,
-                        y,
-                        width,
-                        height: height * effectiveRatio - mullionThickness / 2,
-                    }}
-                    onFillClick={onFillClick}
-                    profileColor={color}
-                    profileThickness={profileThickness}
-                    mullionThickness={mullionThickness}
-                    iconScale={iconScale}
-                    sashThickness={sashThickness}
-                    hideLabels={hideLabels}
-                />
-
-                {/* Bottom part */}
-                <WindowRenderer
-                    parca={parca2}
-                    position={{
-                        x,
-                        y: splitY + mullionThickness / 2,
-                        width,
-                        height: height * (1 - effectiveRatio) - mullionThickness / 2,
-                    }}
-                    onFillClick={onFillClick}
-                    profileColor={color}
-                    profileThickness={profileThickness}
-                    mullionThickness={mullionThickness}
-                    iconScale={iconScale}
-                    sashThickness={sashThickness}
-                    hideLabels={hideLabels}
-                />
-            </Group>
-        );
-    } else {
-        // Vertical split
-        const splitX = x + width * effectiveRatio;
-
-        return (
-            <Group>
-                {/* Divider profile - drawn first so sashes appear on top */}
-                <Rect
-                    x={splitX - mullionThickness / 2}
-                    y={y}
-                    width={mullionThickness}
-                    height={height}
-                    fill={styles.PROFIL_FILL}
-                    stroke={styles.PROFIL_STROKE}
-                    strokeWidth={styles.PROFIL_STROKE_WIDTH}
-                />
-
-                {/* Left part */}
-                <WindowRenderer
-                    parca={parca1}
-                    position={{
-                        x,
-                        y,
-                        width: width * effectiveRatio - mullionThickness / 2,
-                        height,
-                    }}
-                    onFillClick={onFillClick}
-                    profileColor={color}
-                    profileThickness={profileThickness}
-                    mullionThickness={mullionThickness}
-                    iconScale={iconScale}
-                    sashThickness={sashThickness}
-                    hideLabels={hideLabels}
-                />
-
-                {/* Right part */}
-                <WindowRenderer
-                    parca={parca2}
-                    position={{
-                        x: splitX + mullionThickness / 2,
-                        y,
-                        width: width * (1 - effectiveRatio) - mullionThickness / 2,
-                        height,
-                    }}
-                    onFillClick={onFillClick}
-                    profileColor={color}
-                    profileThickness={profileThickness}
-                    mullionThickness={mullionThickness}
-                    iconScale={iconScale}
-                    sashThickness={sashThickness}
-                    hideLabels={hideLabels}
-                />
-            </Group>
-        );
-    }
+    return (
+        <Group {...selectable(kayit, view)}>
+            {/* Drawn first so hinges of the parts appear on top */}
+            <Rect
+                {...slat}
+                fill={styles.PROFIL_FILL}
+                stroke={styles.PROFIL_STROKE}
+                strokeWidth={styles.PROFIL_STROKE_WIDTH}
+            />
+            {renderPart(kayit.parca1, first, view)}
+            {renderPart(kayit.parca2, second, view)}
+            <Rect {...clickable} fill="transparent" />
+            {renderSelection(kayit, slat, view)}
+        </Group>
+    );
 }
 
 /**
  * Render Sash (Kanat) with opening direction indicator
  */
-function renderKanat(kanat: Kanat, position: Position, styles: any, color: ProfilRengi, profileThickness: number, mullionThickness: number, iconScale: number = 1, sashThickness: number = 20, onFillClick?: (id: string, x: number, y: number) => void, hideLabels: boolean = false) {
+function renderKanat(kanat: Kanat, position: Position, view: View) {
     const { x, y, width, height } = position;
+    const { styles } = view;
     const { kanatTipi, pencereAcilimTipi, kapiTipi } = kanat;
 
     // Determine opening direction for indicator
@@ -353,10 +254,10 @@ function renderKanat(kanat: Kanat, position: Position, styles: any, color: Profi
     }
 
     return (
-        <Group>
+        <Group {...selectable(kanat, view)}>
             {/* Sash frame profile - Hollow */}
             <Path
-                data={createHollowRectPath(x, y, width, height, sashThickness)}
+                data={createHollowRectPath(x, y, width, height, PROFIL_KALINLIK)}
                 fill={styles.PROFIL_FILL}
                 stroke={styles.SASH_INDICATOR_STROKE}
                 strokeWidth={styles.PROFIL_STROKE_WIDTH}
@@ -375,26 +276,10 @@ function renderKanat(kanat: Kanat, position: Position, styles: any, color: Profi
                 opacity={0.3}
             />
 
-            {/* Render inner content */}
-            <WindowRenderer
-                parca={kanat.icerik}
-                position={{
-                    x: x + PROFIL_KALINLIK,
-                    y: y + PROFIL_KALINLIK,
-                    width: width - 2 * PROFIL_KALINLIK,
-                    height: height - 2 * PROFIL_KALINLIK,
-                }}
-                onFillClick={onFillClick}
-                profileColor={color}
-                profileThickness={profileThickness}
-                mullionThickness={mullionThickness}
-                iconScale={iconScale}
-                sashThickness={sashThickness}
-                hideLabels={hideLabels}
-            />
+            {renderPart(kanat.icerik, inside(position), view)}
 
             {/* Opening direction indicator - drawn last to be on top */}
-            {renderAcilimGostergesi(acilimYonu, x, y, width, height, styles)}
+            <Group listening={false}>{renderAcilimGostergesi(acilimYonu, x, y, width, height)}</Group>
 
             {/* Hinges and handle */}
             {(() => {
@@ -418,16 +303,17 @@ function renderKanat(kanat: Kanat, position: Position, styles: any, color: Profi
 
                 return kanatTipi === 'PENCERE' ? (
                     <React.Fragment>
-                        {renderMenteseler(2, x, y, width, height, menteseYonu, iconScale)}
-                        {renderKol(x, y, width, height, menteseYonu, 'PENCERE', iconScale)}
+                        {renderMenteseler(2, x, y, width, height, menteseYonu)}
+                        {renderKol(x, y, width, height, menteseYonu, 'PENCERE')}
                     </React.Fragment>
                 ) : (
                     <React.Fragment>
-                        {renderMenteseler(3, x, y, width, height, menteseYonu, iconScale)}
-                        {renderKol(x, y, width, height, menteseYonu, 'KAPI', iconScale)}
+                        {renderMenteseler(3, x, y, width, height, menteseYonu)}
+                        {renderKol(x, y, width, height, menteseYonu, 'KAPI')}
                     </React.Fragment>
                 );
             })()}
+            {renderSelection(kanat, position, view)}
         </Group>
     );
 }
@@ -435,7 +321,7 @@ function renderKanat(kanat: Kanat, position: Position, styles: any, color: Profi
 /**
  * Render opening direction indicator for sash
  */
-function renderAcilimGostergesi(yon: 'SAG' | 'SOL' | 'SAGA_CIFT' | 'SOLA_CIFT' | 'VASISTAS', x: number, y: number, width: number, height: number, _styles: any) {
+function renderAcilimGostergesi(yon: 'SAG' | 'SOL' | 'SAGA_CIFT' | 'SOLA_CIFT' | 'VASISTAS', x: number, y: number, width: number, height: number) {
     const strokeWidth = 2;
     const arrowColor = '#000000';
 
@@ -551,9 +437,9 @@ function renderAcilimGostergesi(yon: 'SAG' | 'SOL' | 'SAGA_CIFT' | 'SOLA_CIFT' |
 /**
  * Render hinges (menteşe) on the hinge side using icon
  */
-function renderMenteseler(count: number, x: number, y: number, width: number, height: number, yon: 'SAG' | 'SOL', iconScale: number = 1) {
-    const menteseWidth = 20 * iconScale;
-    const menteseHeight = 20 * iconScale;
+function renderMenteseler(count: number, x: number, y: number, width: number, height: number, yon: 'SAG' | 'SOL') {
+    const menteseWidth = 20;
+    const menteseHeight = 20;
 
     // Position hinges: SAG (right opening) = hinges on RIGHT, SOL (left opening) = hinges on LEFT
     const menteseX = yon === 'SAG' ? x + width - menteseWidth / 2 : x - menteseWidth / 2;
@@ -582,9 +468,9 @@ function renderMenteseler(count: number, x: number, y: number, width: number, he
 /**
  * Render handle (kol) on the handle side using icon
  */
-function renderKol(x: number, y: number, width: number, height: number, yon: 'SAG' | 'SOL', kanatTipi: 'PENCERE' | 'KAPI', iconScale: number = 1) {
-    const kolWidth = 25 * iconScale;
-    const kolHeight = 25 * iconScale;
+function renderKol(x: number, y: number, width: number, height: number, yon: 'SAG' | 'SOL', kanatTipi: 'PENCERE' | 'KAPI') {
+    const kolWidth = 25;
+    const kolHeight = 25;
 
     // Position handle: SAG (right opening) = handle on LEFT, SOL (left opening) = handle on RIGHT
     const kolX = yon === 'SAG' ? x + 5 : x + width - kolWidth - 7;
@@ -612,8 +498,9 @@ function renderKol(x: number, y: number, width: number, height: number, yon: 'SA
 /**
  * Render Fill (Dolgu) - glass or filling area
  */
-function renderDolgu(dolgu: Dolgu, position: Position, styles: any, onFillClick?: (id: string, x: number, y: number) => void) {
+function renderDolgu(dolgu: Dolgu, position: Position, view: View) {
     const { x, y, width, height } = position;
+    const { styles } = view;
     const { dolguTipi } = dolgu;
 
     const renderContent = () => {
@@ -908,32 +795,9 @@ function renderDolgu(dolgu: Dolgu, position: Position, styles: any, onFillClick?
     };
 
     return (
-        <Group
-            onClick={(e) => {
-                if (onFillClick) {
-                    const stage = e.target.getStage();
-                    if (stage) {
-                        const pointerPos = stage.getPointerPosition();
-                        if (pointerPos) {
-                            onFillClick(dolgu.id, pointerPos.x, pointerPos.y);
-                        }
-                    }
-                }
-            }}
-            onTap={(e) => {
-                // For touch devices
-                if (onFillClick) {
-                    const stage = e.target.getStage();
-                    if (stage) {
-                        const pointerPos = stage.getPointerPosition();
-                        if (pointerPos) {
-                            onFillClick(dolgu.id, pointerPos.x, pointerPos.y);
-                        }
-                    }
-                }
-            }}
-        >
+        <Group {...selectable(dolgu, view)}>
             {renderContent()}
+            {renderSelection(dolgu, position, view)}
         </Group>
     );
 }

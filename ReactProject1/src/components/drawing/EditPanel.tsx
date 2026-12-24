@@ -1,35 +1,70 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import type { Dolgu, DolguTipi, KapiTipi, Kayit, PencereAcilimTipi } from '../../types';
-import { DOOR_TYPES, FILL_OPTIONS, WINDOW_OPENINGS } from '../../utils/drawingOptions';
+import type { CizimIcerigi, Dolgu, DolguTipi, KapiTipi, Kayit, PencereAcilimTipi } from '../../types';
+import { describePart, DOOR_TYPES, FILL_OPTIONS, WINDOW_OPENINGS } from '../../utils/drawingOptions';
 import type { SashOptions } from '../../utils/drawingTree';
 
 /** What the panel shows for the selected area: the list of actions, or the form of one of them. */
 export type PanelMode = 'ACTIONS' | Kayit['yon'] | 'PENCERE' | 'KAPI' | 'DOLGU';
 
 interface EditPanelProps {
-    fill: Dolgu | null;
+    /** The selected area, sash or slat. */
+    part: CizimIcerigi | undefined;
+    /** The sash or slat around it. */
+    parent: CizimIcerigi | undefined;
     mode: PanelMode;
     onModeChange: (mode: PanelMode) => void;
     onSplit: (yon: Kayit['yon'], offset: number) => void;
     onAddSash: (options: SashOptions) => void;
     onChangeFill: (dolguTipi: DolguTipi) => void;
+    onDelete: () => void;
+    onSelect: (id: string) => void;
     onCancel: () => void;
 }
 
-export function EditPanel({ fill, mode, onModeChange, onSplit, onAddSash, onChangeFill, onCancel }: EditPanelProps) {
+export function EditPanel({ part, parent, mode, onModeChange, onSplit, onAddSash, onChangeFill, onDelete, onSelect, onCancel }: EditPanelProps) {
     // Kept here so the next sash starts with the last choice.
     const [windowOpening, setWindowOpening] = useState<PencereAcilimTipi>('SAGA_TEK');
     const [doorType, setDoorType] = useState<KapiTipi>('BALKON_SAGA');
 
-    if (!fill) {
+    if (!part) {
         return (
             <div className="edit-panel idle">
                 <div className="edit-panel-hand">👈</div>
-                <div>İşlem yapmak için çizim üzerindeki bir parçaya tıklayın.</div>
+                <div>İşlem yapmak için çizimdeki bir alana, kanada veya kayda tıklayın.</div>
             </div>
         );
     }
 
+    const { name, detail } = describePart(part);
+    const parentButton = parent && (
+        <div className="edit-panel-parent">
+            <span className="edit-panel-label">Bağlı olduğu parça:</span>
+            <button type="button" onClick={() => onSelect(parent.id)}>{describePart(parent).name}</button>
+        </div>
+    );
+
+    if (part.tip !== 'DOLGU') {
+        return (
+            <div className="edit-panel">
+                <h3>{name}</h3>
+                <div className="edit-panel-area">
+                    {detail}
+                    {part.tip === 'KANAT' && <><br /><strong>{part.genislik} x {part.yukseklik}</strong></>}
+                </div>
+                <div className="edit-panel-actions">
+                    <button type="button" className="delete" onClick={onDelete}>🗑️ {part.tip === 'KANAT' ? 'Kanadı' : 'Kaydı'} Sil</button>
+                </div>
+                <p className="edit-panel-note">
+                    {part.tip === 'KANAT'
+                        ? 'Kanadın içindeki cam ve bölmeler kalır.'
+                        : 'Kaydın iki yanı birleşir. İki yanda aynı dolgu varsa kalır, yoksa alan boşalır.'}
+                </p>
+                {parentButton}
+            </div>
+        );
+    }
+
+    const fill = part;
     switch (mode) {
         case 'YATAY':
         case 'DIKEY':
@@ -62,19 +97,20 @@ export function EditPanel({ fill, mode, onModeChange, onSplit, onAddSash, onChan
         case 'ACTIONS':
             return (
                 <div className="edit-panel">
-                    <h3>İşlemler</h3>
-                    <div className="edit-panel-area">Seçili alan: <strong>{fill.genislik} x {fill.yukseklik}</strong></div>
+                    <h3>{name}</h3>
+                    <div className="edit-panel-area">{detail}<br /><strong>{fill.genislik} x {fill.yukseklik}</strong></div>
                     <div className="edit-panel-actions">
                         <button type="button" onClick={() => onModeChange('YATAY')}>↔️ Yatay Böl</button>
                         <button type="button" onClick={() => onModeChange('DIKEY')}>↕️ Dikey Böl</button>
                     </div>
-                    <div className="edit-panel-actions sash">
+                    <div className="edit-panel-actions">
                         <button type="button" onClick={() => onModeChange('PENCERE')}>🔲 Pencere Kanadı Ekle</button>
                         <button type="button" onClick={() => onModeChange('KAPI')}>🚪 Kapı Kanadı Ekle</button>
                     </div>
-                    <div className="edit-panel-actions fill">
+                    <div className="edit-panel-actions">
                         <button type="button" onClick={() => onModeChange('DOLGU')}>🎨 Dolgu Değiştir</button>
                     </div>
+                    {parentButton}
                 </div>
             );
     }
@@ -144,7 +180,7 @@ function SplitForm({ fill, yon, onSplit, onCancel }: { fill: Dolgu; yon: Kayit['
             <label className="edit-panel-distance">
                 <span className="edit-panel-label">{yon === 'YATAY' ? 'Üstten mesafe (mm):' : 'Soldan mesafe (mm):'}</span>
                 <input type="number" min="1" max={length - 1} required autoFocus value={distance} onChange={(e) => setDistance(e.target.value)} />
-                <small>Max: {length} mm</small>
+                <small>En fazla {length - 1} mm</small>
             </label>
         </PanelForm>
     );

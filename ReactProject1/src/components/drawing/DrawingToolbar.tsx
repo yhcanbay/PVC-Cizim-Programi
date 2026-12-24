@@ -6,6 +6,7 @@ interface DrawingToolbarProps {
     customerName: string;
     drawing: Kasa;
     history: Pick<ReturnType<typeof useDrawingHistory>, 'canUndo' | 'canRedo'>;
+    saving: boolean;
     onUndo: () => void;
     onRedo: () => void;
     onResize: () => void;
@@ -13,14 +14,14 @@ interface DrawingToolbarProps {
     onExit: () => void;
 }
 
-export function DrawingToolbar({ jobName, customerName, drawing, history, onUndo, onRedo, onResize, onSave, onExit }: DrawingToolbarProps) {
+export function DrawingToolbar({ jobName, customerName, drawing, history, saving, onUndo, onRedo, onResize, onSave, onExit }: DrawingToolbarProps) {
     return (
         <>
             <div className="drawing-header">
                 <h1>{jobName} {customerName && <span>- {customerName}</span>}</h1>
                 <div className="drawing-header-actions">
-                    <button type="button" className="save" onClick={onSave}>Kaydet</button>
-                    <button type="button" className="exit" onClick={onExit}>Geri Dön</button>
+                    <button type="button" className="exit" onClick={onExit}>← Geri Dön</button>
+                    <button type="button" className="save" onClick={onSave} disabled={saving}>{saving ? 'Kaydediliyor...' : 'Kaydet'}</button>
                 </div>
             </div>
             <div className="drawing-info-bar">

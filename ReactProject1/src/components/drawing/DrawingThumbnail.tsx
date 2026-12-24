@@ -73,7 +73,7 @@ export function DrawingThumbnail({
                                 height: canvasDimensions.height
                             }}
                             profileColor={drawingObj.profilRengi}
-                            hideLabels={true}
+                            hideLabels
                         />
                     </Layer>
                 </Stage>

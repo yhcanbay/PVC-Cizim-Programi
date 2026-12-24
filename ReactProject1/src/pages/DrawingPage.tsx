@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { DimensionInputModal } from '../components/drawing/DimensionInputModal';
 import { DrawingCanvas } from '../components/drawing/DrawingCanvas';
@@ -6,12 +6,13 @@ import { DrawingToolbar } from '../components/drawing/DrawingToolbar';
 import { EditPanel, type PanelMode } from '../components/drawing/EditPanel';
 import { FillPalette } from '../components/drawing/FillPalette';
 import { useToast } from '../components/ui/Toast';
+import { UnsavedWarning } from '../components/ui/UnsavedWarning';
 import { useForcedLightMode } from '../context/ThemeContext';
 import { useDrawingHistory } from '../hooks/useDrawingHistory';
 import { useViewportWidth } from '../hooks/useViewportWidth';
 import { CustomerService, JobService, MeasureService } from '../services/api';
 import type { DolguTipi, DtoPvcMeasure, FrameOptions, Kasa } from '../types';
-import { addSash, changeFill, findFill, newDrawing, splitFill } from '../utils/drawingTree';
+import { addSash, changeFill, deletePart, findPath, newDrawing, splitFill } from '../utils/drawingTree';
 import { resizeWindow } from '../utils/resizeWindow';
 
 const MOBILE_WIDTH = 768;
@@ -65,6 +66,9 @@ export default function DrawingPage() {
     const [paint, setPaint] = useState<DolguTipi | null>(null);
     const [resizing, setResizing] = useState(false);
     const [zoom, setZoom] = useState(1);
+    const [saving, setSaving] = useState(false);
+    const saved = useRef(false);
+    const isUnsaved = useCallback(() => !saved.current && history.canUndo, [history.canUndo]);
 
     useEffect(() => {
         if (!measureId) return;
@@ -86,11 +90,6 @@ export default function DrawingPage() {
         void load();
     }, [measureId, jobId, navigate, reset, toast]);
 
-    const leave = () => {
-        sessionStorage.removeItem(SIZE_KEY);
-        navigate(jobPath);
-    };
-
     if (!drawing) {
         if (measureId) return null;
         return (
@@ -100,7 +99,7 @@ export default function DrawingPage() {
                     saveSize(width, height);
                     reset(newDrawing(width, height, options));
                 }}
-                onCancel={leave}
+                onCancel={() => navigate(jobPath)}
             />
         );
     }
@@ -119,18 +118,6 @@ export default function DrawingPage() {
         setResizing(false);
     };
 
-    if (resizing) {
-        return (
-            <DimensionInputModal
-                submitLabel="Uygula"
-                note="Çizimdeki kayıt, kanat ve camlar korunur; bölmeler yeni ölçüye oranlanır."
-                initial={drawing}
-                onSubmit={resize}
-                onCancel={() => setResizing(false)}
-            />
-        );
-    }
-
     const save = async () => {
         const measure = {
             jobId: Number(jobId),
@@ -139,21 +126,29 @@ export default function DrawingPage() {
             drawingData: JSON.stringify(drawing),
             quantity,
         };
+        setSaving(true);
         try {
             if (measureId) await MeasureService.update(Number(measureId), measure);
             else await MeasureService.save(measure);
-            toast.success(measureId ? 'Çizim başarıyla güncellendi!' : 'Çizim başarıyla kaydedildi!');
-            leave();
         } catch {
             console.error('Error saving drawing');
-            toast.error('İşlem sırasında bir hata oluştu.');
+            toast.error('Çizim kaydedilemedi. Tekrar deneyin.');
+            setSaving(false);
+            return;
         }
+        toast.success(measureId ? 'Çizim başarıyla güncellendi!' : 'Çizim başarıyla kaydedildi!');
+        saved.current = true;
+        sessionStorage.removeItem(SIZE_KEY);
+        navigate(jobPath);
     };
 
-    const handleFillClick = (id: string) => {
-        if (paint) commit(changeFill(drawing, id, paint));
+    const [selected, parent] = selection ? findPath(drawing.icerik, selection.id) : [];
+
+    const select = (id: string) => {
+        const isFill = findPath(drawing.icerik, id)[0]?.tip === 'DOLGU';
+        if (paint && isFill) commit(changeFill(drawing, id, paint));
         // An open form stays open and applies to the area that was clicked last.
-        else setSelection({ id, mode: selection?.mode ?? 'ACTIONS' });
+        else setSelection({ id, mode: isFill && selection ? selection.mode : 'ACTIONS' });
     };
 
     /** Applies the open form and closes it. */
@@ -172,11 +167,12 @@ export default function DrawingPage() {
                     {...title}
                     drawing={drawing}
                     history={history}
+                    saving={saving}
                     onUndo={() => { undo(); setSelection(null); }}
                     onRedo={() => { redo(); setSelection(null); }}
                     onResize={() => setResizing(true)}
                     onSave={save}
-                    onExit={leave}
+                    onExit={() => navigate(jobPath)}
                 />
                 {mobile && palette}
                 <DrawingCanvas
@@ -184,19 +180,35 @@ export default function DrawingPage() {
                     availableWidth={mobile ? viewportWidth - 32 : null}
                     zoom={zoom}
                     onZoomChange={setZoom}
-                    onFillClick={handleFillClick}
+                    selectedId={selection?.id}
+                    onSelect={select}
                     onBackgroundClick={() => setSelection(null)}
                 />
             </div>
             <EditPanel
-                fill={selection && findFill(drawing, selection.id)}
+                part={selected}
+                parent={parent}
                 mode={selection?.mode ?? 'ACTIONS'}
                 onModeChange={(mode) => selection && setSelection({ ...selection, mode })}
                 onSplit={(yon, offset) => selection && finish(splitFill(drawing, selection.id, yon, offset))}
                 onAddSash={(options) => selection && finish(addSash(drawing, selection.id, options))}
                 onChangeFill={(dolguTipi) => selection && commit(changeFill(drawing, selection.id, dolguTipi))}
+                onDelete={() => selection && finish(deletePart(drawing, selection.id))}
+                onSelect={select}
                 onCancel={() => setSelection(null)}
             />
+            {resizing && (
+                <DimensionInputModal
+                    submitLabel="Uygula"
+                    note="Çizimdeki kayıt, kanat ve camlar korunur; bölmeler yeni ölçüye oranlanır."
+                    initial={drawing}
+                    onSubmit={resize}
+                    onCancel={() => setResizing(false)}
+                />
+            )}
+            <UnsavedWarning isUnsaved={isUnsaved}>
+                Çizimde yaptığınız değişiklikler kaydedilmedi. Şimdi çıkarsanız kaybolur.
+            </UnsavedWarning>
         </div>
     );
 }

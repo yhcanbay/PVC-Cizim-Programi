@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { createBrowserRouter, createRoutesFromElements, Navigate, Outlet, Route, RouterProvider } from 'react-router-dom';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { ThemeToggle } from './components/ThemeToggle';
@@ -17,34 +17,43 @@ const JobDetailPage = lazy(() => import('./pages/JobDetailPage'));
 const PriceListPage = lazy(() => import('./pages/PriceListPage'));
 const SavedQuotesPage = lazy(() => import('./pages/SavedQuotesPage'));
 
+/** What every page has around it. */
+function AppLayout() {
+    return (
+        <div className="app">
+            <ThemeToggle />
+            <ErrorBoundary>
+                <Suspense fallback={<div className="page-message">Yükleniyor...</div>}>
+                    <Outlet />
+                </Suspense>
+            </ErrorBoundary>
+        </div>
+    );
+}
+
+const router = createBrowserRouter(createRoutesFromElements(
+    <Route element={<AppLayout />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route element={<ProtectedRoute />}>
+            <Route path="/" element={<CustomerListPage />} />
+            <Route path="/customer/:id" element={<CustomerDetailPage />} />
+            <Route path="/job/:id" element={<JobDetailPage />} />
+            <Route path="/job/:id/saved-quotes" element={<SavedQuotesPage />} />
+            <Route path="/drawing/:jobId/:measureId?" element={<DrawingPage />} />
+            <Route path="/price-list" element={<PriceListPage />} />
+            <Route path="/finance" element={<FinanceManagementPage />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+    </Route>
+));
+
 export default function App() {
     useEffect(() => { void AuthStore.bootstrap(); }, []);
 
     return (
         <ThemeProvider>
             <ToastProvider>
-                <BrowserRouter>
-                    <div className="app">
-                        <ThemeToggle />
-                        <ErrorBoundary>
-                            <Suspense fallback={<div className="page-message">Yükleniyor...</div>}>
-                                <Routes>
-                                    <Route path="/login" element={<LoginPage />} />
-                                    <Route element={<ProtectedRoute />}>
-                                        <Route path="/" element={<CustomerListPage />} />
-                                        <Route path="/customer/:id" element={<CustomerDetailPage />} />
-                                        <Route path="/job/:id" element={<JobDetailPage />} />
-                                        <Route path="/job/:id/saved-quotes" element={<SavedQuotesPage />} />
-                                        <Route path="/drawing/:jobId/:measureId?" element={<DrawingPage />} />
-                                        <Route path="/price-list" element={<PriceListPage />} />
-                                        <Route path="/finance" element={<FinanceManagementPage />} />
-                                    </Route>
-                                    <Route path="*" element={<Navigate to="/" replace />} />
-                                </Routes>
-                            </Suspense>
-                        </ErrorBoundary>
-                    </div>
-                </BrowserRouter>
+                <RouterProvider router={router} />
             </ToastProvider>
         </ThemeProvider>
     );

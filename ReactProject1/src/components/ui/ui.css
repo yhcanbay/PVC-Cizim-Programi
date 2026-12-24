@@ -242,6 +242,11 @@
   margin-top: 30px;
 }
 
+.confirm-text {
+  margin: 0;
+  color: var(--text-main);
+}
+
 .field {
   display: block;
 }
