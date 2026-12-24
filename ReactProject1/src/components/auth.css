@@ -30,10 +30,10 @@
 
 .auth-form button[type='submit'] {
   border: none;
-  background-color: #007bff;
+  background-color: var(--primary-color);
   color: #ffffff;
 }
 
 .auth-error {
-  color: red;
+  color: var(--danger-color);
 }

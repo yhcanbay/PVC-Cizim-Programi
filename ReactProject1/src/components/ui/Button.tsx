@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react';
 import './ui.css';
 
 interface ButtonProps extends ComponentProps<'button'> {
-    variant?: 'primary' | 'success' | 'warning' | 'accent' | 'outline' | 'neutral' | 'card' | 'danger';
+    variant?: 'primary' | 'outline' | 'neutral' | 'card' | 'danger';
     size?: 'xs' | 'sm' | 'md';
 }
 

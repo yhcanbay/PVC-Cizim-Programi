@@ -5,15 +5,13 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { useToast } from '../components/ui/Toast';
 import { PriceListService } from '../services/api';
 import type { DtoPriceList } from '../types';
-import { roundMoney } from '../utils/money';
-import { productName } from '../utils/products';
+import { formatLira, roundMoney } from '../utils/money';
+import { productName, unitName } from '../utils/products';
 import './price-list.css';
 
 type SortColumn = 'name' | 'unit';
 
-// Rows from before units were stored have none.
-const unitOf = (item: DtoPriceList) => item.unit || 'adet';
-const sortText = (item: DtoPriceList, column: SortColumn) => column === 'name' ? productName(item.value) : unitOf(item);
+const sortText = (item: DtoPriceList, column: SortColumn) => column === 'name' ? productName(item.value) : unitName(item.unit);
 
 export default function PriceListPage() {
     const navigate = useNavigate();
@@ -65,7 +63,7 @@ export default function PriceListPage() {
             ));
             await load();
             setTyped(null);
-            toast.success('Değişiklikler başarıyla kaydedildi!');
+            toast.success('Fiyatlar kaydedildi.');
         } catch {
             console.error('Error updating prices');
             toast.error('Fiyatlar güncellenirken hata oluştu!');
@@ -98,7 +96,7 @@ export default function PriceListPage() {
                 {typed ? (
                     <>
                         <Button variant="neutral" onClick={() => setTyped(null)} disabled={saving}>✕ İptal</Button>
-                        <Button variant="success" onClick={save} disabled={saving}>
+                        <Button onClick={save} disabled={saving}>
                             {saving ? 'Kaydediliyor...' : '✓ Değişiklikleri Kaydet'}
                         </Button>
                     </>
@@ -128,7 +126,7 @@ export default function PriceListPage() {
                             {sorted.map(item => (
                                 <tr key={item.value} className={isChanged(item) ? 'changed' : undefined}>
                                     <td className="price-name">{productName(item.value)}</td>
-                                    <td><span className="price-unit">{unitOf(item)}</span></td>
+                                    <td><span className="price-unit">{unitName(item.unit)}</span></td>
                                     <td>
                                         {typed ? (
                                             <input
@@ -140,7 +138,7 @@ export default function PriceListPage() {
                                                 onChange={(e) => setTyped({ ...typed, [item.value]: e.target.value })}
                                             />
                                         ) : (
-                                            <span className="price-amount">{item.price.toFixed(2)} ₺</span>
+                                            <span className="price-amount">{formatLira(item.price)}</span>
                                         )}
                                     </td>
                                 </tr>

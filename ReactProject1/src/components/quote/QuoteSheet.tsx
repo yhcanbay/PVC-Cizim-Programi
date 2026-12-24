@@ -1,7 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 import type { DtoCompanyInformation, DtoJobQuote } from '../../types';
-import { formatCurrency } from '../../utils/money';
-import { printedProductName } from '../../utils/products';
+import { formatCurrency, formatLira } from '../../utils/money';
+import { printedProductName, unitName } from '../../utils/products';
 import { EditableAmount } from './EditableAmount';
 
 interface QuoteSheetProps {
@@ -55,7 +55,7 @@ export function QuoteSheet({ ref, quote, companyInfo, onUnitPriceChange, onTotal
                         <tr key={item.productName}>
                             <td>{printedProductName(item.productName)}</td>
                             <td className="number">{formatCurrency(item.quantity)}</td>
-                            <td className="unit">{item.unit}</td>
+                            <td className="unit">{unitName(item.unit)}</td>
                             <td className="number">
                                 <EditableAmount
                                     value={item.unitPrice}
@@ -64,7 +64,7 @@ export function QuoteSheet({ ref, quote, companyInfo, onUnitPriceChange, onTotal
                                 />
                                 <span className="quote-currency">₺</span>
                             </td>
-                            <td className="number quote-row-total">{formatCurrency(item.totalPrice)} ₺</td>
+                            <td className="number quote-row-total">{formatLira(item.totalPrice)}</td>
                         </tr>
                     ))}
                 </tbody>
@@ -73,11 +73,11 @@ export function QuoteSheet({ ref, quote, companyInfo, onUnitPriceChange, onTotal
             <div className="quote-summary">
                 <div>
                     <span>TOPLAM :</span>
-                    <strong>{formatCurrency(subtotal)} ₺</strong>
+                    <strong>{formatLira(subtotal)}</strong>
                 </div>
                 <div>
                     <span>KDV % {kdvRate} :</span>
-                    <strong>{formatCurrency(kdvAmount)} ₺</strong>
+                    <strong>{formatLira(kdvAmount)}</strong>
                 </div>
                 <div className="quote-total">
                     <span>TUTARI :</span>

@@ -31,22 +31,18 @@
 }
 
 .btn-primary,
-.btn-success,
-.btn-warning,
-.btn-accent,
 .btn-card {
   box-shadow: var(--shadow-sm);
 }
 
-.btn-primary { background-color: var(--primary-color); }
-.btn-success { background-color: var(--success-color); }
-.btn-warning { background-color: #f59e0b; }
-.btn-accent { background-color: #7c3aed; }
+/* One per screen: what is done there most */
+.btn-primary {
+  background-color: var(--primary-color);
+}
 
-.btn-primary:hover:enabled { background-color: var(--primary-hover); }
-.btn-success:hover:enabled { background-color: #059669; }
-.btn-warning:hover:enabled { background-color: #d97706; }
-.btn-accent:hover:enabled { background-color: #6d28d9; }
+.btn-primary:hover:enabled {
+  background-color: var(--primary-hover);
+}
 
 .btn-outline {
   border: 1px solid var(--primary-color);

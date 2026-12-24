@@ -103,29 +103,10 @@ public class FinanceEntryServiceImpl implements IFinanceEntryService {
     Totals totals = calculateTotals(yearlyEntries);
     return DtoFinanceSummary.builder()
         .year(year)
-        .month(null)
         .totalIncome(totals.totalIncome())
         .totalExpense(totals.totalExpense())
         .netTotal(totals.netTotal())
         .monthlySummaries(monthlySummaries)
-        .build();
-  }
-
-  @Override
-  public DtoFinanceSummary getMonthlySummary(int year, int month) {
-    YearMonth yearMonth = YearMonth.of(year, month);
-    List<FinanceEntry> monthlyEntries =
-        financeEntryRepository
-            .findByCompanyUser_CompanyUserIdAndEntryDateBetweenOrderByEntryDateDesc(
-                current.id(), yearMonth.atDay(1), yearMonth.atEndOfMonth());
-    Totals totals = calculateTotals(monthlyEntries);
-    return DtoFinanceSummary.builder()
-        .year(year)
-        .month(month)
-        .totalIncome(totals.totalIncome())
-        .totalExpense(totals.totalExpense())
-        .netTotal(totals.netTotal())
-        .monthlySummaries(List.of(buildMonthlySummary(monthlyEntries, year, month)))
         .build();
   }
 

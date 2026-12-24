@@ -39,6 +39,7 @@ export default function CustomerDetailPage() {
     if (!customer) return <div className="page-message">Müşteri bulunamadı.</div>;
 
     const fullName = `${customer.firstName} ${customer.lastName}`;
+    const shownJobs = jobs.filter(job => matchesFilter(job, jobFilter));
     const closeModal = () => setOpenModal(null);
     const saved = () => { closeModal(); void load(); };
 
@@ -88,16 +89,18 @@ export default function CustomerDetailPage() {
 
                     {jobs.length === 0 ? (
                         <EmptyState icon="📋">Bu müşteriye ait henüz bir iş kaydı yok.<br />Yeni bir iş ekleyerek başlayın.</EmptyState>
+                    ) : shownJobs.length === 0 ? (
+                        <EmptyState icon="🔍">Bu durumda bir iş yok.</EmptyState>
                     ) : (
                         <div className="job-list">
-                            {jobs.filter(job => matchesFilter(job, jobFilter)).map(job => (
+                            {shownJobs.map(job => (
                                 <Link key={job.jobId} className="list-card job-row lift" to={`/job/${job.jobId}`}>
                                     <div>
                                         <div className="job-row-title">
                                             <h3>{job.jobName}</h3>
                                             <StatusBadge state={job.stateName} />
                                         </div>
-                                        <p>📍 {job.jobAddress}</p>
+                                        {job.jobAddress && <p>📍 {job.jobAddress}</p>}
                                     </div>
                                     <span className="job-row-more">Detay →</span>
                                 </Link>

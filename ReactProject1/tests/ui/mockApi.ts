@@ -24,6 +24,17 @@ function price(rows: { quantity: number; unitPrice: number }[], kdvRate: number,
     return { items, subtotal, kdvRate, kdvAmount, total: round(subtotal + kdvAmount) };
 }
 
+/** What the backend reports for a year; months without amounts have no entries. */
+export function yearSummary(year: number, amounts: Record<number, { income?: number; expense?: number }> = {}) {
+    const totals = (income: number, expense: number) => ({ totalIncome: income, totalExpense: expense, netTotal: round(income - expense) });
+    const months = Array.from({ length: 12 }, (_, index) => ({ income: 0, expense: 0, ...amounts[index + 1] }));
+    const sum = (kind: 'income' | 'expense') => round(months.reduce((total, month) => total + month[kind], 0));
+    return {
+        year, ...totals(sum('income'), sum('expense')),
+        monthlySummaries: months.map(({ income, expense }, index) => ({ year, month: index + 1, ...totals(income, expense) })),
+    };
+}
+
 interface MockOptions {
     measuresFail?: boolean;
     pricingFails?: boolean;
@@ -84,7 +95,7 @@ export async function mockApi(page: Page, { measuresFail = false, pricingFails =
             const { items, kdvRate, total } = request.postDataJSON() as { items: Parameters<typeof price>[0]; kdvRate: number; total: number | null };
             return json(price(items, kdvRate, total));
         }
-        if (path.startsWith('/finance-entry/report')) return json({ year: 2026, totalIncome: 0, totalExpense: 0, netTotal: 0, monthlySummaries: [] });
+        if (path.startsWith('/finance-entry/report/year/')) return json(yearSummary(Number(path.split('/').pop())));
         return json(request.method() === 'GET' ? [] : {});
     });
 

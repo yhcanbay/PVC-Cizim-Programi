@@ -47,6 +47,7 @@ export function EntryForm({ entry, onSaved, onCancel }: EntryFormProps) {
                 setDescription('');
                 setEntryDate(today());
             }
+            toast.success(entry ? 'Kayıt güncellendi.' : 'Kayıt eklendi.');
             onSaved();
         } catch {
             console.error('Error saving finance entry');
@@ -77,7 +78,7 @@ export function EntryForm({ entry, onSaved, onCancel }: EntryFormProps) {
             </label>
             <label>
                 Tutar
-                <input type="number" min="0" step="0.01" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} />
+                <input type="number" min="0" step="0.01" placeholder="0,00" value={amount} onChange={(e) => setAmount(e.target.value)} />
             </label>
             <label>
                 Tarih

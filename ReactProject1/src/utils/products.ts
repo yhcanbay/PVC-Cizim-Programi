@@ -35,5 +35,10 @@ const PRODUCT_NAMES: Record<string, string> = {
 
 export const productName = (code: string) => PRODUCT_NAMES[code] ?? code;
 
+const UNIT_NAMES: Record<string, string> = { mtul: 'mtül', m2: 'm²', takim: 'takım' };
+
+/** Rows from before units were stored have none. */
+export const unitName = (unit?: string | null) => unit ? UNIT_NAMES[unit] ?? unit : 'adet';
+
 /** The capitals printed on quotes; Turkish rules turn "i" into "İ". */
 export const printedProductName = (code: string) => productName(code).toLocaleUpperCase('tr-TR');

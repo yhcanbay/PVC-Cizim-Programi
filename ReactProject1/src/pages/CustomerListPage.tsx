@@ -71,7 +71,7 @@ export default function CustomerListPage() {
         <div className="page">
             <PageHeader title={companyInfo?.companyName || 'Müşteriler ve İşler'} subtitle="Müşteri ve iş takibi">
                 {activeTab === 'CUSTOMER' && (
-                    <Button variant="success" onClick={() => setOpenModal('CUSTOMER')}>+ Yeni Müşteri</Button>
+                    <Button onClick={() => setOpenModal('CUSTOMER')}>+ Yeni Müşteri</Button>
                 )}
                 <Button variant="outline" onClick={() => navigate('/finance')}>Gelir Gider Yönetimi</Button>
                 <SettingsMenu onCompanyInfo={() => setOpenModal('COMPANY')} />

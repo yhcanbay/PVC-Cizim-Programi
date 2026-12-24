@@ -21,9 +21,7 @@ export default function FinanceManagementPage() {
     const [year, setYear] = useState(() => new Date().getFullYear());
     const [month, setMonth] = useState(() => new Date().getMonth() + 1);
     /** Null until they are loaded. */
-    const [entries, setEntries] = useState<DtoFinanceEntry[] | null>(null);
-    const [yearSummary, setYearSummary] = useState<DtoFinanceSummary | null>(null);
-    const [monthSummary, setMonthSummary] = useState<DtoFinanceSummary | null>(null);
+    const [data, setData] = useState<{ entries: DtoFinanceEntry[]; summary: DtoFinanceSummary } | null>(null);
     const [failed, setFailed] = useState(false);
     const [editing, setEditing] = useState<DtoFinanceEntry | null>(null);
     const [deleting, setDeleting] = useState<DtoFinanceEntry | null>(null);
@@ -32,42 +30,31 @@ export default function FinanceManagementPage() {
     const reload = () => setVersion(current => current + 1);
 
     useEffect(() => {
-        const load = async () => {
-            try {
-                setEntries((await FinanceEntryService.getAll()).data);
-                setFailed(false);
-            } catch {
-                console.error('Error loading finance entries');
-                setFailed(true);
-            }
-        };
-        void load();
-    }, [version]);
-
-    useEffect(() => {
-        // An answer for a period that is no longer selected is ignored.
+        // An answer for a year that is no longer selected is ignored.
         let current = true;
         const load = async () => {
             try {
-                const [yearAnswer, monthAnswer] = await Promise.all([
+                const [entries, summary] = await Promise.all([
+                    FinanceEntryService.getAll(),
                     FinanceEntryService.getYearlySummary(year),
-                    FinanceEntryService.getMonthlySummary(year, month),
                 ]);
                 if (!current) return;
-                setYearSummary(yearAnswer.data);
-                setMonthSummary(monthAnswer.data);
+                setData({ entries: entries.data, summary: summary.data });
+                setFailed(false);
             } catch {
-                console.error('Error loading finance summaries');
+                console.error('Error loading finance entries');
+                if (current) setFailed(true);
             }
         };
         void load();
         return () => { current = false; };
-    }, [year, month, version]);
+    }, [year, version]);
 
     const deleteEntry = async ({ financeEntryId }: DtoFinanceEntry) => {
         try {
             await FinanceEntryService.delete(financeEntryId!);
             setDeleting(null);
+            toast.success('Kayıt silindi.');
             reload();
         } catch {
             console.error('Error deleting finance entry');
@@ -75,8 +62,15 @@ export default function FinanceManagementPage() {
         }
     };
 
-    const period = `${year}-${String(month).padStart(2, '0')}`;
-    const periodEntries = (entries ?? []).filter(entry => entry.entryDate.startsWith(period));
+    const entries = data?.entries ?? [];
+    // Until another year is loaded, the page keeps showing the previous one under its own name.
+    const shownYear = data?.summary.year ?? year;
+    const period = `${shownYear}-${String(month).padStart(2, '0')}`;
+    const periodName = `${MONTHS[month - 1]} ${shownYear}`;
+    const periodEntries = entries.filter(entry => entry.entryDate.startsWith(period));
+    const monthSummary = data?.summary.monthlySummaries[month - 1];
+    const years = [...new Set([new Date().getFullYear(), year, ...entries.map(entry => Number(entry.entryDate.slice(0, 4)))])]
+        .sort((a, b) => b - a);
 
     return (
         <div className="page finance-page">
@@ -85,16 +79,31 @@ export default function FinanceManagementPage() {
                 subtitle="Şirket gelirlerini, giderlerini ve dönem raporlarını takip edin."
                 onBack={() => navigate('/')}
             >
-                <Button onClick={reload}>Yenile</Button>
+                <Button variant="outline" onClick={reload}>Yenile</Button>
             </PageHeader>
 
             {failed && <div role="alert" className="notice notice-error">Gelir gider kayıtları yüklenirken hata oluştu.</div>}
 
+            <div className="finance-fields finance-period">
+                <label>
+                    Ay
+                    <select value={month} onChange={(e) => setMonth(Number(e.target.value))}>
+                        {MONTHS.map((name, index) => <option key={name} value={index + 1}>{name}</option>)}
+                    </select>
+                </label>
+                <label>
+                    Yıl
+                    <select value={year} onChange={(e) => setYear(Number(e.target.value))}>
+                        {years.map(value => <option key={value}>{value}</option>)}
+                    </select>
+                </label>
+            </div>
+
             <div className="finance-summary-grid">
-                <SummaryBox title="Bu Ay Gelir" amount={monthSummary?.totalIncome} tone="income" />
-                <SummaryBox title="Bu Ay Gider" amount={monthSummary?.totalExpense} tone="expense" />
-                <SummaryBox title="Bu Ay Net" amount={monthSummary?.netTotal} />
-                <SummaryBox title="Yıllık Net" amount={yearSummary?.netTotal} />
+                <SummaryBox title={`${periodName} Gelir`} amount={monthSummary?.totalIncome} tone="income" />
+                <SummaryBox title={`${periodName} Gider`} amount={monthSummary?.totalExpense} tone="expense" />
+                <SummaryBox title={`${periodName} Net`} amount={monthSummary?.netTotal} />
+                <SummaryBox title={`${shownYear} Yılı Net`} amount={data?.summary.netTotal} />
             </div>
 
             <div className="finance-content-grid">
@@ -104,29 +113,17 @@ export default function FinanceManagementPage() {
                 </section>
 
                 <section className="finance-panel">
-                    <h2>Rapor</h2>
-                    <div className="finance-fields">
-                        <label>
-                            Yıl
-                            <input type="number" value={year} onChange={(e) => setYear(Number(e.target.value))} />
-                        </label>
-                        <label>
-                            Ay
-                            <select value={month} onChange={(e) => setMonth(Number(e.target.value))}>
-                                {MONTHS.map((name, index) => <option key={name} value={index + 1}>{name}</option>)}
-                            </select>
-                        </label>
-                    </div>
-                    {yearSummary && <MonthlyBars summary={yearSummary} />}
+                    <h2>{shownYear} Aylık Gelir ve Gider</h2>
+                    {data && <MonthlyBars summary={data.summary} selected={month} onSelect={setMonth} />}
                 </section>
             </div>
 
             <section className="finance-panel">
                 <div className="finance-panel-title">
-                    <h2>{MONTHS[month - 1]} {year} Kayıtları</h2>
+                    <h2>{periodName} Kayıtları</h2>
                     <span>{periodEntries.length} kayıt</span>
                 </div>
-                {!entries && !failed ? (
+                {!data && !failed ? (
                     <div className="finance-empty">Yükleniyor...</div>
                 ) : periodEntries.length === 0 ? (
                     <div className="finance-empty">Bu dönem için kayıt yok.</div>

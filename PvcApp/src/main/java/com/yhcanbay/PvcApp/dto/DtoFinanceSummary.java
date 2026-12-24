@@ -14,7 +14,6 @@ import lombok.NoArgsConstructor;
 @Builder
 public class DtoFinanceSummary {
     private int year;
-    private Integer month;
     private BigDecimal totalIncome;
     private BigDecimal totalExpense;
     private BigDecimal netTotal;

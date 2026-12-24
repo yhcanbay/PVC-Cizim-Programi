@@ -1,3 +1,14 @@
+/* Checked for colour blindness and contrast on the card background of each theme */
+.finance-page {
+  --income-color: #059669;
+  --expense-color: #dc2626;
+}
+
+body.dark-mode .finance-page {
+  --income-color: #10b981;
+  --expense-color: #ef4444;
+}
+
 .finance-page .btn {
   min-height: 44px;
 }
@@ -35,11 +46,11 @@
 }
 
 .summary-box.income {
-  border-left: 4px solid #10b981;
+  border-left: 4px solid var(--income-color);
 }
 
 .summary-box.expense {
-  border-left: 4px solid #ef4444;
+  border-left: 4px solid var(--expense-color);
 }
 
 .finance-content-grid {
@@ -76,6 +87,11 @@
   gap: 14px;
 }
 
+.finance-period {
+  max-width: 420px;
+  margin-bottom: 18px;
+}
+
 .finance-fields label {
   display: flex;
   flex-direction: column;
@@ -95,8 +111,14 @@
   background: var(--bg-color);
   color: var(--text-main);
   padding: 10px 12px;
+  font-family: inherit;
   font-size: 16px;
   outline: none;
+}
+
+/* Draws the calendar button in a light colour */
+body.dark-mode .finance-fields input {
+  color-scheme: dark;
 }
 
 .finance-fields textarea {
@@ -133,42 +155,146 @@
   color: #ffffff;
 }
 
-.monthly-bars {
+.month-chart {
   display: grid;
-  gap: 10px;
-  margin-top: 18px;
-}
-
-.month-row {
-  display: grid;
-  grid-template-columns: 44px 1fr minmax(100px, auto);
-  align-items: center;
-  gap: 10px;
+  grid-template-columns: auto 1fr auto;
+  column-gap: 12px;
+  margin: 0 -8px;
   color: var(--text-secondary);
   font-size: 13px;
 }
 
-.month-row > div {
+.month-chart-head,
+.month-row {
   display: grid;
-  gap: 4px;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  padding: 0 8px;
 }
 
-.bar {
-  height: 7px;
-  border-radius: 999px;
+.month-chart-head {
+  margin-bottom: 6px;
 }
 
-.bar.income {
-  background: #10b981;
-}
-
-.bar.expense {
-  background: #ef4444;
-}
-
-.month-row strong {
-  color: var(--text-main);
+.month-chart-head > :last-child {
   text-align: right;
+}
+
+.month-keys {
+  display: flex;
+  grid-column: 2;
+  gap: 16px;
+}
+
+.month-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.month-key::before {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  content: '';
+}
+
+.month-key.income::before,
+.month-bar.income {
+  background: var(--income-color);
+}
+
+.month-key.expense::before,
+.month-bar.expense {
+  background: var(--expense-color);
+}
+
+.month-row {
+  min-height: 34px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.month-row:hover,
+.month-row[aria-pressed='true'] {
+  background: var(--bg-color);
+}
+
+.month-row[aria-pressed='true'] {
+  color: var(--text-main);
+  font-weight: 700;
+}
+
+.month-row:focus-visible {
+  outline: 2px solid var(--primary-color);
+}
+
+.month-lanes {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  align-self: stretch;
+  align-content: center;
+  border-left: 1px solid var(--border-color);
+}
+
+.month-row:hover .month-lanes,
+.month-row[aria-pressed='true'] .month-lanes {
+  border-color: var(--text-secondary);
+}
+
+.month-lane {
+  height: 9px;
+}
+
+.month-bar {
+  display: block;
+  min-width: 2px;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+}
+
+.month-net {
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.month-tip {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% + 2px);
+  left: 8px;
+  display: none;
+  gap: 4px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--card-bg);
+  box-shadow: var(--shadow-md);
+  color: var(--text-secondary);
+  font-weight: 400;
+  pointer-events: none;
+}
+
+.month-tip .month-key::before {
+  height: 3px;
+}
+
+.month-tip strong {
+  color: var(--text-main);
+}
+
+.month-row:hover .month-tip,
+.month-row:focus-visible .month-tip {
+  display: grid;
 }
 
 .finance-table-wrap {
@@ -197,6 +323,9 @@
 
 .finance-table .amount-cell {
   text-align: right;
+}
+
+.finance-table td.amount-cell {
   font-weight: 700;
 }
 
@@ -287,13 +416,8 @@
     font-size: 20px;
   }
 
-  .month-row {
-    grid-template-columns: 38px 1fr;
-  }
-
-  .month-row strong {
-    grid-column: 2;
-    text-align: left;
+  .finance-period {
+    grid-template-columns: 1fr 1fr;
   }
 
   .finance-table-wrap {

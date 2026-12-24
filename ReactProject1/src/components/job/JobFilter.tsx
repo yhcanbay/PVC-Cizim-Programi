@@ -1,7 +1,8 @@
 import type { DtoJob } from '../../types';
+import { JOB_STATES } from '../../utils/jobStates';
 import './job.css';
 
-const OPTIONS = { ALL: 'Tümü', TEKLIF_VERILDI: 'Teklif Verildi', ONAYLANDI: 'Onaylandı' };
+const OPTIONS = { ALL: 'Tümü', ...JOB_STATES };
 export type JobFilterValue = keyof typeof OPTIONS;
 
 export const matchesFilter = (job: DtoJob, filter: JobFilterValue) => filter === 'ALL' || job.stateName === filter;

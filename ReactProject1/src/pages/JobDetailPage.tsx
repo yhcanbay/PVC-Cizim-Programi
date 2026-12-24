@@ -104,7 +104,7 @@ export default function JobDetailPage() {
                         <div className="detail-label">İŞ ADI</div>
                         <div className="job-name">{job.jobName}</div>
                         <div className="detail-label">ADRES</div>
-                        <div className="job-address">{job.jobAddress}</div>
+                        <div className="job-address">{job.jobAddress || '-'}</div>
                         <div className="detail-label">DURUM</div>
                         <div className="job-state">
                             <StatusBadge state={job.stateName} large />

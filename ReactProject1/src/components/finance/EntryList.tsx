@@ -33,7 +33,7 @@ export function EntryList({ entries, onEdit, onDelete }: EntryListProps) {
                             <th>Tür</th>
                             <th>Kategori</th>
                             <th>Açıklama</th>
-                            <th>Tutar</th>
+                            <th className="amount-cell">Tutar</th>
                             <th></th>
                         </tr>
                     </thead>

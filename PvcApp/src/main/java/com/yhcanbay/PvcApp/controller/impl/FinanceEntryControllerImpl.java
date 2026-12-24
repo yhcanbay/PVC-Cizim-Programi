@@ -36,9 +36,4 @@ public class FinanceEntryControllerImpl {
   public DtoFinanceSummary get1(@PathVariable int year) {
     return service.getYearlySummary(year);
   }
-
-  @GetMapping("/report/month/{year}/{month}")
-  public DtoFinanceSummary get2(@PathVariable int year, @PathVariable int month) {
-    return service.getMonthlySummary(year, month);
-  }
 }

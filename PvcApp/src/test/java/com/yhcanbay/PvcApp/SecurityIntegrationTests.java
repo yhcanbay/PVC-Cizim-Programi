@@ -390,7 +390,10 @@ class SecurityIntegrationTests {
     long fid = finance.json.path("financeEntryId").asLong();
     assertEquals(0, b.get("/finance-entry/getAll").json.size());
     assertEquals(404, b.write("PUT", "/finance-entry/update/" + fid, Map.of("amount", 99)).status);
-    assertEquals(400, a.get("/finance-entry/report/month/2026/13").status);
+    var october = a.get("/finance-entry/report/year/2026").json.path("monthlySummaries").path(9);
+    assertEquals(10, october.path("month").asInt());
+    assertEquals(100, october.path("netTotal").asInt());
+    assertEquals(0, b.get("/finance-entry/report/year/2026").json.path("netTotal").asInt());
     // Deleting a job or customer takes its drawings and quotes along, but not the money that was
     // entered for it.
     assertEquals(200, a.write("DELETE", "/job/delete/" + jid, null).status);

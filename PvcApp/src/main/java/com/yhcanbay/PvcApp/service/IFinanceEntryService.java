@@ -15,6 +15,4 @@ public interface IFinanceEntryService {
     List<DtoFinanceEntry> getAllFinanceEntries();
 
     DtoFinanceSummary getYearlySummary(int year);
-
-    DtoFinanceSummary getMonthlySummary(int year, int month);
 }

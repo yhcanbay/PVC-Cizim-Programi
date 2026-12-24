@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { mockApi } from './mockApi';
+import { mockApi, yearSummary } from './mockApi';
 
 /** Answers one address; later calls win over the shared mock. */
 const answer = (page: Page, path: string, body: unknown, status = 200) =>
@@ -80,8 +80,10 @@ test('işin durumu değişir, ölçü silinir', async ({ page }) => {
     const { calls } = await mockApi(page);
     await page.goto('/job/5');
     await expect(page.locator('.measure-preview canvas')).toBeVisible();
+    await expect(page.locator('.status-badge')).toHaveText('Teklif Verildi');
     await page.getByRole('switch', { name: 'Onaylandı' }).click();
     await expect(page.getByRole('switch', { name: 'Onaylandı' })).toBeChecked();
+    await expect(page.locator('.status-badge')).toHaveText('Onaylandı');
     expect(calls).toContain('PUT /job/update/5');
 
     await page.getByRole('button', { name: 'Sil', exact: true }).click();
@@ -145,7 +147,7 @@ test('fiyat silinip yeniden yazılabilir, boş fiyat kaydedilmez', async ({ page
 
     await price.fill('1250.5');
     await page.getByRole('button', { name: /Değişiklikleri Kaydet/ }).click();
-    await expect(page.getByText('1250.50 ₺')).toBeVisible();
+    await expect(page.getByText('1.250,50 ₺')).toBeVisible();
     expect(updates).toEqual([{ value: 'NAKLIYE', price: 1250.5, unit: 'adet' }]);
 });
 
@@ -193,7 +195,7 @@ test('gelir gider kaydı kullanıcının bulunduğu günle ve doğru türle kayd
     await page.clock.setFixedTime(new Date('2026-12-24T00:30:00+03:00'));
     const { calls } = await mockApi(page);
     await page.route('**/api/finance-entry/report/**', route => route.fulfill({
-        json: { year: 2026, totalIncome: 0, totalExpense: 0, netTotal: -50, monthlySummaries: [] },
+        json: yearSummary(2026, { 12: { expense: 50 } }),
     }));
     let saved: Record<string, unknown> = {};
     await page.route('**/api/finance-entry/save', route => {
@@ -210,9 +212,46 @@ test('gelir gider kaydı kullanıcının bulunduğu günle ve doğru türle kayd
     await expect(page.getByRole('alert')).toContainText('geçerli tutar girin');
     await page.getByLabel('Tutar').fill('250.75');
     await page.getByRole('button', { name: 'Kaydet', exact: true }).click();
+    await expect(page.getByRole('status')).toContainText('Kayıt eklendi.');
     await expect.poll(loads).toBe(2);
     expect(saved).toEqual({ entryType: 'EXPENSE', category: 'Şirket içi harcamalar', amount: 250.75, entryDate: '2026-12-24', description: '' });
     await context.close();
+});
+
+test('gelir gider grafiği yalnız kaydı olan ayları çizer, seçilen ayı gösterir', async ({ page }) => {
+    await mockApi(page);
+    await page.clock.setFixedTime(new Date('2026-12-24T12:00:00'));
+    await answer(page, '/finance-entry/getAll', [
+        { financeEntryId: 1, entryType: 'INCOME', category: 'Tahsilat', amount: 12500.5, entryDate: '2026-12-10', description: 'Kapora' },
+        { financeEntryId: 2, entryType: 'EXPENSE', category: 'Kira', amount: 3125.13, entryDate: '2026-10-01', description: '' },
+        { financeEntryId: 3, entryType: 'INCOME', category: 'Tahsilat', amount: 900, entryDate: '2025-10-05', description: '' },
+    ]);
+    await answer(page, '/finance-entry/report/year/2026', yearSummary(2026, { 10: { expense: 3125.13 }, 12: { income: 12500.5, expense: 6250.25 } }));
+    await answer(page, '/finance-entry/report/year/2025', yearSummary(2025, { 10: { income: 900 } }));
+    await page.goto('/finance');
+
+    // The largest amount fills the row and the others are drawn to the same scale.
+    const bars = page.locator('.month-bar');
+    await expect(bars).toHaveCount(3);
+    const widths = await bars.evaluateAll(all => all.map(bar => bar.getBoundingClientRect().width / bar.parentElement!.clientWidth));
+    expect(widths.map(width => width.toFixed(2))).toEqual(['0.25', '1.00', '0.50']);
+    await expect(page.getByRole('button', { name: 'Ocak: kayıt yok' })).toHaveText('Ocak–');
+    await expect(page.locator('.summary-box')).toHaveText([
+        'Aralık 2026 Gelir12.500,50 ₺', 'Aralık 2026 Gider6.250,25 ₺', 'Aralık 2026 Net6.250,25 ₺', '2026 Yılı Net3.125,12 ₺',
+    ]);
+
+    const october = page.getByRole('button', { name: 'Ekim: gelir 0,00 ₺, gider 3.125,13 ₺, net -3.125,13 ₺' });
+    await october.hover();
+    await expect(october.locator('.month-tip')).toBeVisible();
+    await october.click();
+    await expect(page.getByRole('combobox', { name: 'Ay', exact: true })).toHaveValue('10');
+    await expect(page.getByRole('heading', { name: 'Ekim 2026 Kayıtları' })).toBeVisible();
+    await expect(page.locator('.finance-table tbody tr')).toHaveCount(1);
+
+    await page.getByLabel('Yıl').selectOption('2025');
+    await expect(page.getByRole('heading', { name: 'Ekim 2025 Kayıtları' })).toBeVisible();
+    await expect(page.locator('.finance-table')).toContainText('900,00 ₺');
+    await expect(bars).toHaveCount(1);
 });
 
 test('gelir gider kaydı düzenlenir ve silinir', async ({ page }) => {

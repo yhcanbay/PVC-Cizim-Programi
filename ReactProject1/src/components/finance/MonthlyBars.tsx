@@ -3,27 +3,60 @@ import { formatLira } from '../../utils/money';
 import { MONTHS } from './months';
 import './finance.css';
 
-const MIN_WIDTH = 4;
+interface MonthlyBarsProps {
+    summary: DtoFinanceSummary;
+    selected: number;
+    onSelect: (month: number) => void;
+}
 
-/** Income, expense and net amount of every month in the year. */
-export function MonthlyBars({ summary }: { summary: DtoFinanceSummary }) {
-    const largest = Math.max(summary.totalIncome, summary.totalExpense, 1);
+/** Income and expense of every month in the year; choosing a month shows its entries. */
+export function MonthlyBars({ summary: { monthlySummaries }, selected, onSelect }: MonthlyBarsProps) {
+    const largest = Math.max(...monthlySummaries.flatMap(({ totalIncome, totalExpense }) => [totalIncome, totalExpense]));
     const bar = (kind: 'income' | 'expense', amount: number) => (
-        <div className={`bar ${kind}`} style={{ width: `${Math.max(MIN_WIDTH, amount / largest * 100)}%` }} />
+        <span className="month-lane">
+            {amount > 0 && <span className={`month-bar ${kind}`} style={{ width: `${amount / largest * 100}%` }} />}
+        </span>
     );
 
     return (
-        <div className="monthly-bars">
-            {summary.monthlySummaries.map(({ month, totalIncome, totalExpense, netTotal }) => (
-                <div className="month-row" key={month}>
-                    <span>{MONTHS[month - 1].slice(0, 3)}</span>
-                    <div>
-                        {bar('income', totalIncome)}
-                        {bar('expense', totalExpense)}
-                    </div>
-                    <strong>{formatLira(netTotal)}</strong>
-                </div>
-            ))}
+        <div className="month-chart">
+            <div className="month-chart-head">
+                <span className="month-keys">
+                    <span className="month-key income">Gelir</span>
+                    <span className="month-key expense">Gider</span>
+                </span>
+                <span>Net</span>
+            </div>
+            {monthlySummaries.map(({ month, totalIncome, totalExpense, netTotal }) => {
+                const name = MONTHS[month - 1];
+                const income = formatLira(totalIncome);
+                const expense = formatLira(totalExpense);
+                const net = formatLira(netTotal);
+                const empty = totalIncome === 0 && totalExpense === 0;
+                return (
+                    <button
+                        key={month}
+                        type="button"
+                        className="month-row"
+                        aria-label={empty ? `${name}: kayıt yok` : `${name}: gelir ${income}, gider ${expense}, net ${net}`}
+                        aria-pressed={month === selected}
+                        onClick={() => onSelect(month)}
+                    >
+                        <span>{name}</span>
+                        <span className="month-lanes">
+                            {bar('income', totalIncome)}
+                            {bar('expense', totalExpense)}
+                            {!empty && (
+                                <span className="month-tip">
+                                    <span className="month-key income"><strong>{income}</strong> Gelir</span>
+                                    <span className="month-key expense"><strong>{expense}</strong> Gider</span>
+                                </span>
+                            )}
+                        </span>
+                        <span className="month-net">{empty ? '–' : net}</span>
+                    </button>
+                );
+            })}
         </div>
     );
 }

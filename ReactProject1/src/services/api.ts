@@ -94,5 +94,4 @@ export const FinanceEntryService = {
     update: (id: number, data: Partial<DtoFinanceEntry>) => api.put(`/finance-entry/update/${id}`, financeInput(data)),
     delete: (id: number) => api.delete(`/finance-entry/delete/${id}`),
     getYearlySummary: (year: number) => api.get(`/finance-entry/report/year/${year}`),
-    getMonthlySummary: (year: number, month: number) => api.get(`/finance-entry/report/month/${year}/${month}`),
 };

@@ -191,7 +191,6 @@ export interface DtoMonthlyFinanceSummary {
 
 export interface DtoFinanceSummary {
     year: number;
-    month?: number;
     totalIncome: number;
     totalExpense: number;
     netTotal: number;

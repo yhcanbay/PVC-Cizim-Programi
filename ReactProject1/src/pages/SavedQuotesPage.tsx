@@ -7,7 +7,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { useToast } from '../components/ui/Toast';
 import { JobService, SavedQuoteService } from '../services/api';
 import type { DtoJob, DtoSavedQuote } from '../types';
-import { formatCurrency } from '../utils/money';
+import { formatLira } from '../utils/money';
 import { savePdf, showPdf, toPdf } from '../utils/pdfFiles';
 
 const download = async (quote: DtoSavedQuote) => toPdf((await SavedQuoteService.download(quote.savedQuoteId)).data);
@@ -95,7 +95,7 @@ export default function SavedQuotesPage() {
                                         <div className="saved-quote-date">{new Date(quote.createdAt).toLocaleString('tr-TR')}</div>
                                         <div className="saved-quote-kind">{quote.includeDrawings ? '📐 Çizimli Teklif' : '📝 Sadece Liste'}</div>
                                     </div>
-                                    <div className="saved-quote-total">{formatCurrency(quote.total)} ₺</div>
+                                    <div className="saved-quote-total">{formatLira(quote.total)}</div>
                                 </div>
                                 <div className="saved-quote-actions">
                                     <Button size="sm" onClick={() => open(quote)}><span>👁️</span> Aç / Gör</Button>
@@ -110,7 +110,7 @@ export default function SavedQuotesPage() {
 
             {deleting && (
                 <ConfirmModal title="Teklif silinsin mi?" confirmLabel="Teklifi Sil" onConfirm={() => remove(deleting)} onClose={() => setDeleting(null)}>
-                    {new Date(deleting.createdAt).toLocaleString('tr-TR')} tarihli, <strong>{formatCurrency(deleting.total)} ₺</strong> tutarındaki teklif
+                    {new Date(deleting.createdAt).toLocaleString('tr-TR')} tarihli, <strong>{formatLira(deleting.total)}</strong> tutarındaki teklif
                     ve PDF dosyası kalıcı olarak silinecek.
                 </ConfirmModal>
             )}
