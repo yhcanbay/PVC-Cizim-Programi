@@ -1,4 +1,6 @@
 .env
+.env.local
+.local-dev/
 *.log
 
 PvcApp/target/

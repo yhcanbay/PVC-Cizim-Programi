@@ -40,6 +40,14 @@ Migration'lar eski şemayı SQL ile sürümlendirir; Hibernate yalnız doğrular
 
 `dev` profili yalnız localhost HTTP ve Secure olmayan geliştirme refresh çerezine izin verir. DB parolası ve JWT anahtarı için üretimle aynı kalite kontrolleri geçerlidir. `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `SAVED_QUOTES_DIR` ve `PUBLIC_APP_ORIGIN=http://127.0.0.1:5173` ortam değişkenlerini ayarlayın. Ardından backend'i `--spring.profiles.active=dev`, React'i `npm run dev -- --host 127.0.0.1` ile çalıştırın. Üretim veritabanını test veritabanı olarak kullanmayın.
 
+VS Code'da **Run and Debug → PvcApp - Local Development → F5** kullanın. Bu yapılandırma `.env.local` dosyasını Java sürecine yükler ve `dev` profilini etkinleştirir. Spring Boot, proje kökündeki `.env` dosyasını doğrudan Java ile çalıştırıldığında kendiliğinden yüklemez; Docker Compose'un `.env` dosyası bu başlatma için kullanılmaz. `Could not resolve placeholder 'JWT_SECRET'` hatası Java sürecine bu değişkenin verilmediğini gösterir.
+
+Bu çalışma alanında `pvc_local_dev` adlı ayrı PostgreSQL veritabanı/rolü ve `.env.local` hazırlanmıştır. Mevcut veriler bu geliştirme veritabanına kopyalanmış, geçiş yalnız kopyaya uygulanmıştır. Kaynak veritabanı bağlantısı kullanılmaz. PDF kopyaları `.local-dev/saved-quotes`, geçiş öncesi veritabanı/PDF yedeği ve özetleri `.local-dev/backups` altındadır. `.env.local` ve `.local-dev/` Git'e eklenmez. Mevcut hesapların kopyadaki ilk girişinde parola değiştirilmelidir; kaynak hesabın parolası bundan etkilenmez.
+
+29 Ekim 2026 yerel başlatma kontrolü: JDK 21 ile `dev` profilinde uygulama açıldı; V1–V4 geçişleri kopyada tamamlandı. Sonrasında `LEGACY_BASELINE_APPROVED=false` ile yeniden başlatma da başarılı oldu. `/auth/csrf` 200, kimliksiz `/auth/me` 401 döndü. Kopyada 9 müşteri, 14 iş, 21 ölçü, 1 finans kaydı ve 1 PDF korundu; PDF özetleri kaynakla eşleşti. Kaynakta Flyway geçmişi oluşmadığı ayrıca doğrulandı.
+
+Başka bir makinede `.env.local.example` dosyasını `.env.local` olarak kopyalayın; ayrı yerel veritabanını/rolünü hazırlayıp gerçek bağlantı bilgilerini ve yeni JWT anahtarını girin. `DB_PASSWORD` veritabanındaki rolün gerçek, en az 12 karakterlik parolası olmalıdır. Yalnız dosyada değiştirmek PostgreSQL parolasını değiştirmez. Eksik/zayıf değerler için güvenlik doğrulamasını kapatmayın. Boş veritabanıyla ilk kurulumda güçlü `INITIAL_ADMIN_PASSWORD` da gerekir; mevcut veritabanı için geçiş adımlarını izleyin. Komut satırıyla başlatmada `.env.local` değişkenlerini Java/Maven sürecine ayrıca aktarın.
+
 ## Hesap yönetimi
 
 Parolalar/tokenlar komut satırına veya dosyaya yazılmadan yönetim için:

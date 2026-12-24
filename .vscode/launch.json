@@ -1,0 +1,18 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "PvcApp - Local Development",
+            "request": "launch",
+            "mainClass": "com.yhcanbay.PvcApp.starter.PvcAppApplication",
+            "projectName": "PvcApp",
+            "cwd": "${workspaceFolder}",
+            "envFile": "${workspaceFolder}/.env.local",
+            "env": {
+                "SPRING_PROFILES_ACTIVE": "dev"
+            },
+            "console": "integratedTerminal"
+        }
+    ]
+}
