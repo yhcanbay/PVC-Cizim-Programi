@@ -75,6 +75,7 @@ test('işin durumu değişince ekrandaki teklif ve kaydedilmemiş adet kalır', 
     expect(calls).toContain('PUT /job/update/5');
 
     await page.getByRole('button', { name: 'Sil', exact: true }).click();
+    await page.getByRole('button', { name: 'Ölçüyü Sil' }).click();
     await expect(page.getByText('Bu işe ait henüz bir ölçü veya çizim bulunmuyor.')).toBeVisible();
     await expect(page.getByText('Bu teklif güncel değil.')).toBeVisible();
     expect(calls.filter(call => call === 'GET /job/getById/5')).toHaveLength(1);
@@ -108,7 +109,7 @@ test('fiyat silinip yeniden yazılabilir, boş fiyat kaydedilmez', async ({ page
 });
 
 test('kaydedilmiş teklif açılır ve silinir', async ({ page, context }) => {
-    await mockApi(page);
+    const { calls } = await mockApi(page);
     await answer(page, '/saved-quote/getByJobId/5', [{
         savedQuoteId: 3, jobId: 5, fileName: 'teklif.pdf', createdAt: '2026-12-01T10:30:00', subtotal: 1000, kdvAmount: 200, total: 1200,
         includeDrawings: true, drawingScale: 1, drawingsOnSeparatePage: false,
@@ -133,7 +134,15 @@ test('kaydedilmiş teklif açılır ve silinir', async ({ page, context }) => {
     await expect(page.getByRole('alert')).toContainText('İndirme başarısız oldu.');
 
     await page.getByRole('button', { name: /Sil/ }).click();
+    const question = page.getByRole('dialog', { name: 'Teklif silinsin mi?' });
+    await expect(question).toContainText('1.200,00 ₺');
+    await question.getByRole('button', { name: 'Vazgeç' }).click();
+    await expect(question).toHaveCount(0);
+    await expect(page.getByText('1.200,00 ₺')).toBeVisible();
+    await page.getByRole('button', { name: /Sil/ }).click();
+    await question.getByRole('button', { name: 'Teklifi Sil' }).click();
     await expect(page.getByText('Bu işe ait kaydedilmiş bir teklif bulunmuyor.')).toBeVisible();
+    expect(calls).toContain('DELETE /saved-quote/delete/3');
 });
 
 test('gelir gider kaydı kullanıcının bulunduğu günle ve doğru türle kaydedilir', async ({ browser }) => {
@@ -161,8 +170,105 @@ test('gelir gider kaydı kullanıcının bulunduğu günle ve doğru türle kayd
     await page.getByLabel('Tutar').fill('250.75');
     await page.getByRole('button', { name: 'Kaydet', exact: true }).click();
     await expect.poll(loads).toBe(2);
-    expect(saved).toEqual({ entryType: 'EXPENSE', category: 'Şirket içi harcamalar', amount: 250.75, entryDate: '2026-12-24' });
+    expect(saved).toEqual({ entryType: 'EXPENSE', category: 'Şirket içi harcamalar', amount: 250.75, entryDate: '2026-12-24', description: '' });
     await context.close();
+});
+
+test('gelir gider kaydı düzenlenir ve silinir', async ({ page }) => {
+    await mockApi(page);
+    await page.clock.setFixedTime(new Date('2026-12-24T12:00:00'));
+    let entry: Record<string, unknown> | null = {
+        financeEntryId: 7, entryType: 'EXPENSE', category: 'Eski kategori', amount: 4300, entryDate: '2026-12-12', description: 'Profil', jobId: 5,
+    };
+    await page.route('**/api/finance-entry/getAll', route => route.fulfill({ json: entry ? [entry] : [] }));
+    await page.route('**/api/finance-entry/update/7', route => {
+        const changes = route.request().postDataJSON();
+        entry = { ...entry, ...changes };
+        return route.fulfill({ json: entry });
+    });
+    await page.route('**/api/finance-entry/delete/7', route => { entry = null; return route.fulfill({ json: {} }); });
+
+    await page.goto('/finance');
+    const table = page.locator('.finance-table');
+    await expect(table).toContainText('12.12.2026');
+    await table.getByRole('button', { name: 'Düzenle' }).click();
+    const form = page.getByRole('dialog', { name: 'Kaydı Düzenle' });
+    await expect(form.getByLabel('Kategori')).toHaveValue('Eski kategori');
+    await expect(form.getByLabel('Tarih')).toHaveValue('2026-12-12');
+    await form.getByLabel('Tutar').fill('4500.5');
+    await form.getByLabel('Açıklama').fill('');
+    await form.getByRole('button', { name: 'Kaydet' }).click();
+    await expect(form).toHaveCount(0);
+    await expect(table).toContainText('4.500,50');
+    expect(entry).toEqual({
+        financeEntryId: 7, entryType: 'EXPENSE', category: 'Eski kategori', amount: 4500.5, entryDate: '2026-12-12', description: '', jobId: 5,
+    });
+
+    await table.getByRole('button', { name: 'Sil' }).click();
+    await page.getByRole('button', { name: 'Kaydı Sil' }).click();
+    await expect(page.getByText('Bu dönem için kayıt yok.')).toBeVisible();
+});
+
+test('müşteri düzenlenir ve işleriyle birlikte silinir', async ({ page }) => {
+    const { calls } = await mockApi(page);
+    let shown = customer(1, 'Ayşe');
+    await page.route('**/api/customer/getById/1', route => route.fulfill({ json: shown }));
+    await answer(page, '/job/getByCustomerId/1', [job]);
+    let fail = true;
+    await page.route('**/api/customer/update/1', route => {
+        shown = { ...shown, ...route.request().postDataJSON() };
+        return route.fulfill({ json: shown });
+    });
+    await page.route('**/api/customer/delete/1', route => route.fulfill({ status: fail ? 500 : 200, json: {} }));
+
+    await page.goto('/customer/1');
+    await page.getByRole('button', { name: 'Düzenle' }).click();
+    await expect(page.getByLabel('Telefon')).toHaveValue('0532 000 00 00');
+    await page.getByLabel('Ad', { exact: true }).fill('');
+    await page.getByRole('button', { name: 'Kaydet' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByLabel('Ad', { exact: true }).fill('Fatma');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Fatma Örnek' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Müşteriyi Sil' }).click();
+    const question = page.getByRole('dialog', { name: 'Müşteri silinsin mi?' });
+    await expect(question).toContainText('Fatma Örnek ve müşterinin 1 işi');
+    await question.getByRole('button', { name: 'Müşteriyi Sil' }).click();
+    await expect(page.getByRole('alert')).toContainText('Müşteri silinirken hata oluştu.');
+    await expect(page).toHaveURL(/\/customer\/1$/);
+    fail = false;
+    await question.getByRole('button', { name: 'Müşteriyi Sil' }).click();
+    await expect(page).toHaveURL(/:\d+\/$/);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect.poll(() => calls).toContain('GET /customer/getAll');
+});
+
+test('iş düzenlenir ve silinir', async ({ page }) => {
+    await mockApi(page);
+    let shown = job;
+    const sent: unknown[] = [];
+    await page.route('**/api/job/getById/5', route => route.fulfill({ json: shown }));
+    await page.route('**/api/job/update/5', route => {
+        sent.push(route.request().postDataJSON());
+        shown = { ...shown, ...route.request().postDataJSON() };
+        return route.fulfill({ json: shown });
+    });
+    let deleted = false;
+    await page.route('**/api/job/delete/5', route => { deleted = true; return route.fulfill({ json: {} }); });
+
+    await page.goto('/job/5');
+    await page.getByRole('button', { name: 'Düzenle', exact: true }).click();
+    await page.getByLabel('İş Adı').fill('Salon');
+    await page.getByLabel('Adres').fill('');
+    await page.getByRole('button', { name: 'Kaydet' }).click();
+    await expect(page.locator('.job-name')).toHaveText('Salon');
+    expect(sent).toEqual([{ jobName: 'Salon', jobAddress: '', stateName: 'TEKLIF_VERILDI', customerId: 1 }]);
+
+    await page.getByRole('button', { name: 'İşi Sil' }).click();
+    await page.getByRole('dialog', { name: 'İş silinsin mi?' }).getByRole('button', { name: 'İşi Sil' }).click();
+    await expect(page).toHaveURL(/\/customer\/1$/);
+    expect(deleted).toBe(true);
 });
 
 test('sayfa dosyası yüklenemezse yeniden yükleme önerilir', async ({ page }) => {

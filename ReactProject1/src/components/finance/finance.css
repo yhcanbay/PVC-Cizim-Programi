@@ -218,6 +218,12 @@
   color: #b91c1c;
 }
 
+.finance-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .finance-empty {
   padding: 32px;
   text-align: center;
@@ -297,9 +303,5 @@
   .finance-card-list {
     display: grid;
     gap: 12px;
-  }
-
-  .finance-entry-card .btn {
-    flex: 1;
   }
 }

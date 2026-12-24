@@ -84,6 +84,7 @@ export async function mockApi(page: Page, { measuresFail = false, pricingFails =
             const { items, kdvRate, total } = request.postDataJSON() as { items: Parameters<typeof price>[0]; kdvRate: number; total: number | null };
             return json(price(items, kdvRate, total));
         }
+        if (path.startsWith('/finance-entry/report')) return json({ year: 2026, totalIncome: 0, totalExpense: 0, netTotal: 0, monthlySummaries: [] });
         return json(request.method() === 'GET' ? [] : {});
     });
 

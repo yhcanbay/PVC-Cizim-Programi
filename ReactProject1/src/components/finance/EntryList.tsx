@@ -1,10 +1,12 @@
 import type { DtoFinanceEntry } from '../../types';
+import { formatDate } from '../../utils/dates';
 import { formatLira } from '../../utils/money';
 import { Button } from '../ui/Button';
 import './finance.css';
 
 interface EntryListProps {
     entries: DtoFinanceEntry[];
+    onEdit: (entry: DtoFinanceEntry) => void;
     onDelete: (entry: DtoFinanceEntry) => void;
 }
 
@@ -13,8 +15,13 @@ function TypePill({ entry: { entryType } }: { entry: DtoFinanceEntry }) {
 }
 
 /** A table on wide screens and cards on phones. */
-export function EntryList({ entries, onDelete }: EntryListProps) {
-    const deleteButton = (entry: DtoFinanceEntry) => <Button variant="danger" onClick={() => onDelete(entry)}>Sil</Button>;
+export function EntryList({ entries, onEdit, onDelete }: EntryListProps) {
+    const actions = (entry: DtoFinanceEntry) => (
+        <div className="finance-actions">
+            <Button variant="outline" size="sm" onClick={() => onEdit(entry)}>Düzenle</Button>
+            <Button variant="danger" size="sm" onClick={() => onDelete(entry)}>Sil</Button>
+        </div>
+    );
 
     return (
         <>
@@ -33,12 +40,12 @@ export function EntryList({ entries, onDelete }: EntryListProps) {
                     <tbody>
                         {entries.map(entry => (
                             <tr key={entry.financeEntryId}>
-                                <td>{entry.entryDate}</td>
+                                <td>{formatDate(entry.entryDate)}</td>
                                 <td><TypePill entry={entry} /></td>
                                 <td>{entry.category}</td>
                                 <td>{entry.description || '-'}</td>
                                 <td className="amount-cell">{formatLira(entry.amount)}</td>
-                                <td>{deleteButton(entry)}</td>
+                                <td>{actions(entry)}</td>
                             </tr>
                         ))}
                     </tbody>
@@ -55,8 +62,8 @@ export function EntryList({ entries, onDelete }: EntryListProps) {
                         <h3>{entry.category}</h3>
                         <p>{entry.description || 'Açıklama yok'}</p>
                         <footer>
-                            <span>{entry.entryDate}</span>
-                            {deleteButton(entry)}
+                            <span>{formatDate(entry.entryDate)}</span>
+                            {actions(entry)}
                         </footer>
                     </article>
                 ))}

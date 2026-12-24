@@ -391,6 +391,21 @@ class SecurityIntegrationTests {
     assertEquals(0, b.get("/finance-entry/getAll").json.size());
     assertEquals(404, b.write("PUT", "/finance-entry/update/" + fid, Map.of("amount", 99)).status);
     assertEquals(400, a.get("/finance-entry/report/month/2026/13").status);
+    // Deleting a job or customer takes its drawings and quotes along, but not the money that was
+    // entered for it.
+    assertEquals(200, a.write("DELETE", "/job/delete/" + jid, null).status);
+    assertEquals(404, a.get("/job/getById/" + jid).status);
+    assertEquals(404, a.get("/saved-quote/download/" + quoteId).status);
+    assertEquals(fid, a.get("/finance-entry/getAll").json.path(0).path("financeEntryId").asLong());
+    assertTrue(a.get("/finance-entry/getAll").json.path(0).path("jobId").isNull());
+    job = a.write("POST", "/job/save", Map.of("jobName", "Second Job", "customerId", cid));
+    jid = job.json.path("jobId").asLong();
+    assertEquals(200, a.upload(jid, pdf, "application/pdf").status);
+    assertEquals(200, a.write("PUT", "/finance-entry/update/" + fid, Map.of("jobId", jid)).status);
+    assertEquals(200, a.write("DELETE", "/customer/delete/" + cid, null).status);
+    assertEquals(404, a.get("/customer/getById/" + cid).status);
+    assertEquals(404, a.get("/job/getById/" + jid).status);
+    assertTrue(a.get("/finance-entry/getAll").json.path(0).path("jobId").isNull());
     var old = a.copy();
     var withoutRefreshCookie = a.copy();
     withoutRefreshCookie.cookies.remove("pvc_refresh");

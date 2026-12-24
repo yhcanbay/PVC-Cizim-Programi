@@ -2,7 +2,7 @@ package com.yhcanbay.PvcApp.service.impl;
 
 import com.yhcanbay.PvcApp.adapter.CustomerAdapter;
 import com.yhcanbay.PvcApp.dto.DtoCustomer;
-import com.yhcanbay.PvcApp.repository.CustomerRepository;
+import com.yhcanbay.PvcApp.repository.*;
 import com.yhcanbay.PvcApp.security.*;
 import com.yhcanbay.PvcApp.service.ICustomerService;
 import java.util.*;
@@ -18,6 +18,7 @@ public class CustomerServiceImpl implements ICustomerService {
   private final CurrentUser current;
   private final Ownership ownership;
   private final SavedQuoteServiceImpl quotes;
+  private final FinanceEntryRepository financeEntries;
   private final CustomerAdapter adapter = CustomerAdapter.getInstance();
 
   public DtoCustomer saveCustomer(DtoCustomer dto) {
@@ -30,6 +31,7 @@ public class CustomerServiceImpl implements ICustomerService {
   public void deleteCustomer(Long id) {
     var c = ownership.customer(id);
     quotes.deleteForCustomer(id);
+    financeEntries.detachFromCustomer(id);
     customerRepository.delete(c);
   }
 

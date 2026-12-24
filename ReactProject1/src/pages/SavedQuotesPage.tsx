@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import '../components/job/job.css';
 import { Button } from '../components/ui/Button';
+import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useToast } from '../components/ui/Toast';
 import { JobService, SavedQuoteService } from '../services/api';
@@ -18,6 +19,7 @@ export default function SavedQuotesPage() {
     const [job, setJob] = useState<DtoJob | null>(null);
     const [quotes, setQuotes] = useState<DtoSavedQuote[]>([]);
     const [loading, setLoading] = useState(true);
+    const [deleting, setDeleting] = useState<DtoSavedQuote | null>(null);
 
     useEffect(() => {
         const load = async () => {
@@ -59,10 +61,10 @@ export default function SavedQuotesPage() {
     };
 
     const remove = async ({ savedQuoteId }: DtoSavedQuote) => {
-        if (!window.confirm('Bu kaydedilmiş teklifi silmek istediğinize emin misiniz?')) return;
         try {
             await SavedQuoteService.delete(savedQuoteId);
             setQuotes(current => current.filter(quote => quote.savedQuoteId !== savedQuoteId));
+            setDeleting(null);
         } catch {
             console.error('Error deleting saved quote');
             toast.error('Silme başarısız oldu.');
@@ -98,13 +100,20 @@ export default function SavedQuotesPage() {
                                 <div className="saved-quote-actions">
                                     <Button size="sm" onClick={() => open(quote)}><span>👁️</span> Aç / Gör</Button>
                                     <Button size="sm" variant="outline" onClick={() => save(quote)}><span>📥</span> İndir</Button>
-                                    <Button size="sm" variant="danger" onClick={() => remove(quote)}><span>🗑️</span> Sil</Button>
+                                    <Button size="sm" variant="danger" onClick={() => setDeleting(quote)}><span>🗑️</span> Sil</Button>
                                 </div>
                             </div>
                         ))}
                     </div>
                 )}
             </div>
+
+            {deleting && (
+                <ConfirmModal title="Teklif silinsin mi?" confirmLabel="Teklifi Sil" onConfirm={() => remove(deleting)} onClose={() => setDeleting(null)}>
+                    {new Date(deleting.createdAt).toLocaleString('tr-TR')} tarihli, <strong>{formatCurrency(deleting.total)} ₺</strong> tutarındaki teklif
+                    ve PDF dosyası kalıcı olarak silinecek.
+                </ConfirmModal>
+            )}
         </div>
     );
 }

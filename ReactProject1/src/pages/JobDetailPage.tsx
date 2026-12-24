@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import '../components/job/job.css';
+import { JobModal } from '../components/job/JobModal';
 import { MeasureCard } from '../components/job/MeasureCard';
 import { QuoteOptionsModal, type QuoteOptions } from '../components/job/QuoteOptionsModal';
 import { StatusBadge } from '../components/job/StatusBadge';
 import { QuoteDocument } from '../components/quote/QuoteDocument';
 import { Button } from '../components/ui/Button';
+import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useToast } from '../components/ui/Toast';
 import { useQuote } from '../hooks/useQuote';
@@ -23,7 +25,8 @@ export default function JobDetailPage() {
     /** Quantities changed on screen, by measure. */
     const [quantities, setQuantities] = useState<Record<number, number>>({});
 
-    const [choosingOptions, setChoosingOptions] = useState(false);
+    const [openModal, setOpenModal] = useState<'QUOTE' | 'EDIT' | 'DELETE' | null>(null);
+    const [deletingMeasure, setDeletingMeasure] = useState<{ measure: DtoPvcMeasure; number: number } | null>(null);
     const [options, setOptions] = useState<QuoteOptions>({
         plaster: false, plasterArea: 0, marble: false, marbleArea: 0, drawings: false,
     });
@@ -52,6 +55,8 @@ export default function JobDetailPage() {
     if (loading) return <div className="page-message">Yükleniyor...</div>;
     if (!job) return <div className="page-message">İş bulunamadı.</div>;
 
+    const closeModal = () => setOpenModal(null);
+
     const onScreen = measures.map(measure => ({ ...measure, quantity: quantities[measure.measureId] ?? measure.quantity }));
     const unsaved = onScreen.filter((measure, index) => measure.quantity !== measures[index].quantity);
 
@@ -77,10 +82,30 @@ export default function JobDetailPage() {
         }
     };
 
+    const reloadJob = async () => {
+        closeModal();
+        try {
+            setJob((await JobService.getById(jobId)).data);
+        } catch {
+            console.error('Error loading job');
+        }
+    };
+
+    const deleteJob = async () => {
+        try {
+            await JobService.delete(jobId);
+            toast.success('İş silindi.');
+            navigate(`/customer/${job.customerId}`, { replace: true });
+        } catch {
+            console.error('Error deleting job');
+            toast.error('İş silinirken hata oluştu.');
+        }
+    };
+
     const deleteMeasure = async (measureId: number) => {
-        if (!window.confirm('Bu ölçüyü silmek istediğinize emin misiniz?')) return;
         try {
             await MeasureService.delete(measureId);
+            setDeletingMeasure(null);
             setMeasures(current => current.filter(measure => measure.measureId !== measureId));
             setQuoteOutdated(true);
         } catch {
@@ -111,7 +136,7 @@ export default function JobDetailPage() {
             });
             setQuotedMeasures(options.drawings ? onScreen : null);
             setQuoteOutdated(false);
-            setChoosingOptions(false);
+            closeModal();
         } catch {
             console.error('Error preparing quote');
             toast.error('Fiyat teklifi oluşturulurken hata oluştu!');
@@ -147,6 +172,10 @@ export default function JobDetailPage() {
                             />
                         </div>
                     </div>
+                    <div className="detail-actions">
+                        <Button size="sm" variant="outline" onClick={() => setOpenModal('EDIT')}>Düzenle</Button>
+                        <Button size="sm" variant="danger" onClick={() => setOpenModal('DELETE')}>İşi Sil</Button>
+                    </div>
                     <Button className="job-quotes-button" onClick={() => navigate(`/job/${jobId}/saved-quotes`)}>
                         <span>📂</span> Kaydedilmiş Teklifleri Gör
                     </Button>
@@ -156,7 +185,7 @@ export default function JobDetailPage() {
                     <div className="section-header">
                         <h2>Ölçüler & Çizimler</h2>
                         <div className="job-actions">
-                            <Button variant="success" onClick={() => setChoosingOptions(true)}><span>💰</span> Fiyat Hazırla</Button>
+                            <Button variant="success" onClick={() => setOpenModal('QUOTE')}><span>💰</span> Fiyat Hazırla</Button>
                             {unsaved.length > 0 && (
                                 <Button variant="warning" onClick={handleSaveQuantities}>
                                     <span>💾</span> Adet Değişikliklerini Kaydet
@@ -185,7 +214,7 @@ export default function JobDetailPage() {
                                     number={index + 1}
                                     quantity={measure.quantity}
                                     onQuantityChange={(quantity) => changeQuantity(measure.measureId, quantity)}
-                                    onDelete={() => deleteMeasure(measure.measureId)}
+                                    onDelete={() => setDeletingMeasure({ measure, number: index + 1 })}
                                 />
                             ))}
                         </div>
@@ -193,13 +222,29 @@ export default function JobDetailPage() {
                 </div>
             </div>
 
-            {choosingOptions && (
+            {openModal === 'EDIT' && <JobModal job={job} onClose={closeModal} onSaved={reloadJob} />}
+            {openModal === 'DELETE' && (
+                <ConfirmModal title="İş silinsin mi?" confirmLabel="İşi Sil" onConfirm={deleteJob} onClose={closeModal}>
+                    <strong>{job.jobName}</strong>, ölçü, çizim ve kaydedilmiş teklifleriyle birlikte kalıcı olarak silinecek.
+                </ConfirmModal>
+            )}
+            {deletingMeasure && (
+                <ConfirmModal
+                    title="Ölçü silinsin mi?"
+                    confirmLabel="Ölçüyü Sil"
+                    onConfirm={() => deleteMeasure(deletingMeasure.measure.measureId)}
+                    onClose={() => setDeletingMeasure(null)}
+                >
+                    <strong>Ölçü #{deletingMeasure.number}</strong> ({deletingMeasure.measure.en} x {deletingMeasure.measure.boy} mm) ve çizimi kalıcı olarak silinecek.
+                </ConfirmModal>
+            )}
+            {openModal === 'QUOTE' && (
                 <QuoteOptionsModal
                     options={options}
                     onChange={setOptions}
                     busy={preparing}
                     onSubmit={prepareQuote}
-                    onClose={() => setChoosingOptions(false)}
+                    onClose={closeModal}
                 />
             )}
 

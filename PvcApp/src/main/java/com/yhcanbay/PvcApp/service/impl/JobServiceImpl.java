@@ -19,6 +19,7 @@ public class JobServiceImpl implements IJobService {
   private final CurrentUser current;
   private final Ownership ownership;
   private final SavedQuoteServiceImpl quotes;
+  private final FinanceEntryRepository financeEntries;
   private final JobAdapter adapter = JobAdapter.getInstance();
 
   public DtoJob saveJob(DtoJob d) {
@@ -35,6 +36,7 @@ public class JobServiceImpl implements IJobService {
   public void deleteJob(Long id) {
     var e = ownership.job(id);
     quotes.deleteForJob(id);
+    financeEntries.detachFromJob(id);
     jobRepository.delete(e);
   }
 

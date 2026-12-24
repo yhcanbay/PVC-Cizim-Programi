@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { FinanceEntryService } from '../../services/api';
-import type { FinanceEntryType } from '../../types';
+import type { DtoFinanceEntry, FinanceEntryType } from '../../types';
+import { today } from '../../utils/dates';
 import { Button } from '../ui/Button';
 import { useToast } from '../ui/Toast';
 import './finance.css';
@@ -10,19 +11,20 @@ const CATEGORIES: Record<FinanceEntryType, string[]> = {
     EXPENSE: ['Şirket içi harcamalar', 'Malzeme Alış', 'Maaş/usta ödemesi', 'Nakliye', 'Kira', 'Diğer gider'],
 };
 
-/** Today where the user is, as the yyyy-mm-dd text that date inputs use. */
-function today() {
-    const now = new Date();
-    return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(part => String(part).padStart(2, '0')).join('-');
+interface EntryFormProps {
+    /** The entry being changed; left out for a new one. */
+    entry?: DtoFinanceEntry;
+    onSaved: () => void;
+    onCancel?: () => void;
 }
 
-export function EntryForm({ onSaved }: { onSaved: () => void }) {
+export function EntryForm({ entry, onSaved, onCancel }: EntryFormProps) {
     const toast = useToast();
-    const [entryType, setEntryType] = useState<FinanceEntryType>('INCOME');
-    const [category, setCategory] = useState(CATEGORIES.INCOME[0]);
-    const [amount, setAmount] = useState('');
-    const [entryDate, setEntryDate] = useState(today);
-    const [description, setDescription] = useState('');
+    const [entryType, setEntryType] = useState<FinanceEntryType>(entry?.entryType ?? 'INCOME');
+    const [category, setCategory] = useState(entry?.category ?? CATEGORIES.INCOME[0]);
+    const [amount, setAmount] = useState(entry ? String(entry.amount) : '');
+    const [entryDate, setEntryDate] = useState(entry?.entryDate ?? today);
+    const [description, setDescription] = useState(entry?.description ?? '');
     const [saving, setSaving] = useState(false);
 
     const chooseType = (type: FinanceEntryType) => {
@@ -32,25 +34,30 @@ export function EntryForm({ onSaved }: { onSaved: () => void }) {
 
     const save = async () => {
         if (!entryDate || !(Number(amount) > 0)) {
-            toast.error('Lütfen tür, kategori, tarih ve geçerli tutar girin.');
+            toast.error('Lütfen tarih ve geçerli tutar girin.');
             return;
         }
         setSaving(true);
         try {
-            await FinanceEntryService.save({
-                entryType, category, amount: Number(amount), entryDate, description: description.trim() || undefined,
-            });
-            setAmount('');
-            setDescription('');
-            setEntryDate(today());
+            const details = { entryType, category, amount: Number(amount), entryDate, description: description.trim() };
+            if (entry) await FinanceEntryService.update(entry.financeEntryId!, details);
+            else {
+                await FinanceEntryService.save(details);
+                setAmount('');
+                setDescription('');
+                setEntryDate(today());
+            }
             onSaved();
         } catch {
             console.error('Error saving finance entry');
-            toast.error('Kayıt eklenirken hata oluştu.');
+            toast.error('Kayıt kaydedilirken hata oluştu.');
         } finally {
             setSaving(false);
         }
     };
+
+    // Entries can have a category that is not offered any more.
+    const categories = CATEGORIES[entryType].includes(category) ? CATEGORIES[entryType] : [category, ...CATEGORIES[entryType]];
 
     const typeButton = (type: FinanceEntryType, label: string) => (
         <button type="button" aria-pressed={entryType === type} onClick={() => chooseType(type)}>{label}</button>
@@ -63,9 +70,9 @@ export function EntryForm({ onSaved }: { onSaved: () => void }) {
                 {typeButton('EXPENSE', 'Gider')}
             </div>
             <label>
-                Tür
+                Kategori
                 <select value={category} onChange={(e) => setCategory(e.target.value)}>
-                    {CATEGORIES[entryType].map(name => <option key={name}>{name}</option>)}
+                    {categories.map(name => <option key={name}>{name}</option>)}
                 </select>
             </label>
             <label>
@@ -80,7 +87,8 @@ export function EntryForm({ onSaved }: { onSaved: () => void }) {
                 Açıklama
                 <textarea placeholder="Kısa not" value={description} onChange={(e) => setDescription(e.target.value)} />
             </label>
-            <Button className="full-row" onClick={save} disabled={saving}>{saving ? 'Kaydediliyor...' : 'Kaydet'}</Button>
+            <Button className={onCancel ? undefined : 'full-row'} onClick={save} disabled={saving}>{saving ? 'Kaydediliyor...' : 'Kaydet'}</Button>
+            {onCancel && <Button variant="neutral" onClick={onCancel}>İptal</Button>}
         </div>
     );
 }

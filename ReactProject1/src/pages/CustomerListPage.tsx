@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import '../components/customer/customer.css';
 import { CompanyInfoModal } from '../components/customer/CompanyInfoModal';
-import { NewCustomerModal } from '../components/customer/NewCustomerModal';
+import { CustomerModal } from '../components/customer/CustomerModal';
 import { SettingsMenu } from '../components/customer/SettingsMenu';
 import { JobFilter, matchesFilter, type JobFilterValue } from '../components/job/JobFilter';
 import { StatusBadge } from '../components/job/StatusBadge';
@@ -121,7 +121,7 @@ export default function CustomerListPage() {
             )}
 
             {openModal === 'CUSTOMER' && (
-                <NewCustomerModal onClose={closeModal} onCreated={() => { closeModal(); setVersion(version + 1); }} />
+                <CustomerModal onClose={closeModal} onSaved={() => { closeModal(); setVersion(version + 1); }} />
             )}
             {openModal === 'COMPANY' && (
                 <CompanyInfoModal companyInfo={companyInfo} onClose={closeModal} onSaved={() => { closeModal(); void loadCompanyInfo(); }} />

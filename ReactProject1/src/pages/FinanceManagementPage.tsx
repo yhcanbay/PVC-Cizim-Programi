@@ -6,10 +6,13 @@ import '../components/finance/finance.css';
 import { MonthlyBars } from '../components/finance/MonthlyBars';
 import { MONTHS } from '../components/finance/months';
 import { Button } from '../components/ui/Button';
+import { ConfirmModal } from '../components/ui/ConfirmModal';
+import { Modal } from '../components/ui/Modal';
 import { PageHeader } from '../components/ui/PageHeader';
 import { useToast } from '../components/ui/Toast';
 import { FinanceEntryService } from '../services/api';
 import type { DtoFinanceEntry, DtoFinanceSummary } from '../types';
+import { formatDate } from '../utils/dates';
 import { formatLira } from '../utils/money';
 
 export default function FinanceManagementPage() {
@@ -22,6 +25,8 @@ export default function FinanceManagementPage() {
     const [yearSummary, setYearSummary] = useState<DtoFinanceSummary | null>(null);
     const [monthSummary, setMonthSummary] = useState<DtoFinanceSummary | null>(null);
     const [failed, setFailed] = useState(false);
+    const [editing, setEditing] = useState<DtoFinanceEntry | null>(null);
+    const [deleting, setDeleting] = useState<DtoFinanceEntry | null>(null);
     // Changes when everything has to be loaded again.
     const [version, setVersion] = useState(0);
     const reload = () => setVersion(current => current + 1);
@@ -60,9 +65,9 @@ export default function FinanceManagementPage() {
     }, [year, month, version]);
 
     const deleteEntry = async ({ financeEntryId }: DtoFinanceEntry) => {
-        if (!financeEntryId || !window.confirm('Bu gelir gider kaydı silinsin mi?')) return;
         try {
-            await FinanceEntryService.delete(financeEntryId);
+            await FinanceEntryService.delete(financeEntryId!);
+            setDeleting(null);
             reload();
         } catch {
             console.error('Error deleting finance entry');
@@ -126,9 +131,21 @@ export default function FinanceManagementPage() {
                 ) : periodEntries.length === 0 ? (
                     <div className="finance-empty">Bu dönem için kayıt yok.</div>
                 ) : (
-                    <EntryList entries={periodEntries} onDelete={deleteEntry} />
+                    <EntryList entries={periodEntries} onEdit={setEditing} onDelete={setDeleting} />
                 )}
             </section>
+
+            {editing && (
+                <Modal title="Kaydı Düzenle" onClose={() => setEditing(null)}>
+                    <EntryForm entry={editing} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); reload(); }} />
+                </Modal>
+            )}
+            {deleting && (
+                <ConfirmModal title="Kayıt silinsin mi?" confirmLabel="Kaydı Sil" onConfirm={() => deleteEntry(deleting)} onClose={() => setDeleting(null)}>
+                    {formatDate(deleting.entryDate)} tarihli <strong>{formatLira(deleting.amount)}</strong> tutarındaki
+                    {' '}{deleting.entryType === 'INCOME' ? 'gelir' : 'gider'} kaydı ({deleting.category}) kalıcı olarak silinecek.
+                </ConfirmModal>
+            )}
         </div>
     );
 }
