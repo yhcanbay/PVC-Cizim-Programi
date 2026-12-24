@@ -9,11 +9,13 @@
 | Checkout | Seçilen dalı alır, image etiketini belirler: commit'in ilk 7 karakteri + build numarası |
 | Docker access | Jenkins'in Docker'a ulaştığını kontrol eder |
 | Unit test | Veritabanı istemeyen testler |
-| Integration test | `*IntegrationTests` sınıfları, geçici PostgreSQL ile (`docker-compose.integration.yml`, port 5483) |
+| Integration test | `*IntegrationTests` sınıfları, geçici PostgreSQL ile (`docker-compose.integration.yml`, port 5483). JaCoCo raporu da burada oluşur |
 | Image build | `pvc-backend` ve `pvc-frontend` image'larını derler |
 | Test environment | `pvc-test` ortamını sıfırdan açar ve API'nin yanıt verdiğini kontrol eder. Build bitince ortam silinir |
 | Deploy | **Aynı** image'larla `pvc-local` ortamını günceller |
 | Verify | Yayındaki arayüzü ve API'yi kontrol eder |
+
+JaCoCo raporu build'in **Artifacts** bölümünde saklanır, satır kapsamı build açıklamasında yazar. Hedef `Jenkinsfile` içindeki `COVERAGE_TARGET` değeridir (%85). Hedefin altında kalmak şimdilik build'i durdurmaz.
 
 `BRANCH=ai-tests` ile başlatılan build yalnız test aşamalarını çalıştırır, image derlemez ve yayın yapmaz.
 
@@ -46,7 +48,7 @@ Dosyada şu alanlar bulunur: `WEB_PORT=5190`, `DB_USERNAME`, `DB_PASSWORD`, `JWT
 **New Item → Pipeline**, ad: `pvc-cicd`. Ardından:
 
 - **Pipeline → Definition:** Pipeline script from SCM
-- **SCM:** Git, **Repository URL:** `https://github.com/yhcanbay/React_Ders.git`
+- **SCM:** Git, **Repository URL:** `https://github.com/yhcanbay/PVC-Cizim-Programi.git`. Eski `React_Ders` adresini yazmayın: Jenkins webhook'u depo adına göre eşleştirir ve push build başlatmaz.
 - **Branch Specifier:** `*/main`
 - **Script Path:** `Jenkinsfile`
 - **Lightweight checkout:** işareti **kaldır**. İşaretli kalırsa Jenkins `main` dalının son derlenen commit'ini kaydetmez ve push build başlatmaz.
@@ -63,7 +65,7 @@ ngrok http 8081 --traffic-policy-file deploy/ngrok-webhook.yml
 
 Ayar dosyası yalnız `/github-webhook/` adresini geçirir. Bu dosya olmadan Jenkins'in giriş sayfası da internete açılır.
 
-GitHub'da **React_Ders → Settings → Webhooks → Add webhook**:
+GitHub'da **PVC-Cizim-Programi → Settings → Webhooks → Add webhook**:
 
 - **Payload URL:** `https://<ngrok adresi>/github-webhook/` (sondaki `/` gerekli)
 - **Content type:** `application/json`
@@ -71,7 +73,7 @@ GitHub'da **React_Ders → Settings → Webhooks → Add webhook**:
 
 ngrok kapalıyken yapılan push build başlatmaz. ngrok açıldıktan sonra GitHub'ın webhook sayfasındaki **Recent Deliveries → Redeliver** ile istek yeniden gönderilebilir.
 
-## Entegrasyon testlerini elle çalıştırma
+## Bütün testleri ve kapsamı elle çalıştırma
 
 JDK 21 gerekir. Kök klasörde, PowerShell ile:
 
@@ -84,7 +86,7 @@ $env:DB_PASSWORD = 'DisposableCiDatabase123!'
 $env:JWT_SECRET = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
 $env:SAVED_QUOTES_DIR = "$PWD\PvcApp\target\test-quotes"
 $env:PUBLIC_APP_ORIGIN = 'http://127.0.0.1:5173'
-cd PvcApp; ./mvnw.cmd test '-Dtest=*IntegrationTests'; cd ..
+cd PvcApp; ./mvnw.cmd clean verify; cd ..
 docker compose -p pvc-integration -f docker-compose.integration.yml down -v
 ```
 

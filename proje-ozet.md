@@ -23,7 +23,7 @@ PVC ve alüminyum doğrama işletmeleri için müşteri ve iş takibi, görsel p
 ## Klasörler
 
 ```
-React_Ders/
+PVC-Cizim-Programi/
   PvcApp/          Spring Boot backend (Java 21, Maven)
   ReactProject1/   React + Vite + TypeScript arayüzü
   Belgeler/        proje belgeleri

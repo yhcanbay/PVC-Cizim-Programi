@@ -48,6 +48,7 @@ public class WebConfig {
                         "/refresh",
                         "/logout",
                         "/auth/csrf",
+                        "/actuator/health",
                         "/register",
                         "/companyUser/**",
                         "/logout/*")

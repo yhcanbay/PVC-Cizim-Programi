@@ -567,4 +567,15 @@ class SecurityIntegrationTests {
     assertEquals(429, limited.status);
     assertTrue(limited.headers.firstValue("retry-after").isPresent());
   }
+
+  @Test
+  @Order(5)
+  void onlyTheHealthStatusIsPublic() throws Exception {
+    var health = new Client().get("/actuator/health");
+    assertEquals(200, health.status);
+    assertEquals("UP", health.json.path("status").asText());
+    assertFalse(health.json.has("components"));
+    assertEquals(401, new Client().get("/actuator").status);
+    assertEquals(401, new Client().get("/actuator/env").status);
+  }
 }

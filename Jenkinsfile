@@ -26,6 +26,8 @@ pipeline {
 
     environment {
         JAVA_HOME = 'C:\\Program Files\\Java\\jdk-21.0.10'
+        // Line coverage in percent. The build only reports it; it does not fail below the target.
+        COVERAGE_TARGET = '85'
     }
 
     stages {
@@ -58,7 +60,7 @@ pipeline {
         stage('Unit test') {
             steps {
                 dir('PvcApp') {
-                    bat 'mvnw.cmd -B -ntp clean test "-Dtest=!*IntegrationTests"'
+                    bat 'mvnw.cmd -B -ntp clean test'
                 }
             }
             post {
@@ -83,13 +85,17 @@ pipeline {
                 bat 'docker compose -p pvc-integration -f docker-compose.integration.yml up -d --wait --wait-timeout 60'
                 withEnv(["JWT_SECRET=${randomKey()}"]) {
                     dir('PvcApp') {
-                        bat 'mvnw.cmd -B -ntp test "-Dtest=*IntegrationTests"'
+                        bat 'mvnw.cmd -B -ntp verify -DskipUnitTests'
                     }
+                }
+                script {
+                    currentBuild.description += ", line coverage ${lineCoverage()}% (target ${env.COVERAGE_TARGET}%)"
                 }
             }
             post {
                 always {
-                    junit 'PvcApp/target/surefire-reports/TEST-*IntegrationTests.xml'
+                    junit 'PvcApp/target/failsafe-reports/TEST-*.xml'
+                    archiveArtifacts artifacts: 'PvcApp/target/site/jacoco/**', allowEmptyArchive: true
                 }
                 cleanup {
                     bat 'docker compose -p pvc-integration -f docker-compose.integration.yml down -v'
@@ -124,7 +130,7 @@ pipeline {
                 ].join('\n')
                 bat 'docker compose -p pvc-test --env-file pvc-test.env -f docker-compose.local.yml down -v'
                 bat 'docker compose -p pvc-test --env-file pvc-test.env -f docker-compose.local.yml up -d --wait --wait-timeout 180'
-                bat 'curl --fail --silent --show-error --output NUL http://localhost:5183/api/auth/csrf'
+                bat 'curl --fail --silent --show-error --output NUL http://localhost:5183/api/actuator/health'
             }
         }
 
@@ -145,7 +151,7 @@ pipeline {
             }
             steps {
                 bat 'curl --fail --silent --show-error --output NUL http://localhost:5190/'
-                bat 'curl --fail --silent --show-error --output NUL http://localhost:5190/api/auth/csrf'
+                bat 'curl --fail --silent --show-error --output NUL http://localhost:5190/api/actuator/health'
             }
         }
     }
@@ -167,4 +173,18 @@ pipeline {
 // 64 hexadecimal characters: a strong password and also a valid Base64 value for JWT_SECRET.
 def randomKey() {
     return (UUID.randomUUID().toString() + UUID.randomUUID().toString()).replace('-', '')
+}
+
+// Unit and integration tests together, from the JaCoCo table with one row per class.
+def lineCoverage() {
+    int missed = 0
+    int covered = 0
+    def rows = readFile('PvcApp/target/site/jacoco/jacoco.csv').trim().split('\n')
+    for (int i = 1; i < rows.length; i++) {
+        def columns = rows[i].split(',')
+        missed += columns[7].toInteger()
+        covered += columns[8].toInteger()
+    }
+    int tenths = (covered * 1000).intdiv(missed + covered)
+    return "${tenths.intdiv(10)}.${tenths % 10}"
 }

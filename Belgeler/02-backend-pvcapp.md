@@ -96,3 +96,18 @@ Oturum, CSRF, hız sınırı, hata kodları ve hesap yönetimi [06 - Güvenlik, 
 | `QuoteIntegrationTests`, `SecurityIntegrationTests` | yalnızca `TEST_DB_URL` verilince çalışır |
 
 `TEST_DB_URL` boş ve ayrı bir test veritabanını göstermelidir. Ayrıntılar 06 numaralı belgededir.
+
+| Komut | Ne çalışır? |
+|---|---|
+| `mvnw test` | Yalnız birim testleri (Surefire) |
+| `mvnw clean verify` | Birim ve entegrasyon testleri (Failsafe), ardından kapsam raporu |
+| `mvnw verify -DskipUnitTests` | Yalnız entegrasyon testleri |
+
+Adı `IntegrationTests` ile biten sınıflar entegrasyon testi sayılır.
+
+### Test kapsamı (JaCoCo)
+
+Rapor `PvcApp/target/site/jacoco/index.html` dosyasına yazılır. İki test grubu sonucunu aynı dosyaya (`target/jacoco.exec`) eklediği için rapor ikisini birlikte gösterir. `TEST_DB_URL` verilmezse yalnız birim testleri sayılır ve kapsam düşük görünür.
+
+- Lombok'un ürettiği kod sayılmaz (`lombok.config`).
+- `db.migration` paketi rapora girmez: eski veritabanını bir kez dönüştürür ve veritabanı olmadan birim testi yazılamaz.

@@ -28,8 +28,14 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<!-- true runs only the integration tests: mvn verify -DskipUnitTests -->
+		<skipUnitTests>false</skipUnitTests>
 	</properties>
 	<dependencies>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-data-jpa</artifactId>
@@ -129,6 +135,57 @@
 						</exclude>
 					</excludes>
 				</configuration>
+			</plugin>
+			<!-- Unit tests: mvn test -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<skip>${skipUnitTests}</skip>
+					<excludes>
+						<exclude>**/*IntegrationTests.java</exclude>
+						<!-- The default exclusion of nested classes, lost when the list is set. -->
+						<exclude>**/*$*</exclude>
+					</excludes>
+				</configuration>
+			</plugin>
+			<!-- Integration tests: mvn verify, with TEST_DB_URL set -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-failsafe-plugin</artifactId>
+				<configuration>
+					<includes>
+						<include>**/*IntegrationTests.java</include>
+					</includes>
+				</configuration>
+			</plugin>
+			<!-- Both test runs append to target/jacoco.exec, so the report covers them together. -->
+			<plugin>
+				<groupId>org.jacoco</groupId>
+				<artifactId>jacoco-maven-plugin</artifactId>
+				<version>0.8.16</version>
+				<executions>
+					<execution>
+						<id>record-coverage</id>
+						<goals>
+							<goal>prepare-agent</goal>
+						</goals>
+					</execution>
+					<execution>
+						<id>coverage-report</id>
+						<!-- Before failsafe:verify, so a failed integration test still gets a report. -->
+						<phase>post-integration-test</phase>
+						<goals>
+							<goal>report</goal>
+						</goals>
+						<configuration>
+							<excludes>
+								<!-- One-time conversion of the old database; unit tests cannot run it. -->
+								<exclude>db/migration/**</exclude>
+							</excludes>
+						</configuration>
+					</execution>
+				</executions>
 			</plugin>
 		</plugins>
 	</build>
