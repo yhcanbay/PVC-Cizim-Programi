@@ -17,11 +17,11 @@ ReactProject1/
     components/ui/            düğme, pencere, form alanı, sayfa başlığı, bildirim
     components/customer/, job/, quote/, drawing/, finance/
                               konu başına bileşenler ve CSS dosyaları
-    hooks/                    teklif, çizim geçmişi, ekran genişliği
+    hooks/                    teklif, ölçüler, çizim geçmişi, ekran genişliği
     context/ThemeContext.tsx  açık/koyu tema
     services/auth.ts          oturum: giriş, yenileme, çıkış, sekmeler arası eşitleme
     services/api.ts           axios örneği ve API çağrıları
-    utils/                    tutar okuma ve yazma, ürün adları, çizim ağacı, PDF
+    utils/                    tutar, tarih, arama, ürün ve birim adları, çizim ağacı, PDF
   tests/ui/                   arayüz testleri, sahte API
 ```
 
@@ -30,13 +30,14 @@ ReactProject1/
 | Rota | Sayfa | Ne yapar |
 |---|---|---|
 | `/login` | `LoginPage` | Giriş; herkese açık tek sayfa |
-| `/` | `CustomerListPage` | Müşteri ve iş sekmeleri, arama, durum süzgeci, yeni müşteri, firma bilgisi, profil menüsü |
-| `/customer/:id` | `CustomerDetailPage` | Müşterinin işleri, yeni iş |
-| `/job/:id` | `JobDetailPage` | Ölçüler, adetler, iş durumu, teklif oluşturma |
+| `/` | `CustomerListPage` | Müşteri ve iş sekmeleri, durum süzgeci, yeni müşteri, firma bilgisi, profil menüsü. Arama ad, soyad, telefon, iş adı ve adrese bakar; büyük harf ve Türkçe karakter ayırmaz |
+| `/customer/:id` | `CustomerDetailPage` | Müşterinin işleri, yeni iş, müşteriyi düzenleme ve silme |
+| `/job/:id` | `JobDetailPage` | Ölçüler ve çizimlerin küçük resimleri, adetler, iş durumu, teklif seçenekleri, işi düzenleme ve silme |
+| `/job/:id/quote` | `QuotePage` | İşin fiyat teklifi |
 | `/job/:id/saved-quotes` | `SavedQuotesPage` | Kayıtlı teklif PDF'lerini açma, indirme, silme |
 | `/drawing/:jobId/:measureId?` | `DrawingPage` | Çizim editörü; `measureId` varsa kayıtlı ölçüyü açar |
 | `/price-list` | `PriceListPage` | Fiyat listesini görme, sıralama, topluca düzenleme |
-| `/finance` | `FinanceManagementPage` | Gelir-gider kaydı, aylık ve yıllık özet |
+| `/finance` | `FinanceManagementPage` | Gelir-gider kaydı ekleme, düzenleme, silme; seçilen ayın özeti ve yılın aylara göre grafiği |
 
 Her sayfa ayrı bir dosyadır ve ilk açıldığında yüklenir; çizim ve PDF kitaplıkları da yalnızca gerektiğinde iner. Yüklenemeyen sayfanın yerinde `ErrorBoundary` yeniden yükleme düğmesi gösterir.
 
@@ -45,39 +46,56 @@ Her sayfa ayrı bir dosyadır ve ilk açıldığında yüklenir; çizim ve PDF k
 ### Çizim editörü (`DrawingPage`)
 
 - Yeni çizim ölçü penceresiyle başlar: en, boy, profil serisi, kasa tipi, renk. **Değiştir** düğmesi aynı pencereyi açar; bölme, kanat ve camlar korunur, bölmeler yeni ölçüye oranlanır.
-- Bir dolguya tıklanınca işlem panelinde yatay/dikey bölme, pencere veya kapı kanadı ekleme ve dolgu değiştirme seçenekleri açılır.
+- Tıklanan parça mavi çerçeveyle gösterilir ve işlem panelinde ne olduğu yazar.
+  - Dolgu: yatay/dikey bölme, pencere veya kapı kanadı ekleme, dolguyu değiştirme.
+  - Kayıt: **Kaydı Sil** iki yanını birleştirir. İki yan aynı dolguysa dolgu kalır, değilse alan boş kalır. Yandaki paralel kayıtlar yerinde durur.
+  - Kanat: profiline tıklanarak veya içindeki parçanın panelindeki **Bağlı olduğu parça** düğmesiyle seçilir. **Kanadı Sil** içindekini yerinde bırakır.
 - **Hızlı dolgu** seçiliyken tıklanan alan doğrudan o dolguya çevrilir.
 - **Geri Al / İleri Al** çizimin bütün sürümleri arasında gezer.
 - Yakınlaştırma sağ alttaki düğmelerle yapılır.
+- Kaydedilmemiş değişiklik varken sayfadan çıkılmak istenirse sorulur.
 - Editör her zaman açık temada görünür.
 
-### Teklif (`JobDetailPage` ve `QuoteDocument`)
+### Teklif (`QuotePage` ve `QuoteDocument`)
 
-1. Ekrandaki adetler, hesaptan önce kaydedilir.
+1. İş sayfasında adet değişince kendiliğinden kaydedilir. **Fiyat Hazırla** seçenekleri sorar ve teklif sayfasını açar. Seçenekler ve KDV oranı, sekme kapanana kadar o iş için hatırlanır; sayfadaki **Seçenekleri Değiştir** ile değiştirilir.
 2. Miktarları ve bütün tutarları backend hesaplar. Belgede yapılan her değişiklik yeniden hesaplanması için gönderilir; hesaplanamazsa geri alınır.
 3. Mermer ve sıva tamiri isteğe bağlı olarak m² ile eklenir.
 4. KDV oranı belgenin üstünden seçilir: %0, %1, %10 veya %20.
-5. Birim fiyat ve genel toplam belge üzerinde düzenlenebilir. Toplam elle değişirse ara toplam ve KDV geriye doğru hesaplanır; belgeye ek satır yazılmaz.
+5. Birim fiyat ve genel toplam belge üzerinde düzenlenebilir; ekranda mavi çerçeveyle belli olur, çerçeve belgeye basılmaz. Toplam elle değişirse ara toplam ve KDV geriye doğru hesaplanır; belgeye ek satır yazılmaz.
 6. Fiyatı olmayan ürün için ekranda uyarı çıkar, uyarı belgeye basılmaz.
 7. Çizimler belgeye istenen ölçekte, istenirse ayrı sayfada eklenir.
 8. **Bu Teklifi Kaydet** PDF'i üretip sunucuya yükler. **PDF Olarak İndir/Yazdır** tarayıcının yazdırma penceresini açar.
+9. Elle değiştirilmiş teklif kaydedilmeden veya yazdırılmadan sayfadan çıkılmak istenirse sorulur.
 
 ## Bileşenler
 
 | Bileşen | Görevi |
 |---|---|
 | `Button`, `Modal`, `FormField`, `PageHeader`, `EmptyState` | Bütün sayfaların ortak parçaları; yeni ekranlarda bunlar kullanılır |
+| `ConfirmModal` | Silmeden önce sorulan onay penceresi |
+| `UnsavedWarning` | Kaydedilmemiş değişiklik varken sayfadan çıkışı sorar |
 | `useToast` | Ekranın üstündeki bildirimler; hatalar kapatılana kadar kalır |
 | `StatusBadge`, `JobFilter` | İş durumu etiketi ve durum süzgeci |
 | `WindowRenderer`, `DimensionArrows` | Çizimi ve ölçü oklarını çizer ([04](04-cizim-motoru.md)) |
 | `DrawingCanvas`, `DrawingToolbar`, `EditPanel`, `FillPalette` | Çizim ekranının bölümleri |
 | `DimensionInputModal` | Ölçü ve profil penceresi |
 | `DrawingThumbnail` | Çizimi teklif için resme çevirir |
+| `DrawingPreview` | Ölçü kartındaki küçük çizim |
+| `useMeasures` | İşin ölçüleri; değişen adetleri sırayla kaydeder |
 | `useQuote` | Ekrandaki teklif ve backend'e yaptırılan hesaplar |
 | `QuoteDocument` | Teklifin düğmeleri, A4 belge (`QuoteSheet`), kaydetme ve yazdırma |
 | `EditableAmount` | Tıklanınca düzenlenen tutar |
+| `MonthlyBars` | Yılın aylık gelir ve gider grafiği; tıklanan ay seçilir |
 | `ProtectedRoute`, `PasswordChangeForm` | Oturum denetimi ve parola değişimi |
 | `ThemeToggle` | Tema düğmesi |
+
+### Yazı ve düğme kuralları
+
+- Kodlar ekranda ham hâliyle gösterilmez: ürün ve birim adları `utils/products.ts`, iş durumları `utils/jobStates.ts` içindedir.
+- Tutarlar `formatLira` ile (`1.250,50 ₺`), tarihler `formatDate` ile (`24.12.2026`) yazılır.
+- Her ekranda bir ana düğme (`primary`) vardır; diğerleri `outline` veya `neutral`, silme `danger` olur.
+- Tarayıcının `alert` ve `confirm` pencereleri kullanılmaz; bildirim için `useToast`, onay için `ConfirmModal` vardır.
 
 ### CSS kuralları
 

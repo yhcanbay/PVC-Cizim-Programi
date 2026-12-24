@@ -81,13 +81,10 @@ Ek okuma uçları:
 | Yöntem | Yol | Açıklama |
 |---|---|---|
 | GET | `/customer/getById/{id}` | Müşteri |
-| GET | `/customer/getByFirstName/{firstName}` | Ada göre arama |
 | GET | `/job/getById/{id}` | İş |
 | GET | `/job/getByCustomerId/{id}` | Müşterinin işleri |
-| GET | `/job/getByJobName/{jobName}` | İş adına göre arama |
 | GET | `/measure/getByJobId/{jobId}` | İşin ölçüleri |
-| GET | `/finance-entry/report/year/{year}` | Yıllık özet |
-| GET | `/finance-entry/report/month/{year}/{month}` | Aylık özet |
+| GET | `/finance-entry/report/year/{year}` | Yılın toplamları ve 12 ayın özeti |
 
 ### Hesaplama ve teklif
 
@@ -109,8 +106,9 @@ Ek okuma uçları:
 - **`splitOffset` ve `oran`:** Bölme yeri milimetre olarak `splitOffset` ile tutulur. Yoksa `oran` kullanılır.
 - **Kayıtlı teklif değişmez:** Kaydedilen teklif PDF olarak arşivlenir. Fiyat listesi veya ölçüler sonradan değişse de aynı kalır.
 
+- **Para kaydı silinmez:** İş veya müşteri silinince ölçüleri ve kayıtlı teklifleri de silinir. Ona bağlı gelir-gider kayıtları kalır, yalnızca bağlantıları kalkar.
+
 ## Bilinen sınırlar
 
-- Teklif satırları veritabanında tutulmaz. Kaydedilen teklifin yalnızca PDF'i ve toplamları saklanır; ekrandaki teklif kaydedilmezse sayfa yenilenince kaybolur.
-- Çizimde yalnızca dolgu alanları seçilebilir; eklenen kanat veya kayıt **Geri Al** ile kaldırılır.
-- Müşteri ve iş bilgileri arayüzden düzenlenemez veya silinemez; API bunu destekler.
+- Teklif satırları veritabanında tutulmaz. Kaydedilen teklifin yalnızca PDF'i ve toplamları saklanır; ekranda elle değiştirilen fiyat ve toplam kaydedilmezse sayfa yenilenince kaybolur.
+- Bölme çizgisi sürüklenerek taşınamaz; kayıt silinip yeni yerine eklenir.

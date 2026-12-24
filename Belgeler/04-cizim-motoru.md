@@ -43,19 +43,19 @@
 
 | Dosya | Görevi |
 |---|---|
-| `utils/drawingTree.ts` | Yeni çizim, bölme, kanat ekleme, dolgu değiştirme. Her işlem yeni bir ağaç döndürür |
+| `utils/drawingTree.ts` | Yeni çizim, bölme, kanat ekleme, dolgu değiştirme, kanat ve kayıt silme. Her işlem yeni bir ağaç döndürür |
 | `utils/resizeWindow.ts` | Dış ölçü değişince bölmeleri oranlar; bölmeye yer kalmıyorsa `null` döndürür |
-| `utils/drawingOptions.ts` | Seçilebilen dolgular, açılımlar ve kapı tipleri |
+| `utils/drawingOptions.ts` | Seçilebilen dolgular, açılımlar ve kapı tipleri; seçili parçanın adı |
 | `hooks/useDrawingHistory.ts` | Geri Al / İleri Al |
 | `components/drawing/` | Tuval, araç çubuğu, işlem paneli, dolgu paleti, ölçü penceresi |
 
-Yalnızca dolgular seçilebilir. Hızlı dolgu açıkken tıklanan alan doğrudan o dolguya çevrilir.
+Dolgu, kayıt ve kanat tıklanarak seçilir; iç içe parçalarda en içteki seçilir. Hızlı dolgu açıkken tıklanan alan doğrudan o dolguya çevrilir.
 
 ## Arayüz: görüntüleme
 
 `WindowRenderer` ağacı yukarıdan aşağı gezer ve her parçayı Konva şekillerine çevirir: kasa ve kanatta profil çerçevesi, kanatta ayrıca açılım çizgileri, menteşe ve kol, dolguda renk, desen ve ad. `DimensionArrows` toplam ölçüyü ve bölmelerin ölçüsünü yazar.
 
-Çizim en fazla 480 × 384 piksele sığdırılır (`utils/canvasSize.ts`). Teklifte `DrawingThumbnail` aynı çizimi resme çevirir; kol ve menteşe resimleri yüklenene kadar bekler (`fittingImages.ts`).
+Çizim en fazla 480 × 384 piksele sığdırılır (`utils/canvasSize.ts`). İş sayfasında `DrawingPreview` aynı çizimi küçük gösterir. Teklifte `DrawingThumbnail` onu resme çevirir; kol ve menteşe resimleri yüklenene kadar bekler (`fittingImages.ts`).
 
 ## Backend: miktar hesabı
 

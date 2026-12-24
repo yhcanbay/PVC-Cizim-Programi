@@ -18,9 +18,9 @@ Her kullanıcı bağımsız bir firmadır ve yalnızca kendi kayıtlarını gör
 
 1. **Giriş:** Hesabı sistem yöneticisi açar. İlk girişte parola değiştirilir.
 2. **Müşteri:** Ad, soyad ve telefon girilir.
-3. **İş:** Müşteriye iş adı ve adresiyle iş açılır. Durumu `TEKLIF_VERILDI` ile başlar, sonra `ONAYLANDI` yapılabilir.
+3. **İş:** Müşteriye iş adı ve adresiyle iş açılır. Durumu **Teklif Verildi** ile başlar, sonra **Onaylandı** yapılabilir.
 4. **Ölçü ve çizim:** En ve boy (mm), profil serisi, kasa tipi ve renk seçilir; bölme, kanat ve dolgu eklenir.
-5. **Teklif:** Backend miktarları ve firmanın fiyat listesine göre tutarları hesaplar. KDV oranı, birim fiyatlar ve toplam ekranda değiştirilebilir.
+5. **Teklif:** Backend miktarları ve firmanın fiyat listesine göre tutarları hesaplar. Teklif kendi sayfasında açılır; KDV oranı, birim fiyatlar ve toplam orada değiştirilebilir.
 6. **Arşiv:** Teklif PDF olarak kaydedilir ve işin sayfasından yeniden açılır.
 
 ## Sistem mimarisi

@@ -67,12 +67,12 @@ Her servis bir arayüz ve `impl/` altındaki gerçeklemesinden oluşur. `AuthSer
 | Servis | Sorumluluk |
 |---|---|
 | `AuthService` | giriş, oturum yenileme, çıkış, parola değişimi |
-| `CustomerServiceImpl`, `JobServiceImpl` | müşteri ve iş kayıtları; silmede bağlı teklif PDF'leri de kaldırılır |
+| `CustomerServiceImpl`, `JobServiceImpl` | müşteri ve iş kayıtları; silmede bağlı teklif PDF'leri de kaldırılır, gelir-gider kayıtları ise bağlantısı koparılarak kalır |
 | `MeasureServiceImpl` | ölçü ve çizim kayıtları |
 | `PvcMeasureServiceImpl` | çizimden miktar hesabı, iş teklifi ve değişen teklifin yeniden hesaplanması ([04](04-cizim-motoru.md)) |
 | `PriceListServiceImpl` | firmanın fiyat listesi |
 | `SavedQuoteServiceImpl` | teklif PDF'lerini saklama, indirme, silme |
-| `FinanceEntryServiceImpl` | gelir-gider kayıtları, aylık ve yıllık özet |
+| `FinanceEntryServiceImpl` | gelir-gider kayıtları, ay ay dökülen yıllık özet |
 | `CompanyInformationServiceImpl` | tekliflerde görünen firma bilgisi |
 
 Kayıtlara `Ownership` ve `CurrentUser` üzerinden erişilir. Başka firmanın kaydı istendiğinde yanıt 404'tür; yeni bir uç eklerken aynı yol izlenmelidir.
