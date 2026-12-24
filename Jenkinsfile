@@ -28,6 +28,8 @@ pipeline {
         JAVA_HOME = 'C:\\Program Files\\Java\\jdk-21.0.10'
         // Line coverage in percent. The build only reports it; it does not fail below the target.
         COVERAGE_TARGET = '85'
+        // OpsBridge runs on this machine; the id is the PVC project profile in OpsBridge.
+        OPSBRIDGE_REPORT_URL = 'http://localhost:8082/api/projects/84375b5d-04ff-46c5-81ae-aa8078ee3c16/ai-tests/report'
     }
 
     stages {
@@ -147,6 +149,30 @@ pipeline {
                     junit 'E2eTests/target/surefire-reports/TEST-*.xml'
                     // Only failed tests leave a screenshot.
                     archiveArtifacts artifacts: 'E2eTests/target/screenshots/*.png', allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('AI Agent test') {
+            when {
+                expression { params.BRANCH == 'main' }
+            }
+            steps {
+                // OpsBridge only selects the classes to test for now. Until it writes tests,
+                // a closed OpsBridge marks this stage unstable but does not stop the deploy.
+                catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
+                    withCredentials([string(credentialsId: 'opsbridge-report-key', variable: 'OPSBRIDGE_REPORT_KEY')]) {
+                        dir('PvcApp/target/site/jacoco') {
+                            bat '''
+                                @curl --fail-with-body --silent --show-error --max-time 60 ^
+                                 -H "X-OpsBridge-Report-Key: %OPSBRIDGE_REPORT_KEY%" ^
+                                 -F "jacocoXml=@jacoco.xml" -F "indexHtml=@index.html" ^
+                                 -F "commitSha=%GIT_COMMIT%" -F "branch=%BRANCH%" -F "modulePath=PvcApp" ^
+                                 -F "coverageTarget=%COVERAGE_TARGET%" -F "result=SUCCESS" ^
+                                 "%OPSBRIDGE_REPORT_URL%"
+                            '''
+                        }
+                    }
                 }
             }
         }
