@@ -36,9 +36,4 @@ public class CustomerControllerImpl {
   public DtoCustomer get1(@PathVariable Long id) {
     return customerService.getByCustomerId(id);
   }
-
-  @GetMapping("/getByFirstName/{firstName}")
-  public List<DtoCustomer> get2(@PathVariable String firstName) {
-    return customerService.getCustomersByFirstName(firstName);
-  }
 }

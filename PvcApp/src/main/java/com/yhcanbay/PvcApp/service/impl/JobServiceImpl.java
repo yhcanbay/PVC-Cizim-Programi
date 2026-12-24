@@ -61,15 +61,6 @@ public class JobServiceImpl implements IJobService {
     return adapter.toDto(ownership.job(id));
   }
 
-  public List<DtoJob> getJobsByJobName(String name) {
-    InputChecks.text(name, 200, true);
-    return jobRepository
-        .findByCustomer_CompanyUser_CompanyUserIdAndJobNameContainingIgnoreCase(current.id(), name)
-        .stream()
-        .map(adapter::toDto)
-        .toList();
-  }
-
   public List<DtoJob> getJobsByCustomerId(Long id) {
     ownership.customer(id);
     return jobRepository

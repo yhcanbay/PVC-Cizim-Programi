@@ -52,15 +52,6 @@ public class CustomerServiceImpl implements ICustomerService {
     return adapter.toDto(ownership.customer(id));
   }
 
-  public List<DtoCustomer> getCustomersByFirstName(String name) {
-    InputChecks.text(name, 100, true);
-    return customerRepository
-        .findByCompanyUser_CompanyUserIdAndFirstNameContainingIgnoreCase(current.id(), name)
-        .stream()
-        .map(adapter::toDto)
-        .toList();
-  }
-
   private void validate(DtoCustomer d) {
     InputChecks.text(d.getFirstName(), 100, true);
     InputChecks.text(d.getLastName(), 100, true);

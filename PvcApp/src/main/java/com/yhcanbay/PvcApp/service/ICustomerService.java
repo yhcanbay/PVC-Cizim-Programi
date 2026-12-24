@@ -14,6 +14,4 @@ public interface ICustomerService {
     List<DtoCustomer> getAllCustomers();
 
     DtoCustomer getByCustomerId(Long id);
-
-    List<DtoCustomer> getCustomersByFirstName(String firstName);
 }

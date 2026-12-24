@@ -37,13 +37,8 @@ public class JobControllerImpl {
     return jobService.getJobById(id);
   }
 
-  @GetMapping("/getByJobName/{jobName}")
-  public List<DtoJob> get2(@PathVariable String jobName) {
-    return jobService.getJobsByJobName(jobName);
-  }
-
   @GetMapping("/getByCustomerId/{id}")
-  public List<DtoJob> get3(@PathVariable Long id) {
+  public List<DtoJob> get2(@PathVariable Long id) {
     return jobService.getJobsByCustomerId(id);
   }
 }

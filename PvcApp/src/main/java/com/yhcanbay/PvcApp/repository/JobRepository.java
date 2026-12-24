@@ -10,7 +10,4 @@ public interface JobRepository extends JpaRepository<Job, Long> {
   Optional<Job> findByJobIdAndCustomer_CompanyUser_CompanyUserId(long id, long owner);
 
   List<Job> findByCustomer_CustomerIdAndCustomer_CompanyUser_CompanyUserId(long id, long owner);
-
-  List<Job> findByCustomer_CompanyUser_CompanyUserIdAndJobNameContainingIgnoreCase(
-      long owner, String name);
 }

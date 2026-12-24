@@ -8,30 +8,47 @@ const answer = (page: Page, path: string, body: unknown, status = 200) =>
 const customer = (customerId: number, firstName: string) => ({ customerId, firstName, lastName: 'Örnek', phoneNumber: '0532 000 00 00' });
 const job = { jobId: 5, jobName: 'Mutfak', jobAddress: 'Adres', stateName: 'TEKLIF_VERILDI', customerId: 1 };
 
-test('arama sonucu geç gelirse yeni aramanın yerine geçmez', async ({ page }) => {
+test('arama ad, soyad, telefon ve adrese bakar', async ({ page }) => {
     await mockApi(page);
-    await answer(page, '/customer/getAll', [customer(1, 'Ayşe'), customer(2, 'Mehmet')]);
-    let releaseSlow = () => {};
-    const slow = new Promise<void>(resolve => { releaseSlow = resolve; });
-    let slowAsked = false;
-    await page.route('**/api/customer/getByFirstName/*', async route => {
-        slowAsked = true;
-        await slow;
-        await route.fulfill({ json: [customer(2, 'Mehmet')] });
-    });
-
+    await answer(page, '/customer/getAll', [
+        { ...customer(1, 'Ayşe'), lastName: 'Işık', phoneNumber: '0532 111 22 33' },
+        { ...customer(2, 'İbrahim'), lastName: 'Çelik', phoneNumber: null },
+    ]);
+    await answer(page, '/job/getAll', [job, { ...job, jobId: 6, jobName: 'Balkon', jobAddress: 'Çiçek Sokak No:3', stateName: 'ONAYLANDI' }]);
     await page.goto('/');
-    await expect(page.getByRole('link', { name: /Ayşe Örnek/ })).toBeVisible();
-    const search = page.getByPlaceholder('İsim veya telefon ile ara...');
-    await search.fill('Meh');
-    await expect.poll(() => slowAsked).toBe(true);
-    await search.fill('');
-    const late = page.waitForResponse('**/api/customer/getByFirstName/*');
-    await expect(page.getByRole('link')).toHaveCount(2);
-    releaseSlow();
-    await late;
-    await page.waitForTimeout(100);
-    await expect(page.getByRole('link')).toHaveCount(2);
+    const links = page.getByRole('link');
+    await expect(links).toHaveCount(2);
+
+    const search = page.getByPlaceholder('Ad, soyad veya telefon ile ara...');
+    for (const [text, name] of [
+        ['ayşe ışık', 'Ayşe'], ['IŞIK', 'Ayşe'], ['isik ay', 'Ayşe'], ['5321112', 'Ayşe'], ['0532 1112233', 'Ayşe'], ['+90 532 111', 'Ayşe'],
+        ['ibrahim', 'İbrahim'], ['İBRAHİM', 'İbrahim'], ['celik', 'İbrahim'],
+    ]) {
+        await search.fill(text);
+        await expect(links, text).toHaveCount(1);
+        await expect(links, text).toContainText(name);
+    }
+    await search.fill('yok');
+    await expect(page.getByText('Aramanıza uyan kayıt bulunamadı.')).toBeVisible();
+    await search.fill('  ');
+    await expect(links).toHaveCount(2);
+
+    await page.getByRole('button', { name: 'İşler' }).click();
+    await page.getByPlaceholder('İş adı veya adresi ile ara...').fill('cicek');
+    await expect(links).toHaveCount(1);
+    await expect(links).toContainText('Balkon');
+    await page.getByRole('button', { name: 'Teklif Verildi' }).click();
+    await expect(page.getByText('Aramanıza uyan kayıt bulunamadı.')).toBeVisible();
+});
+
+test('boş ve yüklenemeyen liste ne olduğunu söyler', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/');
+    await expect(page.getByText('Henüz müşteri yok.')).toBeVisible();
+    await answer(page, '/job/getAll', {}, 500);
+    await page.reload();
+    await expect(page.getByRole('alert')).toContainText('Müşteriler ve işler yüklenirken hata oluştu.');
+    await expect(page.getByText('Henüz müşteri yok.')).toHaveCount(0);
 });
 
 test('müşteri eklenince liste yenilenir, hata olursa pencere açık kalır', async ({ page }) => {

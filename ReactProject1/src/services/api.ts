@@ -37,7 +37,6 @@ export const CustomerService = {
     delete: (id: number) => api.delete(`/customer/delete/${id}`),
     update: (id: number, data: Partial<DtoCustomer>) => api.put(`/customer/update/${id}`, customerInput(data)),
     getById: (id: number) => api.get(`/customer/getById/${id}`),
-    getByFirstName: (firstName: string) => api.get(`/customer/getByFirstName/${encodeURIComponent(firstName)}`),
 };
 
 export const JobService = {
@@ -46,7 +45,6 @@ export const JobService = {
     delete: (id: number) => api.delete(`/job/delete/${id}`),
     update: (id: number, data: Partial<DtoJob>) => api.put(`/job/update/${id}`, jobInput(data)),
     getById: (id: number) => api.get(`/job/getById/${id}`),
-    getByJobName: (jobName: string) => api.get(`/job/getByJobName/${encodeURIComponent(jobName)}`),
     getByCustomerId: (customerId: number) => api.get(`/job/getByCustomerId/${customerId}`),
 };
 
