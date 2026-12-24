@@ -54,7 +54,7 @@ Kesin sürümler için `PvcApp/pom.xml` ve `ReactProject1/package.json` esastır
 | Çizim | Konva, react-konva |
 | Teklif çıktısı | html2pdf.js (kaydetme), react-to-print (yazdırma) |
 | Stil | Düz CSS: ortak değişken ve düzenler `index.css` içinde, diğerleri bileşenlerin yanında |
-| Test | JUnit 5, Playwright |
+| Test | JUnit, Selenium (`E2eTests/`), Playwright |
 | Yayın | Docker Compose, Caddy, Nginx |
 
 ## Kurulum

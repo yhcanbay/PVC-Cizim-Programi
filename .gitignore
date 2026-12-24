@@ -4,6 +4,7 @@
 *.log
 
 PvcApp/target/
+E2eTests/target/
 ReactProject1/node_modules/
 ReactProject1/dist/
 pvc-app-data/

@@ -12,6 +12,7 @@
 | Integration test | `*IntegrationTests` sınıfları, geçici PostgreSQL ile (`docker-compose.integration.yml`, port 5483). JaCoCo raporu da burada oluşur |
 | Image build | `pvc-backend` ve `pvc-frontend` image'larını derler |
 | Test environment | `pvc-test` ortamını sıfırdan açar ve API'nin yanıt verdiğini kontrol eder. Build bitince ortam silinir |
+| E2E test | `E2eTests` projesindeki Selenium testlerini `pvc-test` ortamına karşı çalıştırır |
 | Deploy | **Aynı** image'larla `pvc-local` ortamını günceller |
 | Verify | Yayındaki arayüzü ve API'yi kontrol eder |
 
@@ -74,6 +75,34 @@ GitHub'da **PVC-Cizim-Programi → Settings → Webhooks → Add webhook**:
 ngrok açılınca adresi `Forwarding` satırında yazar. Bu adres GitHub'daki **Payload URL** ile farklıysa webhook'u güncelleyin.
 
 ngrok kapalıyken yapılan push build başlatmaz. ngrok açıldıktan sonra GitHub'ın webhook sayfasındaki **Recent Deliveries → Redeliver** ile istek yeniden gönderilebilir.
+
+## Tarayıcı testleri (Selenium)
+
+`E2eTests/` ayrı bir Maven projesidir. Çalışan uygulamayı Chrome ile kullanır, bu yüzden backend testleri tarayıcı açmaz. Pipeline'da `E2E test` aşaması çalıştırır, bir test kalırsa deploy yapılmaz.
+
+| Sınıf | Senaryo |
+|---|---|
+| `LoginTests` | Yeni hesap ilk girişte parolasını değiştirir ve girer. Yanlış parola reddedilir |
+| `CustomerTests` | Eklenen müşteri listede görünür, sayfa yenilenince kaybolmaz |
+| `QuoteTests` | Müşteri, iş, çizim, adet ve teklif. Satırlar, toplam ve KDV elle hesaplanmış tutarlarla karşılaştırılır, teklif kaydedilir |
+
+`BrowserTest` tarayıcıyı açar ve ortak adımları tutar. `TestAccounts` her test için yönetici API'siyle yeni bir firma hesabı açar, çünkü uygulamada bunun ekranı yok.
+
+Chrome ve JDK 21 gerekir. ChromeDriver'ı Selenium kendisi indirir. Çalışan bir `pvc-test` ortamına karşı, kök klasörde:
+
+```powershell
+PvcApp/mvnw.cmd -f E2eTests/pom.xml test
+```
+
+| Ortam değişkeni | Varsayılan |
+|---|---|
+| `E2E_BASE_URL` | `http://localhost:5183` |
+| `E2E_ADMIN_USERNAME`, `E2E_ADMIN_PASSWORD` | `pvc-test` ortamının yöneticisi |
+| `E2E_HEADLESS` | `false` verilirse Chrome penceresi görünür |
+
+- Test kalırsa o anki ekran `E2eTests/target/screenshots` klasörüne kaydedilir. Jenkins'te build'in **Artifacts** bölümündedir.
+- Testler yöneticinin parolasını değiştirir ve hesap açar. **`pvc-local` ortamına karşı çalıştırmayın.**
+- Uygulama 15 dakikada 30 girişe izin verir. Bütün testler 10 giriş yapar, bu sürede dördüncü çalıştırma reddedilir.
 
 ## Bütün testleri ve kapsamı elle çalıştırma
 

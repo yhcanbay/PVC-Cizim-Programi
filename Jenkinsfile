@@ -134,6 +134,23 @@ pipeline {
             }
         }
 
+        stage('E2E test') {
+            when {
+                expression { params.BRANCH == 'main' }
+            }
+            steps {
+                // Selenium opens Chrome against pvc-test; its defaults match the values above.
+                bat 'PvcApp\\mvnw.cmd -B -ntp -f E2eTests\\pom.xml clean test'
+            }
+            post {
+                always {
+                    junit 'E2eTests/target/surefire-reports/TEST-*.xml'
+                    // Only failed tests leave a screenshot.
+                    archiveArtifacts artifacts: 'E2eTests/target/screenshots/*.png', allowEmptyArchive: true
+                }
+            }
+        }
+
         stage('Deploy') {
             when {
                 expression { params.BRANCH == 'main' }
