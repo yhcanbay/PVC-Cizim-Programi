@@ -71,6 +71,8 @@ GitHub'da **PVC-Cizim-Programi → Settings → Webhooks → Add webhook**:
 - **Content type:** `application/json`
 - **Events:** Just the push event
 
+ngrok açılınca adresi `Forwarding` satırında yazar. Bu adres GitHub'daki **Payload URL** ile farklıysa webhook'u güncelleyin.
+
 ngrok kapalıyken yapılan push build başlatmaz. ngrok açıldıktan sonra GitHub'ın webhook sayfasındaki **Recent Deliveries → Redeliver** ile istek yeniden gönderilebilir.
 
 ## Bütün testleri ve kapsamı elle çalıştırma
