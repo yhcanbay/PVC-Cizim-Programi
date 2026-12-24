@@ -14,6 +14,17 @@ export function newDrawing(genislik: number, yukseklik: number, options: FrameOp
     return { id: uuid(), tip: 'KASA', genislik, yukseklik, ...options, icerik: emptyFill(genislik, yukseklik) };
 }
 
+/** A saved drawing, or null when there is none that can be read. */
+export function parseDrawing(drawingData: string | undefined): Kasa | null {
+    if (!drawingData) return null;
+    try {
+        return JSON.parse(drawingData);
+    } catch {
+        console.error('Error parsing drawing data');
+        return null;
+    }
+}
+
 /** A part followed by the sashes and slats around it, from the inside out. Empty when there is no such part. */
 export function findPath(part: CizimIcerigi, id: string): CizimIcerigi[] {
     if (part.id === id) return [part];

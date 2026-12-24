@@ -3,6 +3,7 @@ import { useReactToPrint } from 'react-to-print';
 import type { useQuote } from '../../hooks/useQuote';
 import { SavedQuoteService } from '../../services/api';
 import type { DtoCompanyInformation, DtoJobQuote, DtoPvcMeasure } from '../../types';
+import { parseDrawing } from '../../utils/drawingTree';
 import { printedProductName } from '../../utils/products';
 import { createQuotePdf } from '../../utils/quotePdf';
 import { useToast } from '../ui/Toast';
@@ -21,7 +22,7 @@ const PRINT_STYLE = `
     .drawing-card { break-inside: avoid; page-break-inside: avoid; }
 `;
 
-interface QuoteDocumentProps extends Pick<ReturnType<typeof useQuote>, 'updating' | 'setUnitPrice' | 'setKdvRate' | 'setTotal'> {
+interface QuoteDocumentProps extends Pick<ReturnType<typeof useQuote>, 'updating' | 'markKept' | 'setUnitPrice' | 'setKdvRate' | 'setTotal'> {
     quote: DtoJobQuote;
     /** The measures whose drawings are printed, or null for a quote without drawings. */
     measures: DtoPvcMeasure[] | null;
@@ -31,17 +32,13 @@ interface QuoteDocumentProps extends Pick<ReturnType<typeof useQuote>, 'updating
 /** Measures that have a readable drawing. */
 function drawnMeasures(measures: DtoPvcMeasure[]): DrawnMeasure[] {
     return measures.flatMap((measure, index) => {
-        try {
-            return measure.drawingData ? [{ measure, drawing: JSON.parse(measure.drawingData), number: index + 1 }] : [];
-        } catch {
-            console.error('Error parsing drawing data');
-            return [];
-        }
+        const drawing = parseDrawing(measure.drawingData);
+        return drawing ? [{ measure, drawing, number: index + 1 }] : [];
     });
 }
 
 export function QuoteDocument({
-    quote, measures, companyInfo, updating, setUnitPrice, setKdvRate, setTotal,
+    quote, measures, companyInfo, updating, markKept, setUnitPrice, setKdvRate, setTotal,
 }: QuoteDocumentProps) {
     const toast = useToast();
     const sheet = useRef<HTMLDivElement>(null);
@@ -56,6 +53,7 @@ export function QuoteDocument({
         contentRef: sheet,
         documentTitle: `Teklif_${quote.customerName}_${quote.jobName}`.replace(/\s+/g, '_'),
         pageStyle: PRINT_STYLE,
+        onAfterPrint: markKept,
     });
 
     useEffect(() => setReadyDrawings(new Set()), [drawings]);
@@ -87,6 +85,7 @@ export function QuoteDocument({
             formData.append('drawingsOnSeparatePage', String(drawingOptions.separatePage));
 
             await SavedQuoteService.save(formData);
+            markKept();
             toast.success('Teklif başarıyla kaydedildi.');
         } catch {
             console.error('Error saving quote');
@@ -117,19 +116,22 @@ export function QuoteDocument({
                 </div>
             )}
 
-            <QuoteSheet
-                ref={sheet}
-                quote={quote}
-                companyInfo={companyInfo}
-                onUnitPriceChange={setUnitPrice}
-                onTotalChange={setTotal}
-            >
-                {drawings.length > 0 && (
-                    <Suspense fallback={null}>
-                        <QuoteDrawings drawings={drawings} options={drawingOptions} onImageReady={markReady} />
-                    </Suspense>
-                )}
-            </QuoteSheet>
+            <p className="quote-hint">Mavi kutudaki birim fiyatları ve genel toplamı üzerine tıklayıp değiştirebilirsiniz.</p>
+            <div className="quote-scroll">
+                <QuoteSheet
+                    ref={sheet}
+                    quote={quote}
+                    companyInfo={companyInfo}
+                    onUnitPriceChange={setUnitPrice}
+                    onTotalChange={setTotal}
+                >
+                    {drawings.length > 0 && (
+                        <Suspense fallback={null}>
+                            <QuoteDrawings drawings={drawings} options={drawingOptions} onImageReady={markReady} />
+                        </Suspense>
+                    )}
+                </QuoteSheet>
+            </div>
         </div>
     );
 }

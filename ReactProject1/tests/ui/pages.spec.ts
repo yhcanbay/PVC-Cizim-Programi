@@ -76,26 +76,50 @@ test('müşteri eklenince liste yenilenir, hata olursa pencere açık kalır', a
     await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
-test('işin durumu değişince ekrandaki teklif ve kaydedilmemiş adet kalır', async ({ page }) => {
+test('işin durumu değişir, ölçü silinir', async ({ page }) => {
     const { calls } = await mockApi(page);
     await page.goto('/job/5');
-    await page.getByRole('button', { name: /Fiyat Hazırla/ }).click();
-    await page.getByRole('button', { name: 'Devam Et' }).click();
-    await expect(page.locator('.quote-page')).toBeVisible();
-    await page.getByRole('button', { name: '+', exact: true }).click();
-
+    await expect(page.locator('.measure-preview canvas')).toBeVisible();
     await page.getByRole('switch', { name: 'Onaylandı' }).click();
     await expect(page.getByRole('switch', { name: 'Onaylandı' })).toBeChecked();
-    await expect(page.getByText('ONAYLANDI', { exact: true })).toBeVisible();
-    await expect(page.locator('.quote-page')).toBeVisible();
-    await expect(page.getByText('5 Adet')).toBeVisible();
     expect(calls).toContain('PUT /job/update/5');
 
     await page.getByRole('button', { name: 'Sil', exact: true }).click();
     await page.getByRole('button', { name: 'Ölçüyü Sil' }).click();
     await expect(page.getByText('Bu işe ait henüz bir ölçü veya çizim bulunmuyor.')).toBeVisible();
-    await expect(page.getByText('Bu teklif güncel değil.')).toBeVisible();
+    expect(calls).toContain('DELETE /measure/delete/11');
     expect(calls.filter(call => call === 'GET /job/getById/5')).toHaveLength(1);
+});
+
+test('adet değişince kendiliğinden kaydolur', async ({ page }) => {
+    const { updates } = await mockApi(page);
+    let release = () => {};
+    let fail = false;
+    let waiting = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/api/measure/update/11', async route => {
+        await waiting;
+        return fail ? route.fulfill({ status: 500, json: {} }) : route.fallback();
+    });
+    await page.goto('/job/5');
+    const more = page.getByRole('button', { name: '+', exact: true });
+    for (let i = 0; i < 5; i++) await more.click();
+    await expect(page.getByText('9 Adet')).toBeVisible();
+    release();
+    await expect(page.getByRole('status')).toContainText('Adet kaydedildi.');
+    // The clicks made during the first request are sent together.
+    expect(updates.map(update => update.quantity)).toEqual([5, 9]);
+
+    // A quote is not opened with a quantity that could not be saved.
+    fail = true;
+    waiting = new Promise<void>(resolve => { release = resolve; });
+    await more.click();
+    await page.getByRole('button', { name: /Fiyat Hazırla/ }).click();
+    await page.getByRole('button', { name: 'Devam Et' }).click();
+    await expect(page.getByRole('button', { name: 'Hazırlanıyor...' })).toBeDisabled();
+    release();
+    await expect(page.getByRole('alert')).toContainText('Adet kaydedilemedi');
+    await expect(page.getByText('9 Adet')).toBeVisible();
+    await expect(page).toHaveURL(/\/job\/5$/);
 });
 
 test('fiyat silinip yeniden yazılabilir, boş fiyat kaydedilmez', async ({ page }) => {

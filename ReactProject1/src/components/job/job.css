@@ -174,10 +174,6 @@
   gap: 12px;
 }
 
-.job-quote {
-  margin-top: 40px;
-}
-
 /* Measures */
 
 .measure-grid {
@@ -238,39 +234,59 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: none;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border-color);
   border-radius: 6px;
-  color: #ffffff;
+  background-color: var(--card-bg);
+  color: var(--text-main);
   font-size: 18px;
   font-weight: 700;
   cursor: pointer;
 }
 
-.measure-quantity .less { background-color: var(--danger-color); }
-.measure-quantity .more { background-color: var(--success-color); }
-.measure-quantity .less:hover { background-color: #dc2626; }
-.measure-quantity .more:hover { background-color: #059669; }
+.measure-quantity button:hover:enabled {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+
+.measure-quantity button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.measure-drawing {
+  display: block;
+  margin-bottom: 15px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--primary-color);
+  text-decoration: none;
+}
+
+.measure-drawing:hover {
+  border-color: var(--primary-color);
+}
+
+/* White in both themes, like the drawing page */
+.measure-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 174px;
+  background-color: #ffffff;
+}
 
 .measure-edit {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  margin-top: 15px;
   padding: 8px;
-  border: 1px solid #c7d2fe;
-  border-radius: 6px;
-  background-color: #e0e7ff;
-  color: #4338ca;
+  border-top: 1px solid var(--border-color);
   font-size: 13px;
   font-weight: 600;
-  text-decoration: none;
-}
-
-.measure-edit:hover {
-  background-color: #c7d2fe;
 }
 
 /* Options asked before a quote is prepared */

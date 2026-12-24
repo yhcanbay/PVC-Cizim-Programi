@@ -57,10 +57,10 @@ export function QuoteToolbar({
             </label>
 
             <div className="quote-buttons">
-                <Button variant="success" onClick={onSave} disabled={saving || disabled}>
+                <Button variant="outline" onClick={onPrint} disabled={disabled}>🖨️ PDF Olarak İndir/Yazdır</Button>
+                <Button onClick={onSave} disabled={saving || disabled}>
                     {saving ? 'Kaydediliyor...' : '💾 Bu Teklifi Kaydet'}
                 </Button>
-                <Button onClick={onPrint} disabled={disabled}>🖨️ PDF Olarak İndir/Yazdır</Button>
             </div>
         </div>
     );

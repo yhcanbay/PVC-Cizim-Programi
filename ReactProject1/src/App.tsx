@@ -15,6 +15,7 @@ const DrawingPage = lazy(() => import('./pages/DrawingPage'));
 const FinanceManagementPage = lazy(() => import('./pages/FinanceManagementPage'));
 const JobDetailPage = lazy(() => import('./pages/JobDetailPage'));
 const PriceListPage = lazy(() => import('./pages/PriceListPage'));
+const QuotePage = lazy(() => import('./pages/QuotePage'));
 const SavedQuotesPage = lazy(() => import('./pages/SavedQuotesPage'));
 
 /** What every page has around it. */
@@ -38,6 +39,7 @@ const router = createBrowserRouter(createRoutesFromElements(
             <Route path="/" element={<CustomerListPage />} />
             <Route path="/customer/:id" element={<CustomerDetailPage />} />
             <Route path="/job/:id" element={<JobDetailPage />} />
+            <Route path="/job/:id/quote" element={<QuotePage />} />
             <Route path="/job/:id/saved-quotes" element={<SavedQuotesPage />} />
             <Route path="/drawing/:jobId/:measureId?" element={<DrawingPage />} />
             <Route path="/price-list" element={<PriceListPage />} />

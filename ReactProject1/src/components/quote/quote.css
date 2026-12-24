@@ -12,6 +12,7 @@
 .quote-drawing-options {
   display: flex;
   flex: 1 1 520px;
+  flex-wrap: wrap;
   align-items: center;
   gap: 14px;
   max-width: 760px;
@@ -79,6 +80,18 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.quote-hint {
+  margin: 0 0 12px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+/* On a phone the sheet scrolls sideways and the rest of the page stays in place. */
+.quote-scroll {
+  overflow-x: auto;
+  padding-bottom: 20px;
 }
 
 /* The printed A4 sheet: black on white in both themes */
@@ -229,6 +242,27 @@
   line-height: 1.2;
   text-align: right;
   outline: none;
+}
+
+/* Only on screen: the printed page and the PDF look the same as before an edit. */
+@media screen {
+  .editable-amount {
+    border: 1px dashed #60a5fa;
+    border-radius: 4px;
+    background-color: #eff6ff;
+    cursor: text;
+  }
+
+  .editable-amount:hover,
+  .editable-amount:focus {
+    border-style: solid;
+    border-color: #2563eb;
+  }
+
+  .html2pdf__container .editable-amount {
+    border-color: transparent;
+    background-color: transparent;
+  }
 }
 
 .quote-drawings-section {

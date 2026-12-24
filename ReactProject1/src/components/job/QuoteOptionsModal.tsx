@@ -1,26 +1,36 @@
+import { useState, type FormEvent } from 'react';
+import { loadQuoteOptions, saveQuoteOptions } from '../../utils/quoteOptions';
 import { Button } from '../ui/Button';
 import { Modal, ModalActions } from '../ui/Modal';
-
-export interface QuoteOptions {
-    plaster: boolean;
-    plasterArea: number;
-    marble: boolean;
-    marbleArea: number;
-    drawings: boolean;
-}
+import './job.css';
 
 interface QuoteOptionsModalProps {
-    options: QuoteOptions;
-    onChange: (options: QuoteOptions) => void;
-    busy: boolean;
-    onSubmit: () => void;
+    jobId: number;
+    note?: string;
+    /** Called when the choices have been stored. */
+    onSubmit: () => Promise<void>;
     onClose: () => void;
 }
 
-export function QuoteOptionsModal({ options, onChange, busy, onSubmit, onClose }: QuoteOptionsModalProps) {
+/** Asks what the quote of a job must contain. */
+export function QuoteOptionsModal({ jobId, note, onSubmit, onClose }: QuoteOptionsModalProps) {
+    const [options, setOptions] = useState(() => loadQuoteOptions(jobId));
+    const [busy, setBusy] = useState(false);
+
+    const submit = async (event: FormEvent) => {
+        event.preventDefault();
+        saveQuoteOptions(jobId, options);
+        setBusy(true);
+        try {
+            await onSubmit();
+        } finally {
+            setBusy(false);
+        }
+    };
+
     const checkbox = (field: 'plaster' | 'marble' | 'drawings', label: string) => (
         <label className="quote-option">
-            <input type="checkbox" checked={options[field]} onChange={(e) => onChange({ ...options, [field]: e.target.checked })} />
+            <input type="checkbox" checked={options[field]} onChange={(e) => setOptions({ ...options, [field]: e.target.checked })} />
             <span>{label}</span>
         </label>
     );
@@ -33,24 +43,27 @@ export function QuoteOptionsModal({ options, onChange, busy, onSubmit, onClose }
                 aria-label={label}
                 placeholder="Miktar (m²)"
                 value={options[field] || ''}
-                onChange={(e) => onChange({ ...options, [field]: Number(e.target.value) })}
+                onChange={(e) => setOptions({ ...options, [field]: Number(e.target.value) })}
             />
             <span>m²</span>
         </div>
     );
 
     return (
-        <Modal title="Fiyat Teklifi Oluştur" onClose={onClose}>
-            <p className="quote-options-note">Teklife eklemek istediğiniz opsiyonları seçin:</p>
-            {checkbox('plaster', 'Sıva Tamiri ekle')}
-            {options.plaster && area('plasterArea', 'Sıva tamiri alanı')}
-            {checkbox('marble', 'Mermer ekle')}
-            {options.marble && area('marbleArea', 'Mermer alanı')}
-            {checkbox('drawings', 'Çizim görsellerini ekle')}
-            <ModalActions>
-                <Button variant="neutral" onClick={onClose}>İptal</Button>
-                <Button onClick={onSubmit} disabled={busy}>{busy ? 'Hazırlanıyor...' : 'Devam Et'}</Button>
-            </ModalActions>
+        <Modal title="Teklif Seçenekleri" onClose={onClose}>
+            <form onSubmit={submit}>
+                <p className="quote-options-note">Teklife eklemek istediğiniz seçenekleri işaretleyin:</p>
+                {checkbox('plaster', 'Sıva tamiri ekle')}
+                {options.plaster && area('plasterArea', 'Sıva tamiri alanı')}
+                {checkbox('marble', 'Mermer ekle')}
+                {options.marble && area('marbleArea', 'Mermer alanı')}
+                {checkbox('drawings', 'Çizim görsellerini ekle')}
+                {note && <div className="notice notice-warning">{note}</div>}
+                <ModalActions>
+                    <Button variant="neutral" onClick={onClose}>İptal</Button>
+                    <Button type="submit" disabled={busy}>{busy ? 'Hazırlanıyor...' : 'Devam Et'}</Button>
+                </ModalActions>
+            </form>
         </Modal>
     );
 }

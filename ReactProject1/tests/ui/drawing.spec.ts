@@ -244,7 +244,8 @@ test('yüklenemeyen çizimin yerine boş çizim açılmaz', async ({ page }) => 
     await page.addInitScript(() => sessionStorage.setItem('windowDimensions', '{"width":900,"height":900}'));
     await page.goto('/drawing/5/11');
     await expect(page).toHaveURL(/\/job\/5$/);
-    await expect(page.getByRole('alert')).toContainText('Çizim yüklenirken hata oluştu.');
+    await expect(page.getByRole('alert').filter({ hasText: 'Çizim yüklenirken hata oluştu.' })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: 'İş bilgileri yüklenirken hata oluştu.' })).toBeVisible();
     expect(updates).toEqual([]);
 });
 
