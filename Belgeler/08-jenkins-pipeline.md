@@ -13,12 +13,15 @@
 | Image build | `pvc-backend` ve `pvc-frontend` image'larını derler |
 | Test environment | `pvc-test` ortamını sıfırdan açar ve API'nin yanıt verdiğini kontrol eder. Build bitince ortam silinir |
 | E2E test | `E2eTests` projesindeki Selenium testlerini `pvc-test` ortamına karşı çalıştırır |
-| Deploy | **Aynı** image'larla `pvc-local` ortamını günceller |
+| AI Agent test | JaCoCo raporunu OpsBridge'e gönderir. Kapsam hedefin altındaysa OpsBridge eksik testleri yazdırır |
+| Deploy | **Aynı** image'larla `pvc-local` ortamını günceller. Kapsam hedefin altındaysa atlanır |
 | Verify | Yayındaki arayüzü ve API'yi kontrol eder |
 
-JaCoCo raporu build'in **Artifacts** bölümünde saklanır, satır kapsamı build açıklamasında yazar. Hedef `Jenkinsfile` içindeki `COVERAGE_TARGET` değeridir (%85). Hedefin altında kalmak şimdilik build'i durdurmaz.
+JaCoCo raporu build'in **Artifacts** bölümünde saklanır, satır kapsamı build açıklamasında yazar. Hedef `Jenkinsfile` içindeki `COVERAGE_TARGET` değeridir (%85). Hedefin altında kalan `main` build'i sarı biter ve yayın yapmaz.
 
-`BRANCH=ai-tests` ile başlatılan build yalnız test aşamalarını çalıştırır, image derlemez ve yayın yapmaz.
+`BRANCH=ai-tests` ile başlatılan build yalnız test aşamalarını çalıştırır, sonucu OpsBridge'e gönderir, image derlemez ve yayın yapmaz. Bu build'i OpsBridge başlatır. Testler geçer ve kapsam artarsa OpsBridge onları `main` dalına birleştirir, bu da yeni bir `main` build'i başlatır.
+
+Build başarısız olursa OpsBridge'e JaCoCo raporu yerine Maven çıktısının sonu gider. OpsBridge kapalıysa yalnız `AI Agent test` aşaması sarı görünür. Rapor için Jenkins'te `opsbridge-report-key` kimliği (Secret text) gerekir.
 
 ## Ortamlar
 

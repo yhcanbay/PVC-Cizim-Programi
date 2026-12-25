@@ -26,7 +26,7 @@ pipeline {
 
     environment {
         JAVA_HOME = 'C:\\Program Files\\Java\\jdk-21.0.10'
-        // Line coverage in percent. The build only reports it; it does not fail below the target.
+        // Line coverage in percent, with at most one decimal. A build below it is not deployed.
         COVERAGE_TARGET = '85'
         // OpsBridge runs on this machine; the id is the PVC project profile in OpsBridge.
         OPSBRIDGE_REPORT_URL = 'http://localhost:8082/api/projects/84375b5d-04ff-46c5-81ae-aa8078ee3c16/ai-tests/report'
@@ -35,6 +35,8 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
+                // The workspace is reused; an old log would be reported as the reason of this build.
+                bat 'if exist maven.log del maven.log'
                 script {
                     // poll: false keeps pushes to ai-tests from starting a build.
                     def source = checkout(
@@ -62,7 +64,8 @@ pipeline {
         stage('Unit test') {
             steps {
                 dir('PvcApp') {
-                    bat 'mvnw.cmd -B -ntp clean test'
+                    // The limit stops an endless loop in a test written by the AI.
+                    runMaven('-B -ntp clean test -Dsurefire.timeout=300')
                 }
             }
             post {
@@ -87,7 +90,7 @@ pipeline {
                 bat 'docker compose -p pvc-integration -f docker-compose.integration.yml up -d --wait --wait-timeout 60'
                 withEnv(["JWT_SECRET=${randomKey()}"]) {
                     dir('PvcApp') {
-                        bat 'mvnw.cmd -B -ntp verify -DskipUnitTests'
+                        runMaven('-B -ntp verify -DskipUnitTests')
                     }
                 }
                 script {
@@ -142,7 +145,9 @@ pipeline {
             }
             steps {
                 // Selenium opens Chrome against pvc-test; its defaults match the values above.
-                bat 'PvcApp\\mvnw.cmd -B -ntp -f E2eTests\\pom.xml clean test'
+                dir('PvcApp') {
+                    runMaven('-B -ntp -f ..\\E2eTests\\pom.xml clean test')
+                }
             }
             post {
                 always {
@@ -154,24 +159,13 @@ pipeline {
         }
 
         stage('AI Agent test') {
-            when {
-                expression { params.BRANCH == 'main' }
-            }
             steps {
-                // OpsBridge only selects the classes to test for now. Until it writes tests,
-                // a closed OpsBridge marks this stage unstable but does not stop the deploy.
-                catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
-                    withCredentials([string(credentialsId: 'opsbridge-report-key', variable: 'OPSBRIDGE_REPORT_KEY')]) {
-                        dir('PvcApp/target/site/jacoco') {
-                            bat '''
-                                @curl --fail-with-body --silent --show-error --max-time 60 ^
-                                 -H "X-OpsBridge-Report-Key: %OPSBRIDGE_REPORT_KEY%" ^
-                                 -F "jacocoXml=@jacoco.xml" -F "indexHtml=@index.html" ^
-                                 -F "commitSha=%GIT_COMMIT%" -F "branch=%BRANCH%" -F "modulePath=PvcApp" -F "docsPath=Belgeler" ^
-                                 -F "coverageTarget=%COVERAGE_TARGET%" -F "result=SUCCESS" ^
-                                 "%OPSBRIDGE_REPORT_URL%"
-                            '''
-                        }
+                // main: OpsBridge adds tests when the coverage is below the target.
+                // ai-tests: OpsBridge decides whether these tests are merged into main.
+                reportToOpsBridge('SUCCESS')
+                script {
+                    if (params.BRANCH == 'main' && !coverageTargetReached()) {
+                        unstable("Line coverage is below ${env.COVERAGE_TARGET}%, so this build is not deployed.")
                     }
                 }
             }
@@ -179,7 +173,7 @@ pipeline {
 
         stage('Deploy') {
             when {
-                expression { params.BRANCH == 'main' }
+                expression { params.BRANCH == 'main' && coverageTargetReached() }
             }
             steps {
                 withCredentials([file(credentialsId: 'pvc-local-env', variable: 'PVC_LOCAL_ENV')]) {
@@ -190,7 +184,7 @@ pipeline {
 
         stage('Verify') {
             when {
-                expression { params.BRANCH == 'main' }
+                expression { params.BRANCH == 'main' && coverageTargetReached() }
             }
             steps {
                 bat 'curl --fail --silent --show-error --output NUL http://localhost:5190/'
@@ -210,12 +204,60 @@ pipeline {
                 }
             }
         }
+        failure {
+            reportToOpsBridge('FAILURE')
+        }
+        aborted {
+            reportToOpsBridge('ABORTED')
+        }
     }
 }
 
 // 64 hexadecimal characters: a strong password and also a valid Base64 value for JWT_SECRET.
 def randomKey() {
     return (UUID.randomUUID().toString() + UUID.randomUUID().toString()).replace('-', '')
+}
+
+// If Maven fails, maven.log stays in the workspace and OpsBridge gets the reason from it.
+// The output appears in the build log when Maven finishes.
+def runMaven(String arguments) {
+    int exitCode = bat(returnStatus: true, script: "mvnw.cmd ${arguments} > \"%WORKSPACE%\\maven.log\" 2>&1")
+    bat '@type "%WORKSPACE%\\maven.log"'
+    if (exitCode != 0) {
+        error('Maven failed. The reason is in the output above.')
+    }
+    bat '@del "%WORKSPACE%\\maven.log"'
+}
+
+// A closed OpsBridge marks the stage unstable but does not change the build result.
+// Tests never see the report key: it is given only to curl, after they have finished.
+def reportToOpsBridge(String result) {
+    String reportFiles = '-F "jacocoXml=@PvcApp/target/site/jacoco/jacoco.xml" -F "indexHtml=@PvcApp/target/site/jacoco/index.html"'
+    if (result != 'SUCCESS') {
+        // Maven writes the reason at the end of the log.
+        String log = fileExists('maven.log') ? readFile('maven.log') : ''
+        if (log.length() > 50000) {
+            log = log.substring(log.length() - 50000)
+        }
+        writeFile file: 'maven-end.log', text: log
+        reportFiles = '-F "errorLog=<maven-end.log"'
+    }
+    catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
+        withCredentials([string(credentialsId: 'opsbridge-report-key', variable: 'OPSBRIDGE_REPORT_KEY')]) {
+            bat """
+                @curl --fail-with-body --silent --show-error --max-time 60 ^
+                 -H "X-OpsBridge-Report-Key: %OPSBRIDGE_REPORT_KEY%" ^
+                 ${reportFiles} ^
+                 -F "commitSha=%GIT_COMMIT%" -F "branch=%BRANCH%" -F "modulePath=PvcApp" -F "docsPath=Belgeler" ^
+                 -F "coverageTarget=%COVERAGE_TARGET%" -F "result=${result}" ^
+                 "%OPSBRIDGE_REPORT_URL%"
+            """
+        }
+    }
+}
+
+def coverageTargetReached() {
+    return lineCoverage().toDouble() >= env.COVERAGE_TARGET.toDouble()
 }
 
 // Unit and integration tests together, from the JaCoCo table with one row per class.
