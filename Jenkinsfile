@@ -167,7 +167,7 @@ pipeline {
                                 @curl --fail-with-body --silent --show-error --max-time 60 ^
                                  -H "X-OpsBridge-Report-Key: %OPSBRIDGE_REPORT_KEY%" ^
                                  -F "jacocoXml=@jacoco.xml" -F "indexHtml=@index.html" ^
-                                 -F "commitSha=%GIT_COMMIT%" -F "branch=%BRANCH%" -F "modulePath=PvcApp" ^
+                                 -F "commitSha=%GIT_COMMIT%" -F "branch=%BRANCH%" -F "modulePath=PvcApp" -F "docsPath=Belgeler" ^
                                  -F "coverageTarget=%COVERAGE_TARGET%" -F "result=SUCCESS" ^
                                  "%OPSBRIDGE_REPORT_URL%"
                             '''
