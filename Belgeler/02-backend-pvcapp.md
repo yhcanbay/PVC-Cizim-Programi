@@ -93,6 +93,7 @@ Oturum, CSRF, hız sınırı, hata kodları ve hesap yönetimi [06 - Güvenlik, 
 | Sınıf | Veritabanı |
 |---|---|
 | `DrawingCalculationTests`, `QuotePricingTests`, `SecurityValidationTests` | gerekmez |
+| Adı `AiTests` ile biten sınıflar (örneğin `MeasureAdapterAiTests`) | gerekmez |
 | `QuoteIntegrationTests`, `SecurityIntegrationTests` | yalnızca `TEST_DB_URL` verilince çalışır |
 
 `TEST_DB_URL` boş ve ayrı bir test veritabanını göstermelidir. Ayrıntılar 06 numaralı belgededir.
@@ -103,7 +104,7 @@ Oturum, CSRF, hız sınırı, hata kodları ve hesap yönetimi [06 - Güvenlik, 
 | `mvnw clean verify` | Birim ve entegrasyon testleri (Failsafe), ardından kapsam raporu |
 | `mvnw verify -DskipUnitTests` | Yalnız entegrasyon testleri |
 
-Adı `IntegrationTests` ile biten sınıflar entegrasyon testi sayılır.
+Adı `IntegrationTests` ile biten sınıflar entegrasyon testi sayılır. Adı `AiTests` ile bitenler birim testidir. Bunları OpsBridge'deki yapay zekâ süreci yazar, testler geçer ve kapsam artarsa `main` dalına birleştirir.
 
 ### Test kapsamı (JaCoCo)
 
