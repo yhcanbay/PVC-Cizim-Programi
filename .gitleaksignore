@@ -1,0 +1,10 @@
+# Known Gitleaks findings in the Git history. Each line hides only one finding in one commit.
+# Add a line only after checking that the value is not used anywhere.
+
+# The first JWT key. It was replaced; checked on 2027-01-01: .env, .env.local and pvc-local use other keys.
+0a2498a9a660c361bb45855d01aafdf72a0b99bb:PvcApp/src/main/java/com/yhcanbay/PvcApp/jwt/JwtService.java:generic-api-key:21
+238a403485ac42c24205bba8416e54abc49e6856:PvcApp/src/main/resources/application.properties:generic-api-key:17
+09ab30f80259c8de3c0692c512f62c6bf3a91cb5:Belgeler/02-backend-pvcapp.md:generic-api-key:201
+
+# Example text in a document, not a real key.
+814697c42ff15ce7f170a728a1818d56fde8da57:build.md:generic-api-key:214

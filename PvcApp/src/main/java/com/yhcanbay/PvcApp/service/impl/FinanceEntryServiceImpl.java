@@ -162,9 +162,6 @@ public class FinanceEntryServiceImpl implements IFinanceEntryService {
     com.yhcanbay.PvcApp.security.InputChecks.text(dto.getCategory(), 100, true);
     com.yhcanbay.PvcApp.security.InputChecks.text(dto.getDescription(), 2000, false);
     com.yhcanbay.PvcApp.security.InputChecks.money(dto.getAmount());
-    if (dto.getAmount().compareTo(BigDecimal.ZERO) < 0) {
-      throw new IllegalArgumentException("Amount cannot be negative");
-    }
   }
 
   private void validateEntity(FinanceEntry entity) {

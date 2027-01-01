@@ -343,8 +343,23 @@ def scanGitHistory() {
 }
 
 // Libraries come from pom.xml and package-lock.json. E2eTests is never deployed.
+// Trivy needs the .pom file of every library. Maven has already downloaded them for the tests;
+// without this copy Trivy asks Maven Central for each one and gets blocked (HTTP 429).
+// Docker cannot read the Maven folder of the Jenkins service account, so the files are copied first.
+// Do not use --offline-scan instead: the scan passes, but it misses almost all libraries.
 def scanSourceCode() {
-    runTrivy('fs --skip-dirs E2eTests .', 'source')
+    int exitCode = bat(returnStatus: true, script: '''
+        @robocopy "%USERPROFILE%\\.m2\\repository" security-reports\\maven-poms *.pom /S /NFL /NDL /NJH /NP
+    ''')
+    // robocopy returns 0-7 on success.
+    if (exitCode >= 8) {
+        error("The Maven files could not be copied for Trivy (exit code ${exitCode}).")
+    }
+    runTrivy(
+        'fs --skip-dirs E2eTests --skip-dirs security-reports .',
+        'source',
+        '-v "%WORKSPACE%\\security-reports\\maven-poms:/root/.m2/repository:ro"'
+    )
 }
 
 // Only the operating system packages: the libraries are already in the source code report.
@@ -356,9 +371,9 @@ def scanImage(String name) {
 }
 
 // The volume keeps the vulnerability database between builds; Trivy updates it when it is old.
-def runTrivy(String target, String report) {
+def runTrivy(String target, String report, String dockerOptions = '') {
     bat """
-        @docker run --rm -v "%WORKSPACE%:/src:ro" -w /src -v pvc-trivy-cache:/cache %TRIVY_IMAGE% ${target} ^
+        @docker run --rm -v "%WORKSPACE%:/src:ro" -w /src -v pvc-trivy-cache:/cache ${dockerOptions} %TRIVY_IMAGE% ${target} ^
          --scanners vuln --format json --cache-dir /cache --timeout 10m > security-reports\\${report}.json
     """
 }

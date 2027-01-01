@@ -36,6 +36,10 @@ Build başarısız olursa OpsBridge'e JaCoCo raporu yerine Maven çıktısının
 
 Raporlar build'in **Artifacts** bölümünde, `security-reports` klasöründedir: `source.json` (`pom.xml` ve `package-lock.json` kütüphaneleri), `backend.json` ve `frontend.json` (image'ların işletim sistemi paketleri), `gitleaks.json`. Gitleaks bulduğu sırrın kendisini rapora yazmaz.
 
+Bilinen ve artık kullanılmayan kayıtlar kökteki `.gitleaksignore` dosyasında gerekçesiyle durur. Her satır tek bir commit'teki tek bir kaydı gizler, yeni bir sır yine build'i durdurur.
+
+Trivy kütüphanelerin `.pom` dosyalarını Maven Central'dan istemez, Jenkins'in Maven klasöründeki kopyalarını okur. Hepsini tek tek istediğinde Maven Central isteği engelliyor (HTTP 429).
+
 Araçlar Docker image'ı olarak çalışır, ayrıca kurulmaz. Sürümler `Jenkinsfile` içinde digest ile sabittir. Mart 2026'da zararlı Trivy sürümleri yayımlandığı için `latest` kullanmayın, sürümü yükseltmeden önce [Trivy'nin duyurularına](https://github.com/aquasecurity/trivy/security/advisories) bakın.
 
 ## Ortamlar
