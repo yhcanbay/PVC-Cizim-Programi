@@ -14,7 +14,8 @@
 | Test environment | `pvc-test` ortamını sıfırdan açar ve API'nin yanıt verdiğini kontrol eder. Build bitince ortam silinir |
 | E2E test | `E2eTests` projesindeki Selenium testlerini `pvc-test` ortamına karşı çalıştırır |
 | AI Agent test | JaCoCo raporunu OpsBridge'e gönderir. Kapsam hedefin altındaysa OpsBridge eksik testleri yazdırır |
-| Deploy | **Aynı** image'larla `pvc-local` ortamını günceller. Kapsam hedefin altındaysa atlanır |
+| Security scan | Trivy ile kütüphaneleri ve iki image'ı, Gitleaks ile Git geçmişini tarar. Yalnız `main` build'inde çalışır |
+| Deploy | **Aynı** image'larla `pvc-local` ortamını günceller. Kapsam hedefin altındaysa veya tarama durdurursa atlanır |
 | Verify | Yayındaki arayüzü ve API'yi kontrol eder |
 
 JaCoCo raporu build'in **Artifacts** bölümünde saklanır, satır kapsamı build açıklamasında yazar. Hedef `Jenkinsfile` içindeki `COVERAGE_TARGET` değeridir (%85). Hedefin altında kalan `main` build'i sarı biter ve yayın yapmaz.
@@ -22,6 +23,20 @@ JaCoCo raporu build'in **Artifacts** bölümünde saklanır, satır kapsamı bui
 `BRANCH=ai-tests` ile başlatılan build yalnız test aşamalarını çalıştırır, sonucu OpsBridge'e gönderir, image derlemez ve yayın yapmaz. Bu build'i OpsBridge başlatır. Testler geçer ve kapsam artarsa OpsBridge onları `main` dalına birleştirir, bu da yeni bir `main` build'i başlatır.
 
 Build başarısız olursa OpsBridge'e JaCoCo raporu yerine Maven çıktısının sonu gider. OpsBridge kapalıysa yalnız `AI Agent test` aşaması sarı görünür. Rapor için Jenkins'te `opsbridge-report-key` kimliği (Secret text) gerekir.
+
+## Güvenlik taraması
+
+| Sonuç | Ne olur? |
+|---|---|
+| Git geçmişinde sır | Build kırmızı biter, deploy edilmez |
+| Düzeltilmiş sürümü olan `CRITICAL` açık | Build kırmızı biter, deploy edilmez |
+| Tarama çalışmadı | Build kırmızı biter, deploy edilmez |
+| Düzeltilmiş sürümü olan `HIGH` açık | Yalnız `Security scan` aşaması sarı olur, deploy devam eder |
+| Henüz düzeltmesi olmayan açık | Raporda görünür, build'i etkilemez |
+
+Raporlar build'in **Artifacts** bölümünde, `security-reports` klasöründedir: `source.json` (`pom.xml` ve `package-lock.json` kütüphaneleri), `backend.json` ve `frontend.json` (image'ların işletim sistemi paketleri), `gitleaks.json`. Gitleaks bulduğu sırrın kendisini rapora yazmaz.
+
+Araçlar Docker image'ı olarak çalışır, ayrıca kurulmaz. Sürümler `Jenkinsfile` içinde digest ile sabittir. Mart 2026'da zararlı Trivy sürümleri yayımlandığı için `latest` kullanmayın, sürümü yükseltmeden önce [Trivy'nin duyurularına](https://github.com/aquasecurity/trivy/security/advisories) bakın.
 
 ## Ortamlar
 

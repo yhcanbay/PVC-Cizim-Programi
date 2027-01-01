@@ -30,6 +30,10 @@ pipeline {
         COVERAGE_TARGET = '85'
         // OpsBridge runs on this machine; the id is the PVC project profile in OpsBridge.
         OPSBRIDGE_REPORT_URL = 'http://localhost:8082/api/projects/84375b5d-04ff-46c5-81ae-aa8078ee3c16/ai-tests/report'
+        // Never use "latest" here: harmful Trivy images were published in March 2026 (GHSA-69fq-xp46-6x23).
+        // The digest makes sure that the image is the one checked on 2026-12-25.
+        TRIVY_IMAGE = 'aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36'
+        GITLEAKS_IMAGE = 'zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f'
     }
 
     stages {
@@ -171,6 +175,50 @@ pipeline {
             }
         }
 
+        stage('Security scan') {
+            when {
+                expression { params.BRANCH == 'main' }
+            }
+            steps {
+                // If a scan cannot run, this stage fails and nothing is deployed.
+                bat 'if exist security-reports rmdir /s /q security-reports'
+                bat 'mkdir security-reports'
+                script {
+                    boolean secretFound = scanGitHistory()
+                    scanSourceCode()
+                    scanImage('backend')
+                    scanImage('frontend')
+
+                    def critical = []
+                    def high = []
+                    for (String report in ['source', 'backend', 'frontend']) {
+                        String json = readFile("security-reports/${report}.json")
+                        critical.addAll(fixableFindings(json, 'CRITICAL'))
+                        high.addAll(fixableFindings(json, 'HIGH'))
+                    }
+                    currentBuild.description += ", security: ${critical.size()} critical, ${high.size()} high"
+
+                    if (high) {
+                        // HIGH findings only mark the stage; they do not stop the deploy.
+                        catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
+                            error("HIGH findings with a fix:\n${high.join('\n')}")
+                        }
+                    }
+                    if (critical) {
+                        echo "CRITICAL findings with a fix:\n${critical.join('\n')}"
+                    }
+                    if (secretFound || critical) {
+                        error('Not deployed: there is a secret in the Git history or a CRITICAL finding with a fix.')
+                    }
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'security-reports/*.json', allowEmptyArchive: true
+                }
+            }
+        }
+
         stage('Deploy') {
             when {
                 expression { params.BRANCH == 'main' && coverageTargetReached() }
@@ -231,7 +279,14 @@ def runMaven(String arguments) {
 
 // A closed OpsBridge marks the stage unstable but does not change the build result.
 // Tests never see the report key: it is given only to curl, after they have finished.
+// Only the first report of a build is sent: after a SUCCESS report OpsBridge may be writing tests,
+// and a later FAILURE report (security scan or deploy) would stop that work.
 def reportToOpsBridge(String result) {
+    if (env.COVERAGE_REPORTED == 'true') {
+        return
+    }
+    env.COVERAGE_REPORTED = 'true'
+
     String reportFiles = '-F "jacocoXml=@PvcApp/target/site/jacoco/jacoco.xml" -F "indexHtml=@PvcApp/target/site/jacoco/index.html"'
     if (result != 'SUCCESS') {
         // Maven writes the reason at the end of the log.
@@ -272,4 +327,52 @@ def lineCoverage() {
     }
     int tenths = (covered * 1000).intdiv(missed + covered)
     return "${tenths.intdiv(10)}.${tenths % 10}"
+}
+
+// Returns true if a secret was found. Known findings are listed in .gitleaksignore.
+// --redact: the reports are stored in Jenkins, so they must not contain the secret itself.
+def scanGitHistory() {
+    int exitCode = bat(returnStatus: true, script: '''
+        @docker run --rm -v "%WORKSPACE%:/src:ro" %GITLEAKS_IMAGE% git /src ^
+         --redact --exit-code 2 --report-format json --report-path - > security-reports\\gitleaks.json
+    ''')
+    if (exitCode != 0 && exitCode != 2) {
+        error("Gitleaks could not scan the Git history (exit code ${exitCode}).")
+    }
+    return exitCode == 2
+}
+
+// Libraries come from pom.xml and package-lock.json. E2eTests is never deployed.
+def scanSourceCode() {
+    runTrivy('fs --skip-dirs E2eTests .', 'source')
+}
+
+// Only the operating system packages: the libraries are already in the source code report.
+// Trivy reads the image from a file, so it needs no access to Docker.
+def scanImage(String name) {
+    bat "docker save -o security-reports\\${name}.tar pvc-${name}:%IMAGE_TAG%"
+    runTrivy("image --pkg-types os --input security-reports/${name}.tar", name)
+    bat "del security-reports\\${name}.tar"
+}
+
+// The volume keeps the vulnerability database between builds; Trivy updates it when it is old.
+def runTrivy(String target, String report) {
+    bat """
+        @docker run --rm -v "%WORKSPACE%:/src:ro" -w /src -v pvc-trivy-cache:/cache %TRIVY_IMAGE% ${target} ^
+         --scanners vuln --format json --cache-dir /cache --timeout 10m > security-reports\\${report}.json
+    """
+}
+
+// Findings that an update can fix. The archived reports also list the others.
+@NonCPS
+def fixableFindings(String json, String severity) {
+    def findings = []
+    for (result in new groovy.json.JsonSlurper().parseText(json).Results) {
+        for (item in result.Vulnerabilities) {
+            if (item.Severity == severity && item.FixedVersion) {
+                findings.add("${item.VulnerabilityID} ${item.PkgName} ${item.InstalledVersion} -> ${item.FixedVersion}".toString())
+            }
+        }
+    }
+    return findings
 }
