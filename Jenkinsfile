@@ -303,7 +303,8 @@ def reportToOpsBridge(String result) {
                 @curl --fail-with-body --silent --show-error --max-time 60 ^
                  -H "X-OpsBridge-Report-Key: %OPSBRIDGE_REPORT_KEY%" ^
                  ${reportFiles} ^
-                 -F "commitSha=%GIT_COMMIT%" -F "branch=%BRANCH%" -F "modulePath=PvcApp" -F "docsPath=Belgeler" ^
+                 -F "commitSha=%GIT_COMMIT%" -F "branch=%BRANCH%" -F "buildNumber=%BUILD_NUMBER%" ^
+                 -F "modulePath=PvcApp" -F "docsPath=Belgeler" ^
                  -F "coverageTarget=%COVERAGE_TARGET%" -F "result=${result}" ^
                  "%OPSBRIDGE_REPORT_URL%"
             """
